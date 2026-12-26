@@ -5,6 +5,10 @@ export function loadSave() { try { const s = JSON.parse(localStorage.getItem(KEY
 const CLEAR = 'yoru-clear', SET = 'yoru-set';
 export function storeClear() { try { localStorage.removeItem(KEY); localStorage.setItem(CLEAR, '1'); } catch (e) { /* なくても よい */ } }
 export function isClear() { try { return localStorage.getItem(CLEAR) === '1'; } catch (e) { return false; } }
+// はじまりの 場面を 見た しるし（2回目からは とばせる）
+const SEEN = 'yoru-seen';
+export function storeSeen() { try { localStorage.setItem(SEEN, '1'); } catch (e) { /* なくても よい */ } }
+export function isSeen() { try { return isClear() || localStorage.getItem(SEEN) === '1'; } catch (e) { return false; } }
 export const SETTING = { scare: true, bright: false, speed: 1, sound: true };
 export function loadSetting() { try { const s = JSON.parse(localStorage.getItem(SET)); if (!s) return null; const o = { ...SETTING }; for (const k in o) if (typeof s[k] === typeof o[k]) o[k] = s[k]; o.speed = [0, 1, 2].includes(o.speed) ? o.speed : 1; return o; } catch (e) { return null; } }
 export function storeSetting(o) { try { localStorage.setItem(SET, JSON.stringify(o)); } catch (e) { /* そのときだけ */ } }

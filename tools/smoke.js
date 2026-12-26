@@ -17,6 +17,16 @@ const KANJI = '一右雨円王音下火花貝学気九休玉金空月犬見五�
   const hard = [...new Set(texts.match(/\p{Script=Han}/gu) || [])].filter(c => !KANJI.includes(c));
   ok(!hard.length, 'ことば：小3までの漢字だけ', hard.join(''));
 
+  // はじまりと おわりの 場面：さいごまで 進む・ことばの 長さ・ライトを とるまで まつ・見回せる 向きが つながる
+  { const { opening, epilogue, createMovie, STAND } = await load('js/core/movie.js'), { SOUNDS } = await load('js/core/audio.js'), S3 = (await load('js/world/floor3.js')).floor3().start;
+    ok(STAND.px === S3.x && STAND.pz === S3.z && STAND.yaw === S3.yaw, '場面：立ちあがる 所と はじまる 場所が 同じ');
+    for (const [n, steps] of [['はじまり', opening()], ['はじまり（びっくり なし・2回目）', opening({ scare: false, again: true })], ['おわり', epilogue()]]) for (const quick of [false, true]) {
+      const said = [], sounds = [], calls = []; let ended = 0, t = 0, nan = false; const m = createMovie(steps, { onCaption: s => s && said.push(s), sound: s => sounds.push(s), onCall: c => calls.push(c), onEnd: () => ended++ });
+      while (!ended && t < 200) { m.update(0.05); t += 0.05; nan ||= Object.values(m.v).some(q => typeof q === 'number' && !isFinite(q)); if (quick) m.tap(); else if (m.waiting()) { m.update(30); if (m.isOver()) nan = true; m.tap(); } }
+      const wide = said.filter(s => s.split('\n').length > 2 || s.split('\n').some(l => [...l].length > 20)), isOp = n !== 'おわり'; ok(ended === 1 && !nan && !wide.length && sounds.every(s => SOUNDS[s]) && (isOp ? calls.includes('torch') && m.v.px === STAND.px && t < 70 : calls.includes('morning') && t < 95) && !(n.includes('なし') && sounds.includes('rattle')), '場面：' + n + (quick ? '・いそいで' : ''), t.toFixed(0) + '秒 ' + wide.join(' '));
+    }
+    let end = 0; const m = createMovie(opening(), { onEnd: () => end++ }); m.skip(); m.skip(); ok(end === 1 && m.isOver(), '場面：とばせる'); }
+
   const { CODE, KIDS } = await load('js/mysteries/keybox.js');
   const { GLYPHS } = await load('js/world/glyphs.js'), wall = Object.entries(T).filter(([k]) => /^(board|poster|sign|seals[12]?|sketchHard$|cardHard$|calligraphy|books$|plate|record[TF]|boxMemo|letter|tagName|noteWords|mirrorWord)/.test(k)).map(([, v]) => JSON.stringify(typeof v === 'object' ? Object.values(v) : v)).join('');
   const none = [...new Set((wall + KIDS + T.cardLines + T.cardTitle + T.cardFoot + T.sketchTitle + T.sketchFoot).replace(/null|[\s"\[\],]/g, ''))].filter(c => !GLYPHS[c]); ok(!none.length, 'ことば：かべや 黒板の 字は ぜんぶ 手書きの 形が ある', none.join(''));

@@ -19,14 +19,16 @@ import { createProps2 } from './world/props2.js';
 import { floor1 } from './world/floor1.js';
 import { floor1Events } from './world/floor1events.js';
 import { createProps1 } from './world/props1.js';
-import { loadSave, storeSave, storeClear, isClear } from './core/save.js';
+import { loadSave, storeSave, storeClear, isClear, isSeen, storeSeen } from './core/save.js';
 import { buildFloor } from './world/builder.js';
 import { createProps3 } from './world/props3.js';
 import { createLights } from './world/lights.js';
 import { createStage } from './world/stage.js';
+import { createMovie, opening, epilogue } from './core/movie.js';
+import { createCast } from './world/cast.js';
 
 const $ = id => document.getElementById(id);
-const canvas = $('view'), go = $('go'), pauseBtn = $('pause'), look = $('look'), prompt = $('prompt'), whisper = $('whisper'), veil = $('veil');
+const canvas = $('view'), go = $('go'), pauseBtn = $('pause'), look = $('look'), prompt = $('prompt'), whisper = $('whisper'), veil = $('veil'), lids = $('lids'), caption = $('caption'), skip = $('skip');
 // 階ごとの 形・できごと・うごく物。1つずつ 作って、うつる ときに 前の 階を かたづける
 const FLOORS = { 3: [floor3, floor3Events, createProps3], 2: [floor2, floor2Events, createProps2], 1: [floor1, floor1Events, createProps1] };
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -45,12 +47,12 @@ function boot() {
   const lights = createLights(scene, { x: 0, y: 0, z: 0, color: 0x7dffb4, power: 0.8, distance: 7 });
 
   const audio = createAudio(), sound = (n, o) => audio.play(n, o);
-  let playing = false, begun = false;
+  let playing = false, begun = false, first = false; // first＝はじまりの 場面から
   const input = createInput(canvas, $('stick'), {
     onUnlock: () => setPlaying(false),
-    onAction: () => game.act(),
+    onAction: () => movie ? movie.tap() : game.act(),
     onTap: tap,
-    onItem: i => game.showItem(i)
+    onItem: i => { if (!movie) game.showItem(i); }
   });
   const message = createMessage($('message'), { sound, onChange: open => { input.setFrozen(open); document.body.classList.toggle('reading', open); } });
   const items = createItems($('items'), { onPick: i => { if (playing) game.showItem(i); } });
@@ -73,16 +75,32 @@ function boot() {
   // タップした 場所へ むかう 向き
   const ray = new THREE.Vector3();
   function tap(x, y) {
+    if (movie) { movie.tap(); return; }
     ray.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, 0.5).unproject(camera).sub(camera.position).normalize();
     game.act(ray.toArray());
   }
+
+  // ---- はじまりと おわりの 場面。だんどりは core/movie.js、3D は world/cast.js
+  let movie = null, cast = null, soon = null;
+  function play(steps, canSkip, done) {
+    const items = data.things.filter(t => t.item && !t.hidden); // 光る 物は 場面の あいだ かくす
+    cast = createCast(scene); if (steps.some(s => s.set && s.set.cast)) cast.build(); for (const t of items) t.hidden = true;
+    lights.set({ bright: options.bright, hand: false }); document.body.classList.add('movie'); skip.hidden = !canSkip; skip.textContent = touch ? T.skip : 'Q ' + T.skip;
+    movie = createMovie(steps, {
+      sound, onCaption: (text, who) => { caption.hidden = !text; caption.textContent = text; caption.className = 'gjs'.includes(who) ? 'ghost' : who === 'me' ? 'me' : ''; },
+      onCall: name => { if (name === 'torch') { lights.set({ bright: options.bright, hand: true }); if (!touch) input.lock(); } },
+      onEnd: v => { soon = () => { const l = movie.look; Object.assign(player, { yaw: v.yaw + l.x, pitch: v.pitch + l.y }); movie = null; cast.dispose(); cast = null; for (const t of items) t.hidden = false; lights.place(data.lamp); apply(); document.body.classList.remove('movie'); skip.hidden = true; lids.style.setProperty('--lid', 0); done(); }; }
+    });
+  }
+  const skipNow = () => { if (movie && playing && !skip.hidden) movie.skip(); };
+  skip.addEventListener('click', skipNow); addEventListener('keydown', e => { if (e.code === 'KeyQ' && !e.repeat) skipNow(); });
 
   function setPlaying(on) {
     if (on === playing) return;
     playing = on; input.setActive(on);
     if (on) title.hide(); pauseBtn.hidden = !on || !touch; $('hud').hidden = !on;
     if (on) audio.resume(); else { audio.pause(); title.show(true); go.focus(); }
-    if (on && !begun) { begun = true; apply(); game.start(); }
+    if (on && !begun) { begun = true; apply(); if (first) play(opening({ scare: options.scare, again: options.clear }), isSeen(), () => { storeSeen(); game.start(); }); else game.start(); }
   }
   // スマホ・タブレットは 横むきで 遊ぶ。できる 端末（Android）では 全画面にして 横に 固定。できない とき（iPhone）は「横むきに してね」
   const upright = matchMedia('(orientation: portrait)'), turn = $('turn');
@@ -93,14 +111,16 @@ function boot() {
     try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch (e) { /* 固定できない 端末は 案内だけ */ }
   }
   // はじめる・つづける。fresh＝はじめから。hard＝むずかしい（はじめから の ときだけ えらべる）
-  function begin(e, fresh, hard) { if (touch) sideways(); if (fresh && !begun) loadFloor(3, hard ? { items: [], flags: ['hard'], fresh: true } : undefined); setPlaying(true); go.blur(); if (!touch && e.pointerType !== 'touch') input.lock(); }
+  function begin(e, fresh, hard) { if (touch) sideways(); if (fresh && !begun) first = true; if (first && !begun) loadFloor(3, hard ? { items: [], flags: ['hard'], fresh: true } : undefined); setPlaying(true); go.blur(); if (!touch && e.pointerType !== 'touch') input.lock(); }
   // さいごの 画面：記ねんしゃしんを とってから、朝の 紙へ
   function finish() {
-    const hard = game.state.is('hard'); ended = true; playing = false; input.setActive(false); pauseBtn.hidden = true; $('hud').hidden = true; document.body.classList.add('ended'); storeClear(); prompt.hidden = true;
-    const v = game.mysteries.kimi.v, k = game.mysteries.kinjiro.v, rank = !options.scare ? T.ranks[3] : T.ranks[k.caught ? k.caught < 3 ? 1 : 2 : 0]; k.yaw = 0.35; ending.show(stage.photo(renderer, scene, v, () => { for (let i = 0; i < 40; i++) props.update(0.05); }, (cam) => { lights.set({ bright: true, hand: true }); lights.update(cam, 9, 0.8); }), rank, hard); resize();
+    const hard = game.state.is('hard'), seen = isClear(); storeClear(); prompt.hidden = true;
+    const v = game.mysteries.kimi.v, k = game.mysteries.kinjiro.v, rank = !options.scare ? T.ranks[3] : T.ranks[k.caught ? k.caught < 3 ? 1 : 2 : 0]; k.yaw = 0.35; const photo = stage.photo(renderer, scene, v, () => { for (let i = 0; i < 40; i++) props.update(0.05); }, (cam) => { lights.set({ bright: true, hand: true }); lights.update(cam, 9, 0.8); }); resize();
+    // みんなの 目で 見た はじまり → 朝の 教室 → しゃしんと 手紙
+    soon = () => { loadFloor(3); play(epilogue(), seen, () => { ended = true; playing = false; input.setActive(false); pauseBtn.hidden = true; $('hud').hidden = true; document.body.classList.add('ended'); ending.show(photo, rank, hard); }); };
   }
   pauseBtn.addEventListener('click', () => setPlaying(false));
-  look.addEventListener('pointerdown', e => { e.preventDefault(); if (playing) game.act(); });
+  look.addEventListener('pointerdown', e => { e.preventDefault(); if (playing) { if (movie) movie.tap(); else game.act(); } });
   addEventListener('keydown', e => {
     if (!playing) return;
     if (closeup.isOpen()) {
@@ -112,13 +132,13 @@ function boot() {
 
   // 画面の大きさと こまかさ
   const Q = CFG.quality;
-  let step = 0;
+  let step = 0, baseFov = CFG.view.fov;
   function resize() {
     const w = innerWidth, h = innerHeight, a = w / h, V = CFG.view, r = Math.PI / 180;
     const fromH = hd => 2 * Math.atan(Math.tan(hd * r / 2) / a) / r;
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, Q.steps[step]));
     renderer.setSize(w, h, false);
-    camera.aspect = a; camera.fov = Math.min(V.maxFov, Math.max(fromH(V.minH), Math.min(V.fov, fromH(V.maxH))));
+    camera.aspect = a; camera.fov = baseFov = Math.min(V.maxFov, Math.max(fromH(V.minH), Math.min(V.fov, fromH(V.maxH))));
     camera.updateProjectionMatrix();
   }
   addEventListener('resize', resize); resize();
@@ -144,7 +164,7 @@ function boot() {
   // 見ている物の 名前を 出す
   let shownKey = '';
   function showTarget() {
-    const t = playing ? game.target() : null, p = t && game.prompt(t), key = p ? p.name + p.verb : '';
+    const t = playing && !movie ? game.target() : null, p = movie ? movie.waiting() && { name: T.torch, verb: T.take } : t && game.prompt(t), key = p ? p.name + p.verb : '';
     if (key === shownKey) return;
     shownKey = key; prompt.hidden = !p; look.classList.toggle('ready', !!p);
     if (p) { $('what').textContent = p.name; $('verb').textContent = p.verb; $('lookVerb').textContent = p.verb; } else $('lookVerb').textContent = T.inspect;
@@ -154,7 +174,9 @@ function boot() {
   let last = performance.now();
   function frame(now) {
     const raw = Math.max(0, (now - last) / 1000), dt = Math.min(raw, CFG.player.maxStep); last = now;
-    if (playing) {
+    if (soon) { const f = soon; soon = null; f(); }
+    if (playing && movie) { const l = turned(input.takeLook()); movie.turn(l.x, l.y); movie.update(dt); if (!movie.v.day) lights.place(cast.lamp(movie.v) || data.lamp); else lights.place(cast.lamp(movie.v)); }
+    else if (playing) {
       const x = player.x, z = player.z;
       message.update(dt); game.update(dt); closeup.update(dt); audio.update(dt);
       if (next) { const c = game.state.carry(); storeSave(next, c); loadFloor(next, c); next = null; game.start(); }
@@ -167,9 +189,11 @@ function boot() {
     floor.update(dt); props.update(dt);
     veil.style.opacity = game.veil; veil.classList.toggle('morning', !!game.white);
     if (begun) { camera.position.set(player.x, player.y + CFG.player.eye, player.z); camera.rotation.set(player.pitch, player.yaw, 0); }
+    if (movie) { const v = movie.v, l = movie.look; camera.position.set(v.px, v.py, v.pz); camera.rotation.set(v.pitch + l.y, v.yaw + l.x, 0); if (playing) cast.update(dt, v); veil.style.opacity = v.fade; veil.classList.toggle('morning', v.white > 0.5); lids.style.setProperty('--lid', v.lid); }
+    const fov = baseFov * (movie ? movie.v.zoom : 1); if (Math.abs(fov - camera.fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     stage.update(dt, camera, floorNo, !begun);
     camera.updateMatrixWorld();
-    lights.update(camera, dt, game.dawn, game.dim);
+    lights.update(camera, dt, movie ? movie.v.day || movie.v.moon : game.dawn, movie ? 0 : game.dim);
     renderer.render(scene, camera);
     watch(raw);
   }
@@ -179,6 +203,7 @@ function boot() {
 
   // 検査用（#debug のときだけ）
   if (location.hash.includes('debug')) window.__yoru = {
+    get movie() { return movie; }, epilogue() { begun = true; apply(); for (let i = 0; i < 9; i++) { message.update(9); message.advance(); } loadFloor(3); setPlaying(true); play(epilogue(), true, () => {}); },
     get player() { return player; }, get game() { return game; }, get data() { return data; }, get floor() { return floorNo; }, message, closeup, load(n, carry = { items: ['note'], flags: ['chime', 'piano', 'jintai', 'kaidan'] }) { loadFloor(n, n === 3 ? undefined : carry); begun = true; apply(); game.start(); }, setPlaying, isPlaying: () => playing,
     stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, fps: Math.round(fps), ratio: renderer.getPixelRatio(), fov: Math.round(camera.fov) })
   };

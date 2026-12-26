@@ -1,0 +1,93 @@
+// はじまりと おわりの 場面の 3D：夕やけと 朝の 空、つくえの ライトと ノート、のぞいている おばけ、ねている「きみ」。
+// 3階の 上に 重ねて、場面が おわったら かたづける。うごきは core/movie.js の v を 見て 描くだけ。
+import * as THREE from 'three';
+import * as TX from './textures.js';
+import { batch } from './builder.js';
+import { makeGirl, makeJintai } from './figures.js';
+
+const NIGHT = new THREE.Color(0x070b17), DUSK = new THREE.Color(0xb8623c), MORN = new THREE.Color(0xd9dfe4), DESK = [7.9, 0.7, -4.2];
+const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+// 3階の まどから 見える 空と 町の やね
+const skyMap = dusk => canvas(2048, 512, (g, w, h) => {
+  const f = g.createLinearGradient(0, 0, 0, h * 0.62); (dusk ? ['#3d3f6b', '#a4566a', '#ee8446', '#ffc66e'] : ['#5b9ad2', '#93c4e4', '#d8e6e2', '#fbe6b8']).forEach((c, i) => f.addColorStop(i / 3, c)); g.fillStyle = f; g.fillRect(0, 0, w, h);
+  let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < 26; i++) { const x = r() * w, y = h * (0.1 + r() * 0.36), l = 90 + r() * 260; g.fillStyle = dusk ? `rgba(${90 + r() * 60},50,86,.24)` : 'rgba(255,255,255,.3)'; for (let k = 0; k < 7; k++) { g.beginPath(); g.ellipse(x + (r() - 0.5) * l, y + (r() - 0.5) * 12, l * (0.2 + r() * 0.3), 3 + r() * 7, 0, 0, 7); g.fill(); } }
+  for (const [y, c, m] of [[0.57, dusk ? '#7c4a5c' : '#a9bcc6', 34], [0.62, dusk ? '#3a2b41' : '#75868f', 56]]) { g.fillStyle = c; for (let x = -20; x < w;) { const b = 30 + r() * 70, t = h * y - r() * m; g.beginPath(); g.moveTo(x, h); g.lineTo(x, t); if (r() > 0.45) g.lineTo(x + b / 2, t - 15); g.lineTo(x + b, t); g.lineTo(x + b, h); g.fill(); x += b * 0.93; } }
+});
+
+export function createCast(scene) {
+  const root = new THREE.Group(), trash = [], keep = o => { trash.push(o); return o; }; scene.add(root);
+  const mesh = (geo, mat, to = root, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(keep(geo), mat); m.position.set(x, y, z); to.add(m); return m; }, group = (to = root, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); to.add(g); return g; };
+  const fog = scene.fog, density = fog.density, before = fog.color.clone(), back = scene.background.clone();
+
+  const skies = [true, false].map(d => { const m = mesh(new THREE.CylinderGeometry(30, 30, 30, 48, 1, true), keep(new THREE.MeshBasicMaterial({ map: keep(skyMap(d)), side: THREE.BackSide, fog: false })), root, 6, 3, -2); m.visible = false; return m; });
+  // まどから さしこむ 光
+  const sun = keep(new THREE.MeshBasicMaterial({ map: keep(TX.moonPatch()), color: 0xff9a4a, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })), beams = [0.6, 3.05, 5.5].map(o => { const m = mesh(new THREE.PlaneGeometry(2, 2.6), sun, root, 2.6 + o, 0.012, -5.2); m.rotation.x = -Math.PI / 2; m.rotation.z = 0.16; return m; });
+
+  const paint = keep(new THREE.MeshLambertMaterial({ vertexColors: true })), halo = keep(TX.halo());
+  const glow = (to, size, color = 0xffdf9e) => { const s = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: halo, color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }))); s.scale.setScalar(size); to.add(s); return s; };
+  // つくえの 上の ライト（黄色い かいちゅう電とう。まどがわへ 向いて ついている）
+  const torch = group(root, DESK[0] - 0.02, DESK[1] + 0.034, DESK[2] + 0.05); torch.rotation.y = 0.5;
+  const tube = (r0, r1, l, z, c) => { const m = mesh(new THREE.CylinderGeometry(r0, r1, l, 18), keep(new THREE.MeshPhongMaterial({ color: c, specular: 0x554a30, shininess: 30 })), torch, 0, 0, z); m.rotation.x = Math.PI / 2; return m; };
+  tube(0.022, 0.022, 0.13, 0.03, 0xc79a2c); tube(0.022, 0.034, 0.045, -0.057, 0x2b2b2e); mesh(new THREE.CircleGeometry(0.029, 18), keep(new THREE.MeshBasicMaterial({ color: 0xfff0c4, fog: false })), torch, 0, 0, -0.081).rotation.y = Math.PI; mesh(new THREE.BoxGeometry(0.014, 0.008, 0.024), keep(new THREE.MeshLambertMaterial({ color: 0xb9472f })), torch, 0, 0.024, 0.01);
+  const shine = glow(torch, 0.3); shine.position.z = -0.1; const spill = mesh(new THREE.PlaneGeometry(0.5, 0.36), keep(new THREE.MeshBasicMaterial({ map: halo, color: 0xc98f3a, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })), root, DESK[0] - 0.09, DESK[1] + 0.003, DESK[2] - 0.13); spill.rotation.x = -Math.PI / 2;
+  // ノート
+  const note = mesh(batch().box([-0.09, 0, -0.125, 0.09, 0.018, 0.125], 0x3f6f8c).box([-0.05, 0.018, -0.07, 0.05, 0.02, 0.07], 0xeee6cc).box([-0.09, 0, -0.125, -0.07, 0.02, 0.125], 0x22303c).build(), paint, root, DESK[0], DESK[1] + 0.001, DESK[2]); note.rotation.y = -Math.PI / 2 + 0.12;
+
+  // ねている「きみ」。だれでも ない かげに 見えるように、色は くらく・顔は 見せない
+  const kid = group(root, 8.42, 0, -4.2), cloth = keep(new THREE.MeshLambertMaterial({ color: 0x4a5a78 })), hair = keep(new THREE.MeshLambertMaterial({ color: 0x241d1e })), skin = keep(new THREE.MeshLambertMaterial({ color: 0xb98f74 }));
+  const hips = group(kid, 0, 0.42, 0), chest = mesh(new THREE.CapsuleGeometry(0.125, 0.24, 6, 16), cloth, hips, 0, 0.2, 0); chest.scale.z = 1.2;
+  const neck = group(hips, 0, 0.47, 0); mesh(new THREE.SphereGeometry(0.105, 20, 16), skin, neck, -0.012, 0.1, 0); const cap = mesh(new THREE.SphereGeometry(0.122, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), hair, neck, 0.012, 0.115, 0); cap.rotation.z = -0.35;
+  const arms = [-1, 1].map(s => { const a = group(hips, -0.02, 0.36, s * 0.16); mesh(new THREE.CapsuleGeometry(0.042, 0.2, 4, 10), cloth, a, 0, -0.13, 0); mesh(new THREE.SphereGeometry(0.042, 12, 10), skin, a, 0, -0.29, 0); return a; });
+  for (const s of [-1, 1]) mesh(new THREE.CapsuleGeometry(0.055, 0.3, 4, 10), cloth, kid, 0, 0.21, s * 0.075);
+  const held = glow(root, 0.1, 0xfff0cc);
+
+  // ろうかの おばけ（おわりの 場面だけ）。まどから 中を のぞいている
+  let ghosts = null; const inkMat = () => keep(new THREE.MeshBasicMaterial({ color: 0x14100e }));
+  function build() {
+    const all = group(), who = [[5.55, 0.42], [6.95, 0.5], [6.2, 0.95], [5.14, 0.7]].map(([x, z]) => { const g = group(all, x, 0, z); g.home = [x, z]; return g; });
+    const girl = makeGirl(keep, { ghost: true }), jin = makeJintai(keep); who[0].add(girl.root); who[1].add(jin.body); who[2].scale.setScalar(0.66);
+    const step = batch().box([-0.42, 0.2, -0.16, 0.42, 0.5, 0.16], 0x6b767e).box([-0.42, 0.5, -0.16, 0.42, 0.506, 0.16], 0x87939b); for (const s of [-1, 1]) step.box([s * 0.2 - 0.035, 0.03, -0.04, s * 0.2 + 0.035, 0.2, 0.03], 0x4e5558).box([s * 0.2 - 0.05, 0, -0.05, s * 0.2 + 0.05, 0.05, 0.12], 0x3a4145); mesh(step.build(), paint, who[2]);
+    const white = keep(new THREE.MeshBasicMaterial({ color: 0xd9d4c2 })), ink = inkMat(); for (const s of [-1, 1]) { mesh(new THREE.CircleGeometry(0.062, 20), white, who[2], s * 0.12, 0.37, 0.168); mesh(new THREE.CircleGeometry(0.026, 14), ink, who[2], s * 0.12, 0.37, 0.171); }
+    const orb = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: keep(TX.spirit()), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }))); orb.scale.setScalar(0.42); who[3].add(orb);
+    // 朝の ろうか（うすぐらい かべ）。まえに 立つ 子が 見えるように
+    const dim = mesh(new THREE.PlaneGeometry(9, 3), keep(new THREE.MeshBasicMaterial({ color: 0x39434a, fog: false })), root, 5.6, 1.5, 1.6); dim.rotation.y = Math.PI;
+    ghosts = { dim, all, who, girl, jin, orb };
+  }
+
+  let time = 0; const tone = new THREE.Color();
+  return {
+    build,
+    // つくえの ライト・手に もった ライトの 場所に、階の 明かり（1つ）を かりて おく
+    lamp(v) {
+      if (v.day) return { x: 6, y: 2.2, z: -5.6, color: v.dusk ? 0xff8a3c : 0xfff0d0, power: v.dusk ? 9 : 5, distance: 12 };
+      if (v.lamp === 1) return { x: 7.72, y: 0.98, z: -4.36, color: 0xffd79a, power: 1.5, distance: 5 };
+      return v.cast ? { x: 7.75, y: 1.25, z: -3.6, color: 0xffe2b0, power: 3.4, distance: 9 } : null;
+    },
+    update(dt, v) {
+      time += dt; const day = v.day; tone.copy(NIGHT).lerp(v.dusk ? DUSK : MORN, day); fog.color.copy(tone); scene.background.copy(tone); fog.density = density * (1 - day * 0.86);
+      skies[0].visible = day > 0 && v.dusk > 0; skies[1].visible = day > 0 && !v.dusk; for (const b of beams) b.visible = day > 0; sun.color.setHex(v.dusk ? 0xff7a2e : 0x9a7a48);
+      torch.visible = spill.visible = v.lamp === 1; shine.material.opacity = 0.62 + 0.2 * Math.sin(time * 2.1); note.visible = v.note > 0;
+      // きみ
+      kid.visible = v.cast === 1; if (kid.visible) {
+        const up = Math.min(1, v.kid), st = Math.max(0, v.kid - 1), sleep = 1 - up; hips.position.y = 0.42 + st * 0.2; kid.position.x = 8.42 + st * 0.06; kid.rotation.y = -st * 0.95 - up * 0.12;
+        hips.rotation.z = 0.72 * sleep + 0.02; neck.rotation.z = 0.75 * sleep + Math.sin(time * 1.3) * 0.02; arms.forEach((a, i) => { a.rotation.z = -1.15 - sleep * 0.7 + st * (i ? -0.25 : 0.75); a.rotation.x = (i ? 1 : -1) * 0.25 * sleep; });
+      }
+      held.visible = v.cast === 1 && v.lamp === 2; held.position.set(8.05, 0.98 + 0.12 * Math.max(0, v.kid - 1), -3.86); held.scale.setScalar(0.3 + 0.9 * Math.max(0, v.kid - 1));
+      if (!ghosts) return; const { dim, all, who, girl, jin, orb } = ghosts; dim.visible = v.cast > 1; all.visible = v.cast === 1 || v.cast === 2; if (!all.visible) return;
+      girl.set(0.9, time); girl.faces[0].visible = v.cast === 1; girl.faces[1].visible = v.cast === 2;
+      if (v.cast === 1) {
+        who.forEach((g, i) => {
+          const k = i ? Math.max(0, Math.min(1, v.run * 1.35 - [0, 0, 0.3, 0.14][i])) : v.last, go = k * k * 7.5, quick = k > 0 && k < 1; g.visible = k < 1;
+          g.position.set(g.home[0] + go + Math.sin(time * 27 + i * 2) * (i === 1 && v.kid > 0.5 && !v.run ? 0.012 : 0.003), quick ? Math.abs(Math.sin(time * 13 + i)) * 0.14 : 0, g.home[1] + Math.min(1, k * 3) * 0.75);
+          const want = quick ? Math.PI / 2 : Math.PI + (v.who === 'gjs'[i] ? [-1.75, 2, 2.5][i] : [-0.3, 0.25, -0.2, 0][i]); g.rotation.y += (want - g.rotation.y) * Math.min(1, dt * 9); if (!quick) g.position.y = i === 2 ? v.who === 's' ? 0.84 + Math.abs(Math.sin(time * 5)) * 0.16 : Math.abs(Math.sin(time * 2.6)) * 0.12 : 0;
+        });
+        orb.position.y = 1.62 + Math.sin(time * 1.5) * 0.05; girl.root.position.y = 0.06 + Math.sin(time * 1.2) * 0.03; girl.head.rotation.z = Math.sin(time * 1.1) * 0.05; jin.head.rotation.y = Math.sin(time * 0.8) * 0.12;
+      } else { // 朝：1人だけ 手を ふりに 来て、ころぶ
+        const g = who[0], w = v.wave, f = v.fall; who.forEach((o, i) => { o.visible = i === 0 && f < 0.9; }); g.position.set(7.4 - w * 1.05 + f * 0.25, 0.3 - f * 1.3, 0.5); g.rotation.set(0, 2.65, -f * 0.7);
+        const arm = girl.arms[1]; arm.rotation.z = 0.07 + w * (2.45 + Math.sin(time * 9) * 0.32); girl.head.rotation.z = Math.sin(time * 4) * 0.08 * w;
+      }
+    },
+    dispose() { root.removeFromParent(); for (const o of trash) o.dispose(); fog.color.copy(before); scene.background.copy(back); fog.density = density; }
+  };
+}

@@ -19,7 +19,7 @@ export function createLights(scene, lamp) {
   let first = true, bright = false, hand = true;
   return {
     // みどりの 明かり（ひじょうぐち）を その階の 場所へ
-    place(l) { green.position.set(l.x, l.y, l.z); },
+    place(l) { green.position.set(l.x, l.y, l.z); green.color.set(l.color); green.intensity = l.power; green.distance = l.distance; },
     // bright＝ライト明るめ、hand＝懐中電灯を もっている
     set(o) { bright = o.bright; hand = o.hand; scene.fog.density = CFG.fog.density * (bright ? CFG.bright.fog : 1); base = hand ? L.torch * (bright ? CFG.bright.torch : 1) : 0; near.intensity = hand ? L.near * (bright ? CFG.bright.near : 1) : 0; },
     // 手に持っているように、ほんの少し おくれて ついてくる
