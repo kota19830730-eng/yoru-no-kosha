@@ -8,7 +8,8 @@ const ROOMS = [{ x: 2, k: 'A' }, { x: 14, k: 'B' }, { x: -9, k: 'M' }, { x: -20,
 const STAIRS = { x: 27.2, n: 13, fake: 7, run: 0.3, rise: 0.15, z0: 0.35, z1: 2.65, end: 33.2 };
 
 // hard＝むずかしい：黒板の ことば・がくふの きれはし・にせものの パーツ・階だんの 数字が ちがう
-export function floor3(hard = false) {
+// back＝1階から もどってきた とき（黒板・つくえの 向き・音楽室の 絵が かわる）
+export function floor3(hard = false, back = false) {
   const stairs = hard ? { ...STAIRS, odd: 4 } : STAIRS;
   const { boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, thing, box, wall, slideDoor, doubleDoor } = createKit();
 
@@ -96,7 +97,7 @@ export function floor3(hard = false) {
     }
     for (const x of [2, 5.2]) for (const z of [-5.2, -2.2]) box('plain', r.x + x, H - 0.07, z, r.x + x + 1.2, H, z + 0.2, C.lamp);
     // 黒板（西の壁）
-    decals.push({ kind: 'board', w: 4.4, h: 1.2, at: [w + 0.02, 1.55, -3.5], n: '+x', text: hard && T['board' + k + 'Hard'] || T['board' + k], duty: T.boardADuty, style: k });
+    decals.push({ kind: 'board', w: 4.4, h: 1.2, at: [w + 0.02, 1.55, -3.5], n: '+x', text: back && k === 'A' ? T.boardABack : hard && T['board' + k + 'Hard'] || T['board' + k], duty: T.boardADuty, style: back && k === 'A' ? 'B' : k });
     box('plain', w, 0.88, -5.75, w + 0.1, 0.95, -1.25, C.wood);
     box('plain', w, 2.15, -5.75, w + 0.04, 2.21, -1.25, C.wood);
     box('plain', w, 0.95, -5.75, w + 0.04, 2.15, -5.7, C.wood);
@@ -121,7 +122,7 @@ export function floor3(hard = false) {
   function desk(x, z, withChair) {
     desks.push({ x, z }); colliders.push([x - 0.2, z - 0.325, x + 0.2, z + 0.325]);
     thing(withChair ? 'desk' : 'stack', [x - 0.2, 0, z - 0.325, x + 0.2, withChair ? 0.7 : 1.4, z + 0.325]);
-    if (withChair) { chairs.push({ x: x + 0.42, z }); colliders.push([x + 0.2, z - 0.2, x + 0.62, z + 0.2]); }
+    if (withChair) { const c = x + (back ? -0.42 : 0.42); chairs.push({ x: c, z, turn: back }); colliders.push([c - 0.22, z - 0.2, c + 0.2, z + 0.2]); }
   }
   function teacher(x, id) {
     thing(id, [x + 0.9, 0, -4.15, x + 1.55, 0.86, -2.85]);
@@ -160,7 +161,7 @@ export function floor3(hard = false) {
   thing('part_stomach', [px + 1.0, 0, pz - 0.75, px + 1.2, 0.1, pz - 0.55], { item: 'part', part: 'stomach', pad: 0.12, hidden: true });
   for (const x of [M + 5.8, M + 6.8]) for (let k = 0; k < 5; k++) { const z = -5.9 + k * 0.9; chairs.push({ x, z }); colliders.push([x - 0.2, z - 0.2, x + 0.2, z + 0.2]); thing('songchair', [x - 0.2, 0, z - 0.2, x + 0.2, 0.78, z + 0.2]); }
   thing('portraits', [M + RW - TH - 0.02, 1.4, -5.4, M + RW - TH, 2.1, -2.2]);
-  for (let k = 0; k < 3; k++) decals.push({ kind: 'portrait', w: 0.52, h: 0.66, at: [M + RW - TH - 0.01, 1.75, -5.1 + k * 1.3], n: '-x', no: k });
+  for (let k = 0; k < 3; k++) decals.push({ kind: 'portrait', w: 0.52, h: 0.66, at: [M + RW - TH - 0.01, 1.75, -5.1 + k * 1.3], n: '-x', no: k, empty: back });
 
   // ---- 理科室：くろい つくえ・ビーカーの たな・人体もけい
   const R = ROOMS[3].x, re = R + RW - TH;
@@ -189,13 +190,14 @@ export function floor3(hard = false) {
     thing('sheet_c', [R + 5.5, 0.785, -2.52, R + 5.76, 0.8, -2.22], { item: 'sheet', pad: 0.12, hidden: true });
     for (const [id, part, x, z] of [['heart2', 'heart', R + 3.15, -5.05], ['lungs2', 'lungs', R + 3.2, -2.3], ['stomach2', 'stomach', R + 5.45, -5.05]]) thing('part_' + id, [x, 0.79, z, x + 0.2, 0.93, z + 0.2], { item: 'part', part, color: colorOf(id), pad: 0.1, hidden: true });
   }
+  if (back) thing('efude', [R + 3.05, 0.785, -5.14, R + 3.35, 0.815, -4.98], { item: 'brush', pad: 0.2 });
   thing('part_heart', [B + 4.0, 0.42, -3.6, B + 4.2, 0.6, -3.4], { item: 'part', part: 'heart', pad: 0.1, hidden: true });
   thing('part_lungs', [12.3, 0.72, 0.2, 12.5, 0.9, 0.38], { item: 'part', part: 'lungs', pad: 0.1, hidden: true });
   thing('note', [1.5, 0, 1.35, 1.75, 0.03, 1.65], { item: 'note', pad: 0.15, hidden: true });
 
   return {
     boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, piano: PIANO, jintai: JINTAI, stairs, seals: [[X1 - TH - 0.06, 1.62, 1.1], [X1 - TH - 0.06, 1.62, 1.9]],
-    start: { x: A + 7.05, z: -3.45, yaw: 1.25 },
+    start: { x: A + 7.05, z: -3.45, yaw: 1.25 }, arrive: { 2: { x: 26.6, z: 1.5, yaw: Math.PI / 2 } },
     lamp: { x: X1 - 0.8, y: 2.5, z: 1.5, color: 0x7dffb4, power: 0.8, distance: 7 },
     // 検査用：かならず 行ける場所
     places: { roomA: [A + 1.1, -0.8], roomABoard: [A + 0.5, -3.5], hallWest: [0.6, 1.5], musicRoom: [M + 1, -1.2], pianoSeat: [px + 0.75, pz + 0.95], scienceRoom: [R + 6.5, -1.2], jintaiFront: [R + 1.6, -5.4], farWest: [X0 + 0.7, 1.5], stairsTop: [26.7, 1.5], stairsEnd: [S.end - 1, 1.5], hallEast: [X1 - 0.8, 1.5], roomB: [B + 4.1, -2.6], roomBBack: [B + 6.0, -5] },

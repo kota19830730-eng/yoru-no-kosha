@@ -10,9 +10,10 @@ const AWAY = [999, 999, 999, 999], AXIS = { x: 0, y: 1, z: 2 };
 // options.scare＝びっくり演出（とちゅうで かえてよい）。closeup＝手もとの 大きな絵（ピアノ・もけい・ノート）
 export function createGame({ data, player, message, closeup, sound, onItems, onWhisper = () => {}, events, options = { scare: true }, carry, onLeave = () => {}, onEnd = () => {} }) {
   const later = [], doors = {}, walls = data.boxes.filter(o => o.m === 'wall').map(o => o.b);
+  { const at = carry && data.arrive && data.arrive[carry.from]; if (at) { Object.assign(player, at); data.respawn = at; } } // ほかの 階から もどってきた とき
   let idle = 0, level = 0, goal = '', veil = carry && !carry.fresh ? { t: 1, run: null } : null; // 階を うつった ときは くらい ところから
   // もちものの ならび。もけいの パーツは 1まいの 荷札に まとめる
-  const bag = () => { const out = []; for (const id of state.items) { const k = id.startsWith('part_') ? 'parts' : id.startsWith('sheet') ? 'sheet' : id.startsWith('book_') ? 'books' : id, o = out.find(q => q.id === k); if (o) o.count++; else out.push({ id: k, count: 1 }); } return out; };
+  const bag = () => { const out = []; for (const id of state.items) { const k = id.startsWith('part_') ? 'parts' : id.startsWith('sheet') ? 'sheet' : id.startsWith('book_') ? 'books' : id.startsWith('kami') ? 'kami' : id, o = out.find(q => q.id === k); if (o) o.count++; else out.push({ id: k, count: 1 }); } return out; };
   const state = createState(() => { idle = 0; onItems(bag()); }, carry); if (options.clear) state.set('again');
   const hard = state.is('hard'), hintsOf = name => hard && T.hintsHard[name] || T.hints[name];
   // むずかしい：ノートの「ヒント」。おすたびに 1だんずつ くわしく なる
@@ -24,7 +25,9 @@ export function createGame({ data, player, message, closeup, sound, onItems, onW
 
   const game = {
     state, doors, player, closeup, options, bag, busy, veil: veil ? 1 : 0,
-    leave: floor => onLeave(floor),
+    leave: floor => onLeave(floor), from: carry && carry.from,
+    // はじめから 開いた ままに する（もどってきた 階）
+    openNow(id) { const d = doors[id]; d.open = true; d.moving = false; d.t = 1; block(d, false); },
     // さいごの 画面へ（朝なので 白く なる）
     finish() { game.white = true; game.veilOver(onEnd); },
     say(pages, then) { message.open(pages, then); },

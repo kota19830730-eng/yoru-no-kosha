@@ -24,7 +24,7 @@ export function curtainView(game, keep, root, data) {
   const v = game.mysteries.curtain.v, C = CURTAIN, b = batch(); for (let i = 0; i < C.n; i++) b.box([i * C.w, 0.32, (i % 2) * 0.03, (i + 1) * C.w, 2.1, 0.03 + (i % 2) * 0.03], 0xc3cac6);
   const m = new THREE.Mesh(keep(b.build()), keep(new THREE.MeshLambertMaterial({ vertexColors: true }))); m.position.set(C.x, 0, C.z); root.add(m); let time = 0;
   const cloth = data.things.find(t => t.id === 'hankachi'), h = new THREE.Mesh(keep(new THREE.PlaneGeometry(0.26, 0.26)), keep(new THREE.MeshLambertMaterial({ map: keep(TX.hanky()) }))); h.rotation.set(-Math.PI / 2, 0, 0.5); h.position.set(5.24, 0.608, -5.16); root.add(h);
-  return dt => { h.visible = !cloth.hidden; const k = 1 - (1 - v.k) ** 3; m.scale.x = 1 - k * 0.8; if (v.open) time += dt; m.rotation.x = v.open ? Math.sin(time * 7) * 0.07 * Math.max(0, 1 - time / 1.6) : 0; };
+  return dt => { h.visible = !cloth.hidden && !cloth.gone; const k = 1 - (1 - v.k) ** 3; m.scale.x = 1 - k * 0.8; if (v.open) time += dt; m.rotation.x = v.open ? Math.sin(time * 7) * 0.07 * Math.max(0, 1 - time / 1.6) : 0; };
 }
 // 3階：見まわりの かげ。フードの 大きな 人と、手に さげた 小さな 明かり
 export function patrolView(game, keep, root) {

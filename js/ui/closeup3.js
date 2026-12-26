@@ -22,8 +22,8 @@ export function keybox(el, api, close) {
     up.addEventListener('click', () => { shown = 0; api.turn(i, 1); }); down.addEventListener('click', () => { shown = 0; api.turn(i, -1); });
     d.append(up, n, down); row.append(d); return n;
   });
-  pull.addEventListener('click', () => api.pull()); back.addEventListener('click', close); foot.append(pull, back);
-  el.append(head, art(900, 330, (g, w, h) => memo(g, w, h, api.hard), 'cardart memoart', (api.hard ? T.boxMemoHard : T.boxMemo).join('、')), row, foot);
+  pull.addEventListener('click', () => api.pull()); back.addEventListener('click', close); foot.append(pull); if (api.sheets && api.sheets()) { const k = make('button', 'slip', T.kasaneOpen); k.id = 'kasaneGo'; k.addEventListener('click', api.openSheets); foot.append(k); } foot.append(back);
+  el.append(head, art(900, 330, (g, w, h) => memo(g, w, h, api.hard, api.inner()), 'cardart memoart', (api.inner() ? T.boxMemoInner : api.hard ? T.boxMemoHard : T.boxMemo).join('、')), row, foot);
   return {
     update(dt) {
       if (v.wrong > seen) { seen = v.wrong; shown = 3; } shown -= dt; nums.forEach((n, i) => setText(n, String(v.dial[i])));

@@ -32,8 +32,9 @@ export function pole(g, w, h) { // 400×1200。めもりは 138〜113
     if (name) write(g, name, 190, y(cm) - 36, 56, { seed: 60 + i, wild: 0.4, align: 'left' }); else scribble(g, 214, y(cm) - 36, 140, 44, 5, '#4a2c16', 5);
   });
 }
-export function memo(g, w, h, hard) { // 900×330
+export function memo(g, w, h, hard, inner) { // 900×330
   old(g, w, h, '#d9cda6', 90, 12);
+  if (inner) { T.boxMemoInner.forEach((s, i) => { g.fillStyle = i ? '#25231f' : '#8c3426'; write(g, s, w / 2, 70 + i * 96, i ? 52 : 62, { seed: 90 + i, wild: i ? 0.35 : 0.6 }); }); return; }
   if (hard) { g.fillStyle = '#25231f'; T.boxMemoHard.forEach((s, i) => write(g, s, 44, 66 + i * 98, 47, { seed: 70 + i, wild: 0.3, align: 'left' })); return; }
   g.fillStyle = '#25231f'; T.boxMemo.forEach((s, i) => write(g, s, w / 2, 66 + i * 98, i === 1 ? 84 : 66, { seed: 70 + i, wild: i === 1 ? 0.75 : 0.3, drip: i === 1 ? 0.4 : 0 }));
 }

@@ -5,7 +5,7 @@ export const stairHeight = (st, m, x) => -Math.min((st.n - m) * st.rise, Math.ma
 export const stairLabel = (st, i) => i === st.fake ? st.odd || 0 : i < st.fake ? i + 1 : i;
 
 export function createKaidan(g, st) {
-  const s = g.state, v = { m: 0, running: false };
+  const s = g.state, v = { m: s.is('kaidan') ? 1 : 0, running: false };
   let loops = 0;
   return {
     v, isSolved: () => s.is('kaidan'), loops: () => loops,

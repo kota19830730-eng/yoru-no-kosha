@@ -8,6 +8,7 @@ import { makeKinjiro } from './figures.js';
 import { createCrowd } from './crowd.js';
 import { CFG } from '../config.js';
 import { T } from '../text/ja.js';
+import { memo } from './papers1.js';
 
 export function createProps1(data, game) {
   const root = new THREE.Group(), trash = [], keep = o => { trash.push(o); return o; }, { kinjiro, keybox } = game.mysteries, is = f => game.state.is(f);
@@ -23,6 +24,18 @@ export function createProps1(data, game) {
   for (let i = 0; i < 3; i++) b.box([-0.05, -0.17, 0.26 + i * 0.1, -0.02, -0.05, 0.34 + i * 0.1], 0x23262b).box([-0.053, -0.14, 0.275 + i * 0.1, -0.05, -0.08, 0.325 + i * 0.1], 0xcfc9b5);
   for (let i = 0; i < 9; i++) { const y = 0.16 - (i / 3 | 0) * 0.035, z = 0.2 + i % 3 * 0.14; b.box([-0.0265, y, z, -0.022, y + 0.01, z + 0.1], 0x3a342a); }
   mesh(b.build(), paint, lid);
+  // むずかしい：1つ目の ふたの 中に、もう 1まい
+  const inner = game.state.is('hard') ? batch().box([bx - 0.1, by - 0.29, bz - 0.37, bx - 0.085, by + 0.29, bz + 0.37], 0x5c5148).box([bx - 0.106, by + 0.02, bz - 0.28, bx - 0.1, by + 0.21, bz + 0.28], 0xd9cda6) : null;
+  if (inner) for (let i = 0; i < 3; i++) inner.box([bx - 0.13, by - 0.18, bz - 0.16 + i * 0.12, bx - 0.1, by - 0.07, bz - 0.07 + i * 0.12], 0x23262b).box([bx - 0.133, by - 0.155, bz - 0.145 + i * 0.12, bx - 0.13, by - 0.095, bz - 0.085 + i * 0.12], 0xcfc9b5);
+  const lid2 = inner && mesh(inner.build(), paint, root);
+  if (lid2) { // 紙の 字と、ダイヤルの 0
+    const face = (w, h, cw, ch, draw) => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; draw(c.getContext('2d'), cw, ch); const t = keep(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return [keep(new THREE.PlaneGeometry(w, h)), keep(new THREE.MeshLambertMaterial({ map: t }))]; };
+    const put = ([geo, mat], x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = -Math.PI / 2; lid2.add(m); };
+    put(face(0.56, 0.19, 900, 330, (g, w, h) => memo(g, w, h, true, true)), bx - 0.108, by + 0.115, bz);
+    const zero = face(0.06, 0.06, 64, 64, g => { g.fillStyle = '#cfc9b5'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#23262b'; g.lineWidth = 7; g.beginPath(); g.ellipse(32, 32, 11, 19, 0, 0, 7); g.stroke(); });
+    for (let i = 0; i < 3; i++) put(zero, bx - 0.135, by - 0.125, bz - 0.115 + i * 0.12);
+  }
+  let swing = is('box1') ? 1 : 0;
   const hooks = batch(); for (let i = 0; i < 8; i++) { const y = by + 0.18 - (i / 4 | 0) * 0.26, z = bz - 0.28 + i % 4 * 0.18; hooks.box([bx - 0.04, y, z, bx - 0.02, y + 0.02, z + 0.02], 0xc9b46a); } mesh(hooks.build(), paint, root);
   const seals = createSeals(data.seals, data.sealTurn, T.seals1, ['kinjiro'], keep, root, is);
 
@@ -33,7 +46,7 @@ export function createProps1(data, game) {
   const crowd = createCrowd(game, keep, root);
 
   const cloth = curtainView(game, keep, root, data);
-  let swing = 0; const cold = new THREE.Color(0), hot = new THREE.Color(0xffd98a);
+  const cold = new THREE.Color(0), hot = new THREE.Color(0xffd98a);
   return { root,
     update(dt) {
       cloth(dt);
@@ -43,7 +56,7 @@ export function createProps1(data, game) {
       body.position.y = still ? 0 : Math.abs(Math.cos(w)) * 0.025; body.rotation.z = still ? 0 : Math.cos(w) * 0.035;
       // 本を 読んでいる → 気づくと 顔を 上げる
       head.rotation.x = 0.42 * (1 - v.glow); glow.color.copy(cold).lerp(hot, v.glow); halo.opacity = Math.max(0, v.glow - 0.25) * 0.8;
-      swing += ((keybox.v.open ? 1 : 0) - swing) * Math.min(1, dt * 5); lid.rotation.y = -swing * 1.9;
+      if (lid2) lid2.visible = !keybox.v.open; swing += ((keybox.v.open || is('box1') ? 1 : 0) - swing) * Math.min(1, dt * 5); lid.rotation.y = -swing * 1.9;
     },
     dispose() { root.removeFromParent(); for (const o of trash) o.dispose(); } };
 }

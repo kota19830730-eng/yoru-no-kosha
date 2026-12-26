@@ -21,6 +21,7 @@ export function createJintai(g, at) {
   const s = g.state, hard = s.is('hard'), all = hard ? [...PARTS, ...FAKES] : PARTS;
   // fill＝{ あな: 入れた パーツ }。roam＝うしろに 立っている 場所（びっくり演出）
   const v = { placed: new Set(), fill: {}, yaw: at.yaw, wrong: 0, roam: null };
+  if (s.is('jintai')) for (const p of PARTS) { v.placed.add(p); v.fill[p] = p; } // もどってきた とき
   let unseen = 0, checking = false;
   const put = (part, slot) => { s.use('part_' + part); v.placed.add(slot); v.fill[slot] = part; g.sound('snap'); };
   const out = slot => { s.give('part_' + v.fill[slot]); v.placed.delete(slot); delete v.fill[slot]; };

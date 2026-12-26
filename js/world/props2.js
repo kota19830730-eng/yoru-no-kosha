@@ -10,7 +10,7 @@ import { T } from '../text/ja.js';
 
 const DIR = [[-1, 0], [0, 1], [1, 0], [0, -1]];
 export function createProps2(data, game) {
-  const root = new THREE.Group(), trash = [], keep = o => { trash.push(o); return o; }, { shelf, portraits } = game.mysteries, is = f => game.state.is(f);
+  const root = new THREE.Group(), trash = [], keep = o => { trash.push(o); return o; }, { shelf, portraits, lost } = game.mysteries, is = f => game.state.is(f);
   const mesh = (geo, mat, to = root) => { const m = new THREE.Mesh(keep(geo), mat); to.add(m); return m; };
 
   // ---- 目の玉。女の人（no 4）だけは いつも こっちを 見る（びっくり演出 OFF なら まっすぐ 前）
@@ -41,7 +41,8 @@ export function createProps2(data, game) {
       time += dt; seals(dt); const solved = is('portrait'), p = game.player;
       for (const q of faces) {
         let u = 0, v = 0;
-        if (q.f.no !== 4) [u, v] = DIR[portraits.v.dirs[q.f.no]];
+        const seek = q.f.no === 3 && lost.waits('hat'); // 絵筆を さがして、ぼうしの 人だけ また こっちを 見る
+        if (seek && !game.options.scare) v = 1; else if (q.f.no !== 4 && !seek) [u, v] = DIR[portraits.v.dirs[q.f.no]];
         else if (game.options.scare) { const dx = Math.max(0.4, p.x - q.f.at[0]), dz = q.f.at[2] - p.z; u = Math.max(-1, Math.min(1, dz / dx * 1.3)); v = -0.15; }
         const k = 1 - Math.exp(-dt * 9); q.u += (u - q.u) * k; q.v += (v - q.v) * k;
         q.pupils.forEach((m, i) => { m.position.x = ([-22, 22][i] + q.u * 8.5) * q.ux; m.position.y = (14 + q.v * 7) * q.uy; }); for (const l of q.lids) l.visible = solved;

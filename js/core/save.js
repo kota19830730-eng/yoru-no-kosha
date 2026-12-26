@@ -1,6 +1,6 @@
 // 階の はじめだけ おぼえる。この 端末の 中だけに のこる（どこにも 送らない）。
 const KEY = 'yoru-save';
-export function loadSave() { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && [2, 1].includes(s.floor) && Array.isArray(s.items) && Array.isArray(s.flags) ? s : null; } catch (e) { return null; } }
+export function loadSave() { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && Array.isArray(s.items) && Array.isArray(s.flags) && ([2, 1].includes(s.floor) || (s.floor === 3 && s.flags.includes('back'))) ? s : null; } catch (e) { return null; } }
 // クリアした しるし と「こわさ」の せってい
 const CLEAR = 'yoru-clear', SET = 'yoru-set';
 export function storeClear() { try { localStorage.removeItem(KEY); localStorage.setItem(CLEAR, '1'); } catch (e) { /* なくても よい */ } }

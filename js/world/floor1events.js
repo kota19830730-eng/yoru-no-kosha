@@ -4,10 +4,15 @@ import { createKeybox } from '../mysteries/keybox.js';
 import { createKinjiro } from '../mysteries/kinjiro.js';
 import { createKimi } from '../mysteries/kimi.js';
 import { createCurtain, createEcho, createPhone } from '../mysteries/frights.js';
+import { createLost } from '../mysteries/lost.js';
+import { createKasane, PAPERS } from '../mysteries/kasane.js';
 import { noteOf } from '../core/note.js';
 
 export function floor1Events(g, data) {
   const s = g.state, hard = s.is('hard'), phone = createPhone(g), keybox = createKeybox(g), note = () => noteOf(s, 6);
+  // むずかしい：上の 階で もらった すける 紙。かぎ箱の 2つ目の ふたの 番ごうに なる
+  const lost = createLost(g, 1), kasane = createKasane(g), sheets = () => g.closeup.open('kasane', kasane);
+  Object.assign(keybox, { sheets: () => keybox.inner() && !keybox.v.open && kasane.count() > 0, openSheets: () => { g.closeup.close(); sheets(); } });
   g.met = () => { g.sound('stomp', { vol: 0.8 }); g.say(g.options.scare ? T.kinjiroMeet : T.kinjiroMeetSoft); };
   // つかまった：暗く なって、ほけん室で 目が さめる。持ち物は なくならない
   g.caught = () => {
@@ -18,6 +23,15 @@ export function floor1Events(g, data) {
   const kimi = createKimi(g, data, { kinjiro, note });
   const curtain = createCurtain(g, data), echo = createEcho(g, 'echo1', () => !s.is('out') && kinjiro.v.mode !== 'chase');
   const special = {
+    // むずかしい：上の 階へ もどる
+    upstairs: () => {
+      const go = () => { g.sound('door'); g.veilOver(() => g.leave(2)); };
+      if (s.is('back')) return go(); if (!s.has('keyU')) return g.say(T.look.upstairs);
+      s.use('keyU'); s.set('back'); g.sound('unlock'); g.say([...T.upOpen, ...(s.has('hankachi') && s.has('makura') ? [] : [T.upForgot])], go);
+    },
+    curtain: () => { if (hard && s.is('box1')) { curtain.open(); g.sound('swish'); g.say(T.curtainPull); } else g.say(T.look.curtain); },
+    hankachi: t => { if (!hard) return g.say(T.look.hankachi); g.take(t); g.say([...T.look.hankachi, T.keepIt]); },
+    makura: t => { g.take(t); g.say([...T.items.makura.look, T.keepIt]); },
     clock: t => g.say(s.is('friends') && t.b[0] > 25 ? T.clockMoves : T.look.clock),
     shoes: () => { if (s.is('shoes')) g.say(T.shoesOn); else if (s.is('out')) kimi.wear(); else g.say(T.look.shoes); },
     umbrella: () => { s.set('sawUmbrella'); g.say((hard ? T.lookHard : T.look).umbrella); }, phone: () => { phone.stop(); g.say(T.look.phone); },
@@ -35,8 +49,8 @@ export function floor1Events(g, data) {
     }
   };
   return {
-    mysteries: { keybox, kinjiro, kimi, curtain }, height: () => 0,
-    start() { if (!s.has('note')) s.give('note'); g.after(1, () => g.say(T.floor1Intro, () => g.closeup.open('note', note()))); },
+    mysteries: { keybox, kinjiro, kimi, curtain, lost, kasane }, height: () => 0,
+    start() { if (!s.has('note')) s.give('note'); if (s.is('back')) { g.after(1, () => g.say(lost.all() ? T.floor1BackAll : T.floor1Back)); return; } g.after(1, () => g.say(T.floor1Intro, () => g.closeup.open('note', note()))); },
     inspect(t) {
       if (t.door === 'X') {
         if (s.is('out')) return kimi.exit();
@@ -45,11 +59,12 @@ export function floor1Events(g, data) {
         g.after(1.4, () => g.say(T.exitVoice));
         return;
       }
-      if (t.door) g.toggleDoor(t.door); else if (special[t.id]) special[t.id](); else g.say(T.look[t.id]);
+      if (t.door) g.toggleDoor(t.door); else if (special[t.id]) special[t.id](t); else g.say(T.look[t.id]);
     },
-    showItem(id) { if (id === 'note') g.closeup.open('note', note()); else g.say(T.items[id].look); },
+    showItem(id) { if (id === 'note') g.closeup.open('note', note()); else if (id === 'kami') sheets(); else g.say(T.items[id].look); },
     solved(id) {
-      if (id !== 'box') return;
+      if (id === 'box1') { g.closeup.close(); s.give('keyU'); g.after(0.5, () => g.say(T.gotInner)); return; }
+      if (id !== 'box') return; for (const k of PAPERS) s.use(k);
       g.closeup.close(); s.give('keyX'); s.give('page'); g.sound('pickup'); kinjiro.wake();
       g.say(g.options.scare ? T.gotBox : T.gotBoxSoft);
     },
@@ -57,6 +72,7 @@ export function floor1Events(g, data) {
       if (s.is('out')) return kimi.goal();
       if (s.is('kinjiro')) return 'exit1';
       if (s.has('page')) return 'page';
+      if (s.is('box1')) return s.has('keyU') && lost.next() === 'goUp' ? 'upstairs' : lost.next();
       if (!s.is('sawBox')) return 'staff';
       if (!s.is('sawRecord')) return 'record';
       if (!hard || !s.is('sawPole')) return 'pole';

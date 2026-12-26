@@ -94,6 +94,13 @@ export function buildFloor(data) {
     } else if (t.item === 'note') {
       const k = batch().box([-0.09, 0, -0.125, 0.09, 0.018, 0.125], 0x3f6f8c).box([-0.05, 0.018, -0.07, 0.05, 0.02, -0.02], 0xeee6cc).box([-0.09, 0, -0.125, -0.07, 0.02, 0.125], 0x22303c);
       const m = new THREE.Mesh(keep(k.build()), doorMat); m.rotation.y = -1.2; g.add(m);
+    } else if (t.item === 'cloth') { /* 形は frights.js の curtainView */
+    } else if (t.item === 'pillow') { // 四角い ふっくらした まくら。すみに 赤い ししゅう
+      const q = keep(new THREE.SphereGeometry(1, 20, 12)), p = q.attributes.position, f = n => Math.sign(n) * Math.abs(n) ** 0.55;
+      for (let i = 0; i < p.count; i++) { const x = f(p.getX(i)), z = f(p.getZ(i)); p.setXYZ(i, x * 0.2, p.getY(i) * 0.062 * (1 - 0.5 * Math.max(Math.abs(x), Math.abs(z)) ** 4) + 0.06, z * 0.15); } q.computeVertexNormals();
+      g.add(new THREE.Mesh(q, keep(new THREE.MeshLambertMaterial({ color: 0xcfc6b0, emissive: 0x14120e })))); g.rotation.y = 0.35;
+    } else if (t.item === 'brush') {
+      const k = batch().box([-0.14, 0.002, -0.007, 0.06, 0.016, 0.007], 0x8a4a2c).box([0.06, 0, -0.009, 0.095, 0.018, 0.009], 0xa9aeb2).box([0.095, 0.001, -0.008, 0.13, 0.017, 0.008], 0x2f4f86).box([0.13, 0.005, -0.004, 0.148, 0.013, 0.004], 0x2f4f86); g.add(new THREE.Mesh(keep(k.build()), doorMat)); g.rotation.y = 0.4;
     } else if (t.item === 'book') {
       const k = batch().box([-0.09, 0.004, -0.125, 0.09, 0.034, 0.125], 0xd9d0b4).box([-0.094, 0, -0.13, 0.094, 0.005, 0.13], t.color).box([-0.094, 0.034, -0.13, 0.094, 0.04, 0.13], t.color).box([-0.098, 0, -0.13, -0.088, 0.04, 0.13], t.color).box([-0.04, 0.04, -0.07, 0.05, 0.042, 0.03], 0xe4dabb);
       const m = new THREE.Mesh(keep(k.build()), doorMat); m.rotation.y = t.turn || 0.7; g.add(m);
@@ -106,12 +113,12 @@ export function buildFloor(data) {
   });
 
   // つくえ・いす。flip＝さかさまに して、下の つくえに のせる（天板どうしが 合う）
-  const plain = keep(aged(new THREE.MeshLambertMaterial({ vertexColors: true }), { grain: 1, k: 0.35 })), m4 = new THREE.Matrix4(), turn = new THREE.Matrix4().makeRotationX(Math.PI);
+  const plain = keep(aged(new THREE.MeshLambertMaterial({ vertexColors: true }), { grain: 1, k: 0.35 })), m4 = new THREE.Matrix4(), turn = new THREE.Matrix4().makeRotationX(Math.PI), about = new THREE.Matrix4().makeRotationY(Math.PI);
   const many = (geo, list) => {
     if (!list.length) { geo.dispose(); return; }
     const im = new THREE.InstancedMesh(keep(geo), plain, list.length);
     list.forEach((o, i) => {
-      m4.makeTranslation(o.x, o.flip ? DESK_H * 2 : 0, o.z); if (o.flip) m4.multiply(turn);
+      m4.makeTranslation(o.x, o.flip ? DESK_H * 2 : 0, o.z); if (o.flip) m4.multiply(turn); if (o.turn) m4.multiply(about);
       im.setMatrixAt(i, m4);
     });
     im.computeBoundingSphere(); keep(im); root.add(im);

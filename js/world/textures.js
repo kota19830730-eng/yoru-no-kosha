@@ -112,7 +112,7 @@ export const decals = {
     for (let s = 0; s < 3; s++) { const y = 40 + s * 78; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(24, y + i * 9); g.lineTo(w - 24, y + i * 9); g.stroke(); } [3, 1, 2, 3, 6].forEach((k, i) => { const x = 70 + i * 58, v = y + k * 4.5 + 4; g.beginPath(); g.ellipse(x, v, 8, 5.5, -0.3, 0, 7); g.fill(); g.fillRect(x + 6, v - 30, 2.5, 30); }); }
   }),
   // 音楽室の えの 中の人（どれも そらごとの 顔）
-  portrait: d => make(312, 396, g => paint(g, d.no, d.blank)),
+  portrait: d => make(312, 396, g => paint(g, d.no, d.blank, d.empty)),
   // 本だなの せなか（本が びっしり）
   books: d => make(1024, 512, (g, w, h) => {
     const r = rng(d.seed), C = ['#5b2f2a', '#2f4150', '#4a4a2c', '#6a5330', '#38303f', '#2c4a40', '#7a6a4c', '#3a2a20'];

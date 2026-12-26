@@ -115,6 +115,32 @@ async function finger(w, h) {
   await tap(...await button(b, 'toTitle')); await b.wait(2500); ok(await b.run('!document.getElementById("menu").hidden&&document.getElementById("ending").hidden'), N + '題の 画面へ もどる'); await tap(...await button(b, 'setting')); await b.wait(300); await shot(b, w + '_12setting');
   ok(!b.errors.length, N + 'エラーなし', b.errors.join('|').slice(0, 300)); await b.close();
 }
+// むずかしい：おばけの わすれもの（1階 → 2階 → 3階 → 2階 → 1階）を ゆびで さいごまで
+async function lost(w, h) {
+  const b = await open({ w, h, touch: true }), N = w + 'x' + h + ' わすれもの：', is = f => b.run('__yoru.game.state.is("' + f + '")'), has = i => b.run('__yoru.game.state.has("' + i + '")'), floor = () => b.run('__yoru.floor');
+  const t = (type, pts) => b.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) }), tap = async (x, y) => { await t('touchStart', [[x, y, 0]]); await b.wait(40); await t('touchEnd', []); await b.wait(120); };
+  const read = async () => { for (let i = 0; i < 40; i++) { if (!(await pos(b)).msg) { await b.wait(350); if (!(await pos(b)).msg) break; } await tap(w * 0.3, h * 0.4); } };
+  const on = async sel => { const r = await b.run(`(()=>{const q=document.querySelector('${sel}');if(!q)return null;const r=q.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return [x,y,r.x>=0&&r.y>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&(document.elementFromPoint(x,y)===q||q.contains(document.elementFromPoint(x,y)))]})()`); if (!r || !r[2]) ok(false, N + 'おせる ' + sel, String(r)); else await tap(r[0], r[1]); };
+  const take = async (...v) => { await at(b, ...v); await b.wait(150); await tap(...await button(b, 'look')); await b.wait(400); await read(); await b.wait(200); };
+  const walk = async (x, z, yaw, to) => { await put(b, x, z, yaw); await t('touchStart', [[w * 0.25, h * 0.7, 1]]); await t('touchMove', [[w * 0.25, h * 0.7 - 70, 1]]); for (let i = 0; i < 80 && (await floor()) !== to; i++) await b.wait(100); await t('touchEnd', []); await b.wait(1900); ok((await floor()) === to, N + to + '階へ 歩いて 出る'); await shot(b, w + '_L' + to); await read(); await b.run('__yoru.closeup.close();0'); };
+  const dial = async code => { for (let i = 0; i < 3; i++) for (let k = 0; k < 10 && (await b.run('__yoru.game.mysteries.keybox.v.dial[' + i + ']')) !== code[i]; k++) await on('.dial:nth-child(' + (i + 1) + ') .up'); await tap(...await button(b, 'boxPull')); await b.wait(1300); await read(); };
+  const { HARD_CODE } = await import('../js/mysteries/keybox.js'), { INNER } = await import('../js/mysteries/kasane.js'), W = Math.PI / 2, E = -W;
+  await b.run(`localStorage.setItem('yoru-set',JSON.stringify({scare:false,bright:false,speed:1,sound:true}));localStorage.setItem('yoru-save',JSON.stringify({floor:1,items:['note'],flags:['hard','chime','piano','jintai','kaidan','shelf','portrait','sawPole']}));0`);
+  await b.send('Page.reload'); await b.wait(3000); await tap(...await button(b, 'go')); await b.wait(900); await read(); await b.run('__yoru.closeup.close();0'); await b.wait(300); await read(); ok((await floor()) === 1 && (await is('hard')), N + '1階から つづける');
+  await take(20.7, -3.5, 21.8, 1.42, -3.55); await dial(HARD_CODE); ok((await has('keyU')) && !(await is('box')), N + '1つ目の ふた → 階だんの かぎ'); await b.run('__yoru.closeup.close();0'); await read();
+  await take(5.1, -3.2, 5.1, 1.2, -4.4); await b.wait(700); await take(4.9, -3.9, 5.24, 0.6, -5.16); ok(await has('hankachi'), N + 'ハンカチ'); await take(3.6, -4.6, 3.75, 0.06, -5.6); ok(await has('makura'), N + 'まくら');
+  await take(1.4, 1.5, 0, 1.2, 1.5); await b.wait(1200); await walk(1.4, 1.5, W, 2);
+  await take(24.6, 1.5, 26, 1.2, 1.5); await b.wait(1200); await walk(24.6, 1.5, E, 3);
+  await take(-16.8, -4.1, -16.8, 0.8, -5.06); ok(await has('efude'), N + '絵筆');
+  await take(-5.45, -2.05, -5.45, 0.9, -3.2); await shot(b, w + '_Lgive'); await on('.gift[data-id=makura]'); ok(await has('makura'), N + 'ちがう 物は わたらない'); await on('.gift[data-id=hankachi]'); await b.wait(1300); await read(); ok(await has('kami1'), N + 'ピアノの 前の 子から 紙');
+  await take(-18.3, -5.4, -19.05, 1.15, -6.2); await on('.gift[data-id=makura]'); await b.wait(1300); await read(); ok(await has('kami2'), N + '人体もけいから 紙');
+  await walk(26.6, 1.5, E, 2); await take(3.6, -1, 2.12, 1.6, -1); await on('.gift[data-id=efude]'); await b.wait(1300); await read(); ok(await has('kami3'), N + 'ぼうしの 人から 紙'); await shot(b, w + '_Lbag');
+  await take(1.4, 1.2, 0, 1.2, 1.2); await b.wait(1200); await walk(1.2, 1.5, W, 1);
+  await take(20.7, -3.5, 21.8, 1.42, -3.55); await shot(b, w + '_Lbox'); { const q = await b.run(`(()=>{const q=[...document.querySelectorAll('#closeup button')].find(q=>q.textContent==='紙を かさねる'),r=q.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`); await tap(...q); } await b.wait(500); await shot(b, w + '_Lkasane');
+  const right = i => b.run('(m=>m[0]===1&&m[3]===1)(__yoru.game.mysteries.kasane.v.at[' + i + '])'); for (let i = 0; i < 3; i++) for (let k = 0; k < 8 && !(await right(i)); k++) await on(k === 4 ? '[data-flip="' + i + '"]' : '[data-turn="' + i + '"]');
+  await b.wait(1500); ok(await is('kasane'), N + '3まいの 向きが そろう'); await shot(b, w + '_L264'); await b.run('__yoru.closeup.close();0'); await read();
+  await take(20.7, -3.5, 21.8, 1.42, -3.55); await dial(INNER); ok((await is('box')) && (await has('page')), N + '2つ目の ふた → げんかんの かぎ と ページ'); await shot(b, w + '_Lopen'); ok(!b.errors.length, N + 'エラーなし', b.errors.join('|').slice(0, 300)); await b.close();
+}
 // 縦むき：案内だけ 出て、横に すると 遊べる。遊んでいる とちゅうで 縦に したら ひとやすみ
 async function upright(w, h) {
   const b = await open({ w, h, touch: true }), N = w + 'x' + h + '：', seen = () => b.run('!document.getElementById("turn").hidden'), size = async (a, c) => { await b.send('Emulation.setDeviceMetricsOverride', { width: a, height: c, deviceScaleFactor: 1, mobile: true }); await b.wait(400); };
@@ -127,4 +153,4 @@ async function audio() {
   for (const [n, [p, m]] of Object.entries(res)) ok(p > 0.004 && p < 0.5, '音 ' + n, '山 ' + p + ' 大きさ ' + m);
   await b.close();
 }
-(async () => { if (process.argv[3] !== 'touch') await pc(); const only = +process.argv[4]; for (const [w, h] of [[1280, 800], [844, 390], [667, 375]]) if (!only || only === w) await finger(w, h); await upright(800, 1280); await upright(390, 844); await audio(); console.log(bad ? bad + ' 件 だめ' : 'ぜんぶ OK'); process.exit(bad ? 1 : 0); })();
+(async () => { if (process.argv[3] === 'lost') { await lost(1280, 800); await lost(667, 375); console.log(bad ? bad + ' 件 だめ' : 'ぜんぶ OK'); process.exit(bad ? 1 : 0); } if (process.argv[3] !== 'touch') await pc(); const only = +process.argv[4]; for (const [w, h] of [[1280, 800], [844, 390], [667, 375]]) if (!only || only === w) await finger(w, h); if (!only) { await lost(1280, 800); await lost(667, 375); } await upright(800, 1280); await upright(390, 844); await audio(); console.log(bad ? bad + ' 件 だめ' : 'ぜんぶ OK'); process.exit(bad ? 1 : 0); })();

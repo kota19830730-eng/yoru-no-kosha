@@ -4,8 +4,13 @@ import { T } from '../text/ja.js';
 import { SHAPES } from '../mysteries/jintai.js';
 import { pathOf } from './closeup.js';
 
-const ICONS = {
-  parts: `<g transform="translate(18 18) scale(.34)" stroke-width="7"><path d="${pathOf(SHAPES.heart)}"/></g><g transform="translate(41 30) scale(.34)" stroke-width="7"><path d="${pathOf(SHAPES.lungs)}"/></g>`,
+export const ICONS = {
+  hankachi: '<path d="M9 8l38-2 3 34-39 3z"/><path d="M15 14l27-1.500 2 21-27 2z" stroke-width="1.300" stroke-dasharray="3 3"/><path d="M35 32V21l6-1.500"/><circle cx="32.800" cy="32" r="2.400" fill="currentColor"/>',
+  makura: '<path d="M8 12c12-5 30-5 42 0 3 8 3 16 0 25-12 4-30 4-42 0-3-9-3-17 0-25z"/><path d="M8 12l5 4M50 12l-5 4M8 37l5-4M50 37l-5-4" stroke-width="1.600"/>',
+  efude: '<path d="M8 41l23-23 6 6-23 23z"/><path d="M31 18l5-5 6 6-5 5"/><path d="M36 13c4-5 8-8 14-9-1 6-4 11-8 15" fill="currentColor"/>',
+  kami: '<path d="M9 13l31-5 4 30-31 4z"/><path d="M15 8l32 3-3 30" opacity=".55"/><path d="M20 20h10M20 20v8M30 28v7"/>',
+  keyU: '<circle cx="17" cy="24" r="9"/><path d="M26 23h25v8m-7-8v6"/><path d="M12 28h4v-4h4v-4h3" stroke-width="1.800"/>',
+  get parts() { return `<g transform="translate(18 18) scale(.34)" stroke-width="7"><path d="${pathOf(SHAPES.heart)}"/></g><g transform="translate(41 30) scale(.34)" stroke-width="7"><path d="${pathOf(SHAPES.lungs)}"/></g>`; }, // closeup5 が この 表を 使う（読みこみが 輪に なる）ので、使う ときに 作る
   card: '<path d="M13 4h31v40H13z"/><path d="M18 13h21M18 21h21M18 29h15M18 37h9" stroke-width="1.600"/>',
   books: '<path d="M10 14l30-7 5 24-30 7z"/><path d="M15 38c-6 0-7-6-3-8M15 38l30-7M19 18l15-3"/>',
   note: '<path d="M12 5h32v38H12z"/><path d="M18 5v38M24 14h14v9H24z"/>',

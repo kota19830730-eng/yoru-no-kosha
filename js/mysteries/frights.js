@@ -53,12 +53,14 @@ export function createHand(g) {
 // 1階：ほけん室の カーテンが ひとりでに 開く。中は 空っぽ
 export function createCurtain(g, data) {
   const s = g.state, p = g.player, v = { open: false, k: 0 }; let armed = false;
-  return { v, update(dt) {
+  const open = () => { v.open = true; s.set('curtainOpen'); g.remove('curtain'); g.show('hankachi'); data.curtainBlock.fill(999); };
+  if (s.is('curtainOpen')) { open(); v.k = 1; } // もどってきた とき
+  return { v, open, update(dt) {
     if (v.open) { v.k = Math.min(1, v.k + dt / 0.38); return; }
     if (p.z > -0.3 || p.x > 9.8) { armed = false; return; }
     const { far, dot } = facing(p, 5.1, -4.42); if (far > 2.6) armed = true;
     if (!on(g) || p.z < -4.3 || !((armed && far < 2) || (s.is('sawPole') && far > 1.6 && far < 4.5 && dot > 0.45))) return;
-    v.open = true; s.set('curtain'); g.sound('swish'); g.remove('curtain'); g.show('hankachi'); data.curtainBlock.fill(999);
+    open(); s.set('curtain'); g.sound('swish');
     g.after(1.5, () => g.say(T.curtainOpen));
   } };
 }
@@ -108,7 +110,7 @@ export function createPatrol(g, data, ready = () => true) {
 // 2階：石こうの 人。見ている あいだは 動かない。目を はなすと 近づいてくる
 export function createStatue(g, data) {
   const s = g.state, p = g.player, K = { ...CFG.statue, ...(s.is('hard') ? CFG.statueHard : {}) }, [hx, hz] = data.statue;
-  const v = { x: hx, z: hz, yaw: Math.PI / 2, awake: false, caught: 0, moving: false }, wall = [0, 0, 0, 0]; data.colliders.push(wall);
+  const v = { x: hx, z: hz, yaw: data.statueYaw || Math.PI / 2, awake: false, caught: 0, moving: false }, wall = [0, 0, 0, 0]; data.colliders.push(wall);
   let unseen = 0, step = 0, crept = 0, inRoom = false;
   const box = data.things.find(t => t.id === 'statue');
   const stand = () => { const r = 0.16; box.b = [v.x - r, 0, v.z - r, v.x + r, 1.62, v.z + r]; wall[0] = v.x - r; wall[1] = v.z - r; wall[2] = v.x + r; wall[3] = v.z + r; };
@@ -123,7 +125,7 @@ export function createStatue(g, data) {
     if (!v.awake) { if (far < 13 && dot > 0.9) v.awake = true; return; }
     if (dot > 0.5) { unseen = 0; if (crept > 0.9 && dot > 0.86 && !s.is('statue')) { s.set('statue'); g.sound('sting'); g.say(T.statueFirst); } return; }
     if ((unseen += dt) < K.wait) return;
-    if (far < K.touch) { v.caught++; unseen = 0; sendBack(g, data.start, T.statueCaught, T.statueCaughtAgain, 'statueCaught'); s.set('statue'); v.x = hx; v.z = hz; stand(); return; }
+    if (far < K.touch) { v.caught++; unseen = 0; sendBack(g, data.respawn || data.start, T.statueCaught, T.statueCaughtAgain, 'statueCaught'); s.set('statue'); v.x = hx; v.z = hz; stand(); return; }
     const go = Math.min(far, K.speed * dt); v.x += (p.x - v.x) / far * go; v.z += (p.z - v.z) / far * go; v.z = Math.max(0.45, Math.min(2.6, v.z)); v.yaw = Math.atan2(p.x - v.x, p.z - v.z); crept += go; v.moving = true; stand();
     if ((step -= dt) <= 0) { step = 0.55; g.sound('grind', { pan: pan(p, v.x, v.z), vol: Math.max(0.25, 1 - far / 10) }); }
   } };

@@ -22,7 +22,8 @@ function face(no) {
   }
   g.putImageData(im, 0, 0); return cv;
 }
-export function paint(g, no, blank) {
+// empty＝絵の 人が いなく なった がく
+export function paint(g, no, blank, empty) {
   const K = KIND[no], r = rng(no * 91 + 17), pick = a => a[(r() * a.length) | 0], line = (x, y, u, v, p, q, w, c, a = 1) => { g.globalAlpha = a; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(u, v, p, q); g.stroke(); g.globalAlpha = 1; };
   g.lineCap = 'round';
   // 金の がく：ほり・すりきれ・かどの かざり
@@ -34,6 +35,9 @@ export function paint(g, no, blank) {
   // うしろ：暗い 茶みどりの 筆あと。左上だけ ほんのり 明るい
   const b = g.createRadialGradient(86, 120, 10, 150, 200, 250); b.addColorStop(0, no === 4 ? '#46525a' : '#7a6a48'); b.addColorStop(0.5, no === 4 ? '#262e35' : '#453823'); b.addColorStop(1, '#15100b'); g.fillStyle = b; g.fillRect(0, 0, W, H);
   for (let i = 0; i < 260; i++) { const x = 20 + r() * 270, y = 20 + r() * 360, a = r() * 1.2 - 0.9, l = 14 + r() * 30; line(x, y, x + cos(a) * l * 0.5 + 3, y + sin(a) * l * 0.5, x + cos(a) * l, y + sin(a) * l, 4 + r() * 7, r() < 0.5 ? '#000' : no === 4 ? '#3a464e' : '#6a5a3a', 0.07); }
+  if (!empty) person();
+  finish();
+  function person() {
   // 後ろがみ
   const hx = K.hair; if (no === 4) { g.fillStyle = hx[0]; g.beginPath(); g.moveTo(cx, 92); g.bezierCurveTo(cx - 92, 92, cx - 74, 250, cx - 92, 400); g.lineTo(cx + 92, 400); g.bezierCurveTo(cx + 74, 250, cx + 92, 92, cx, 92); g.fill(); }
   else { g.fillStyle = hx[2]; g.beginPath(); g.ellipse(cx, 160, no === 0 ? 76 : 66, 74, 0, 0, 7); g.fill(); }
@@ -61,7 +65,10 @@ export function paint(g, no, blank) {
   if (no === 2) { for (let i = 0; i < 90; i++) { const a = PI + r() * PI, q = 0.92 + r() * 0.25; line(cx + cos(a) * 54 * q, 160 + sin(a) * 58 * q, cx + cos(a) * 62 * q, 150 + sin(a) * 66 * q, cx + cos(a) * 68 * q, 164 + sin(a) * 62 * q, 2.5, cos(a) < 0.3 ? pick(hx) : hx[2], 0.8); } for (let i = 0; i < 260; i++) { const a = r() * 2 - 1, k = r(), x = cx + a * 47, y = 226 + abs(a) * -22 + k * 34 + (abs(a) < 0.3 && k < 0.45 ? 24 : 0); line(x, y, x + a * 4, y + 9, cx + a * 38 + (r() - 0.5) * 6, y + 20, 2, a < 0.25 ? pick(hx) : pick([hx[0], hx[2]]), 0.75); } for (let i = 0; i < 40; i++) { const q = r() < 0.5 ? -1 : 1, x = cx + q * r() * 6; line(x, 226, x + q * 13, 226, x + q * (20 + r() * 6), 238, 2, pick(hx), 0.8); } }
   if (no === 3) { for (let i = 0; i < 60; i++) { const q = r() < 0.5 ? -1 : 1, y = 132 + r() * 50; line(cx + q * 48, y, cx + q * 57, y + 6, cx + q * 56, y + 20, 3, q < 0 ? pick(hx) : hx[2], 0.8); } const h = g.createRadialGradient(cx - 40, 88, 6, cx, 116, 100); h.addColorStop(0, '#8e3a2e'); h.addColorStop(0.45, '#5b1f19'); h.addColorStop(1, '#1f0908'); g.fillStyle = 'rgba(10,4,2,.6)'; g.beginPath(); g.ellipse(cx, 142, 56, 13, 0, 0, 7); g.fill(); g.fillStyle = h; g.beginPath(); g.moveTo(cx - 60, 142); g.bezierCurveTo(cx - 104, 116, cx - 66, 66, cx + 8, 72); g.bezierCurveTo(cx + 90, 70, cx + 112, 110, cx + 58, 138); g.quadraticCurveTo(cx, 122, cx - 60, 142); g.fill(); for (let i = 0; i < 40; i++) { const a = r() * PI + PI; line(cx + cos(a) * 20, 104 + sin(a) * 18, cx + cos(a) * 50, 104 + sin(a) * 30, cx + cos(a) * 78, 122 + sin(a) * 26, 3, r() < 0.5 ? '#a04a38' : '#2a0c0a', 0.16); } line(cx - 58, 141, cx, 121, cx + 57, 137, 5, '#260c0a', 0.9); line(cx + 8, 74, cx + 12, 64, cx + 18, 60, 5, '#5b1f19'); }
   if (no === 4) for (let i = 0; i < 230; i++) { const q = i % 2 ? 1 : -1, k = r(), x = cx + q * (2 + k * 8), o = 44 + k * 38; line(x, 100 + r() * 14 + k * 4, cx + q * (o + 12), 118 + (1 - k) * 34, cx + q * (o - 2 + r() * 8), 250 + r() * 150, 1.4 + r() * 2.4, r() < 0.12 && q < 0 ? '#4a4558' : pick(hx), 0.85); }
+  }
   // 古い ニスの ひび・くすみ
+  function finish() {
   g.lineWidth = 0.8; for (let i = 0; i < 95; i++) { let x = r() * W, y = r() * H; g.strokeStyle = r() < 0.8 ? `rgba(10,6,2,${0.2 + r() * 0.3})` : 'rgba(220,200,150,.12)'; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) g.lineTo(x += (r() - 0.5) * 26, y += (r() - 0.3) * 20); g.stroke(); }
   const v = g.createRadialGradient(cx - 14, 176, 46, cx, 200, 215); v.addColorStop(0, 'rgba(60,40,10,.06)'); v.addColorStop(0.55, 'rgba(24,14,4,.12)'); v.addColorStop(1, 'rgba(8,4,0,.66)'); g.fillStyle = v; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(26, 26, W, 5); g.fillRect(26, 26, 5, H); g.restore();
+  }
 }

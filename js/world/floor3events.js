@@ -4,13 +4,19 @@ import { createPiano, SHEETS } from '../mysteries/piano.js';
 import { createJintai, PARTS, FAKES } from '../mysteries/jintai.js';
 import { createKaidan, stairLabel } from '../mysteries/kaidan.js';
 import { createGirl, createEcho, createDim, createPatrol, createBehind, createLocker, lookMirror } from '../mysteries/frights.js';
+import { createLost } from '../mysteries/lost.js';
+import { createKasane } from '../mysteries/kasane.js';
 import { noteOf } from '../core/note.js';
 
 export function floor3Events(g, data) {
-  const s = g.state, hard = s.is('hard'), piano = createPiano(g, data.piano), jintai = createJintai(g, data.jintai), kaidan = createKaidan(g, data.stairs);
+  // back＝1階から もどってきた：シャッターも 階だんも 開いた まま
+  const s = g.state, hard = s.is('hard'), back = s.is('back'); s.flags.delete('down');
+  if (back) { g.openNow('S'); for (const id of ['shutter', 'step', 'keyB', 'sheet']) g.remove(id); }
+  const piano = createPiano(g, data.piano), jintai = createJintai(g, data.jintai), kaidan = createKaidan(g, data.stairs);
+  const lost = createLost(g, 3, who => { if (who === 'girl') piano.v.ghost = 1; }), kasane = createKasane(g);
   const both = () => s.is('piano') && s.is('jintai');
   const girl = createGirl(g), echo = createEcho(g, 'echo3', () => s.is('chime') && !girl.v.here), dim = createDim(g, { piano: [data.piano.x, data.piano.z, 5], jintai: [data.jintai.x, data.jintai.z, 5] }); let dripIn = 2, mirror = false;
-  const patrol = createPatrol(g, data, () => s.has('note') && !girl.v.here && !s.is('kaidan')), behind = createBehind(g, data, jintai), locker = createLocker(g);
+  const patrol = createPatrol(g, data, () => s.has('note') && !girl.v.here && (back || !s.is('kaidan'))), behind = createBehind(g, data, jintai), locker = createLocker(g);
   const LOCK = {
     B: () => {
       if (s.is('openB')) return true;
@@ -38,8 +44,10 @@ export function floor3Events(g, data) {
       });
     },
     note: t => { g.take(t); g.say(T.gotNote, () => g.closeup.open('note', noteOf(s, 3))); },
-    piano: () => { if (s.is('piano')) g.say(T.pianoQuiet); else g.closeup.open('piano', piano); },
+    piano: () => { if (lost.talk('girl')) return; if (s.is('piano')) g.say(T.pianoQuiet); else g.closeup.open('piano', piano); },
+    efude: t => { g.take(t); g.say([...T.items.efude.look, T.keepIt]); },
     jintai: () => {
+      if (lost.talk('jintai')) return;
       if (s.is('jintai')) g.say(T.jintaiSleeps);
       else if (!jintai.held().length && !jintai.v.placed.size) g.say(T.jintaiFirst);
       else g.closeup.open('jintai', jintai);
@@ -56,14 +64,14 @@ export function floor3Events(g, data) {
   special.sheet_b = special.sheet_c = moreSheet;
 
   return {
-    mysteries: { piano, jintai, kaidan, girl, patrol }, height: x => kaidan.height(x),
-    start() { g.say(T.intro); },
+    mysteries: { piano, jintai, kaidan, girl, patrol, lost, kasane }, height: x => kaidan.height(x),
+    start() { if (!back) g.say(T.intro); else if (!s.is('back3')) { s.set('back3'); g.after(1, () => g.say(T.floor3Back)); } },
     inspect(t) {
       if (t.door) door(t.door);
       else if (special[t.id]) special[t.id](t);
-      else g.say(hard && T.lookHard[t.id] || T.look[t.id]);
+      else g.say(back && T.lookBack[t.id] || hard && T.lookHard[t.id] || T.look[t.id]);
     },
-    showItem(id) { if (id === 'note') g.closeup.open('note', noteOf(s, 3)); else g.say(T.items[id].look); },
+    showItem(id) { if (id === 'note') g.closeup.open('note', noteOf(s, 3)); else if (id === 'kami') g.closeup.open('kasane', kasane); else g.say(T.items[id].look); },
     // ふしぎが 1つ とけた
     solved(id) {
       g.sound('solve');
@@ -75,6 +83,7 @@ export function floor3Events(g, data) {
     arrived() { g.veilOver(() => g.leave(2)); },
     // いま やること（ヒントの えらび方）
     goal() {
+      if (back) return lost.next();
       if (!s.is('sheet')) return s.is('openB') ? 'sheet' : s.has('keyB') ? 'useKeyB' : g.doors.A1.open || g.doors.A2.open ? 'keyB' : 'leave';
       if (!s.is('chime')) return '';
       if (s.is('kaidan')) return '';
@@ -90,7 +99,7 @@ export function floor3Events(g, data) {
       piano.update(dt); jintai.update(dt); kaidan.update(dt);
       // 手あらい場の パーツが のこっていれば、近くで 水の 音がする
       const w = data.things.find(t => t.id === 'part_lungs');
-      if (s.is('chime') && !w.gone && !g.closeup.isOpen() && Math.abs(g.player.x - w.b[0]) < 7 && (dripIn -= dt) < 0) { dripIn = 3.6; g.sound('drip'); }
+      if (s.is('chime') && !back && !w.gone && !g.closeup.isOpen() && Math.abs(g.player.x - w.b[0]) < 7 && (dripIn -= dt) < 0) { dripIn = 3.6; g.sound('drip'); }
     }
   };
 }

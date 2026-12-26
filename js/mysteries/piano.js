@@ -42,6 +42,7 @@ export function createPiano(g, at) {
       if (v.ghost > 0) v.ghost = Math.max(0, v.ghost - dt / 7);
       for (const q of queue) q.sec -= dt;
       while (queue.length && queue[0].sec <= 0) { const q = queue.shift(); if (q.run) q.run(); else strike(q.i, ...heard()); }
+      if (s.is('back') && !s.is('gave_girl') && !g.closeup.isOpen() && (wait -= dt) < 0) { wait = 11; phrase([2, 1, 0], 0.95); } // さがしものを している
       if (!s.is('chime') || s.is('piano') || g.closeup.isOpen()) return;
       if ((wait -= dt) < 0) { wait = 13; phrase(FIRST, 0.62); }
     }

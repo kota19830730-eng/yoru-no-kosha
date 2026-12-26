@@ -66,7 +66,7 @@ function boot() {
   // n 階を 作る。carry＝持ち物と 旗
   function loadFloor(n, carry, keepOld) {
     const old = floor && [floor, props], drop = () => { if (old) for (const o of old) o.dispose(); }; if (!keepOld) drop(); // keepOld＝同じ 階の 作り直し。あとで かたづけると はやい
-    const [make, events, createProps] = FLOORS[n]; floorNo = n; data = make(!!carry && carry.flags.includes('hard')); floor = buildFloor(data); scene.add(floor.root); lights.place(data.lamp); player = createPlayer(data.start, data.colliders);
+    const [make, events, createProps] = FLOORS[n]; floorNo = n; data = make(!!carry && carry.flags.includes('hard'), !!carry && carry.flags.includes('back')); floor = buildFloor(data); scene.add(floor.root); lights.place(data.lamp); player = createPlayer(data.start, data.colliders);
     game = createGame({ data, player, message, closeup, sound, onItems: bag => items.draw(bag), onWhisper, options, events, carry, onLeave: to => { next = to; }, onEnd: finish });
     props = createProps(data, game); scene.add(props.root); renderer.compile(scene, camera); items.draw(game.bag()); whisper.hidden = true; whisperLeft = 0; if (keepOld) drop();
   }
@@ -181,7 +181,7 @@ function boot() {
     else if (playing) {
       const x = player.x, z = player.z;
       message.update(dt); game.update(dt); closeup.update(dt); audio.update(dt);
-      if (next) { const c = game.state.carry(); storeSave(next, c); loadFloor(next, c); next = null; game.start(); }
+      if (next) { const c = { ...game.state.carry(), from: floorNo }; storeSave(next, c); loadFloor(next, c); next = null; game.start(); }
       if (whisperLeft > 0 && !message.isOpen() && (whisperLeft -= dt) <= 0) whisper.hidden = true;
       if (game.busy()) player.vx = player.vz = 0;
       else { player.update(dt, input.move(), turned(input.takeLook())); footsteps(Math.hypot(player.x - x, player.z - z)); }

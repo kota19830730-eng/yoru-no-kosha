@@ -13,7 +13,7 @@ const ease = k => k * k * (3 - 2 * k), black = n => [0, 1, 3, 4, 5].includes(n %
 export function createProps3(data, game) {
   const root = new THREE.Group(), trash = [], keep = o => { trash.push(o); return o; };
   const mesh = (geo, mat, to = root) => { const m = new THREE.Mesh(keep(geo), mat); to.add(m); return m; };
-  const paint = keep(new THREE.MeshLambertMaterial({ vertexColors: true })), { piano, jintai, kaidan } = game.mysteries, is = f => game.state.is(f);
+  const paint = keep(new THREE.MeshLambertMaterial({ vertexColors: true })), { piano, jintai, kaidan, lost } = game.mysteries, is = f => game.state.is(f);
 
   // ---- ピアノ：まん中の 8つの けんだけ べつに うごく
   const P = data.piano, still = batch(), sharp = batch(), keys = [];
@@ -64,11 +64,11 @@ export function createProps3(data, game) {
       time += dt;
       keys.forEach((m, i) => { const k = piano.v.keys[i]; m.position.y = -0.012 * Math.min(1, k * 3); m.material.emissiveIntensity = k * 0.9; });
       // 顔を こちらへ 向けてから、ふわっと きえる
-      const g = piano.v.ghost; ghost.set(g > 0 ? Math.min(1, (1 - g) * 6) * Math.min(1, g * 1.6) : 0, time); ghost.root.position.set(P.x, 0.03 + (1 - g) * 0.45, P.z + 0.78); ghost.root.rotation.y = Math.PI - ease(Math.min(1, (1 - g) * 1.6)) * 0.7; ghost.head.rotation.y = -ease(Math.min(1, (1 - g) * 1.6)) * 0.9;
+      const w = piano.v.ghost <= 0 && lost.waits('girl'), g = w ? 1 : piano.v.ghost; ghost.set(w ? 0.85 : g > 0 ? Math.min(1, (1 - g) * 6) * Math.min(1, g * 1.6) : 0, time); ghost.root.position.set(P.x, 0.03 + (1 - g) * 0.45, P.z + 0.78); ghost.root.rotation.y = Math.PI - ease(Math.min(1, (1 - g) * 1.6)) * 0.7; ghost.head.rotation.y = -ease(Math.min(1, (1 - g) * 1.6)) * 0.9;
       girl(dt); patrol(dt);
       const t = Math.atan2(Math.sin(jintai.v.yaw - body.rotation.y), Math.cos(jintai.v.yaw - body.rotation.y)); body.rotation.y += is('jintai') ? t * Math.min(1, dt * 2) : t;
       const roam = !jintai.v.hide && jintai.v.roam; body.position.set(roam ? roam[0] : J.x, 0, roam ? roam[1] : J.z);
-      faces[0].visible = !is('jintai'); faces[1].visible = is('jintai'); head.rotation.z = is('jintai') ? 0.2 + Math.sin(time * 0.9) * 0.03 : roam ? 0.5 : 0.24; head.position.y = roam ? 1.47 : 1.5; // 首が かしいでいる
+      const sleep = is('jintai') && !lost.waits('jintai'); faces[0].visible = !sleep; faces[1].visible = sleep; head.rotation.z = is('jintai') ? 0.2 + Math.sin(time * 0.9) * 0.03 : roam ? 0.5 : 0.24; head.position.y = roam ? 1.47 : 1.5; // 首が かしいでいる
       for (const h of holes) h.fill.visible = jintai.v.placed.has(h.p);
       seals(dt);
       const m = ease(kaidan.v.m); lower.position.set(-S.run * m, S.rise * m, 0);
