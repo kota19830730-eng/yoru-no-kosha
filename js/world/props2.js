@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import * as TX from './textures.js';
 import { batch } from './builder.js';
 import { createSeals } from './seals.js';
+import { makeBust } from './figures.js';
 import { handView, statueView } from './frights.js';
 import { BOOKS, LOST } from '../mysteries/shelf.js';
 import { T } from '../text/ja.js';
@@ -13,7 +14,7 @@ export function createProps2(data, game) {
   const mesh = (geo, mat, to = root) => { const m = new THREE.Mesh(keep(geo), mat); to.add(m); return m; };
 
   // ---- 目の玉。女の人（no 4）だけは いつも こっちを 見る（びっくり演出 OFF なら まっすぐ 前）
-  const black = keep(new THREE.MeshLambertMaterial({ color: 0x14100e })), lid = keep(new THREE.MeshLambertMaterial({ color: 0xb3a68f })), lash = keep(new THREE.MeshLambertMaterial({ color: 0x2a201a }));
+  const black = keep(new THREE.MeshLambertMaterial({ color: 0x14100e })), lid = keep(new THREE.MeshLambertMaterial({ color: 0x8d8676 })), lash = keep(new THREE.MeshLambertMaterial({ color: 0x2a201a }));
   const faces = data.faces.map(f => {
     const g = new THREE.Group(); g.position.set(...f.at); g.rotation.y = Math.PI / 2; root.add(g); const ux = f.w / 312, uy = f.h / 396;
     const pupils = [-22, 22].map(x => { const m = mesh(new THREE.CircleGeometry(6.8 * ux, 16), black, g); m.position.set(x * ux, 14 * uy, 0); return m; });
@@ -22,8 +23,7 @@ export function createProps2(data, game) {
   });
 
   // ---- せっこうの 首ぞう
-  const white = keep(new THREE.MeshLambertMaterial({ color: 0xbdb8ab })), rings = [[0.001, 0], [0.13, 0], [0.13, 0.04], [0.07, 0.06], [0.06, 0.13], [0.09, 0.17], [0.115, 0.25], [0.12, 0.33], [0.1, 0.43], [0.05, 0.49], [0.001, 0.5]].map(p => new THREE.Vector2(...p)), body = keep(new THREE.LatheGeometry(rings, 18)), nose = keep(new THREE.ConeGeometry(0.022, 0.09, 5)), hollow = keep(new THREE.SphereGeometry(0.026, 8, 6)), shade = keep(new THREE.MeshLambertMaterial({ color: 0x6f6b62 }));
-  data.busts.forEach(([x, y, z], i) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = -Math.PI / 2 + [0.25, -0.1, 0.5][i]; root.add(g); g.add(new THREE.Mesh(body, white)); const n = new THREE.Mesh(nose, white); n.position.set(0, 0.27, 0.122); g.add(n); for (const s of [-1, 1]) { const e = new THREE.Mesh(hollow, shade); e.position.set(s * 0.045, 0.315, 0.097); e.scale.z = 0.5; g.add(e); } });
+  const bust = makeBust(keep); data.busts.forEach(([x, y, z], i) => { const m = bust(); m.position.set(x, y, z); m.rotation.y = -Math.PI / 2 + [0.25, -0.1, 0.5][i]; m.scale.setScalar(0.96); root.add(m); });
 
   // ---- もどした 本（たなと いっしょに すべる）
   const paint = keep(new THREE.MeshLambertMaterial({ vertexColors: true })), K = game.doors.K;

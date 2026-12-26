@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import * as TX from './textures.js';
 import { batch } from './builder.js';
-import { makeJintai } from './figures.js';
+import { makeGirl, makeJintai } from './figures.js';
 import { stairLabel } from '../mysteries/kaidan.js';
 import { createSeals } from './seals.js';
 import { girlView, patrolView } from './frights.js';
@@ -24,11 +24,10 @@ export function createProps3(data, game) {
   }
   mesh(still.build(), paint); mesh(sharp.build(), paint);
   const lid = mesh(batch().box([0, 0, -0.9, 1.45, 0.025, 0.72], 0x1b1b21).build(), paint); lid.position.set(P.x0 - 0.02, 0.96, P.z - 0.94); lid.rotation.z = 0.62;
-  const ghostMat = keep(new THREE.SpriteMaterial({ map: keep(TX.ghost()), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })), ghost = new THREE.Sprite(ghostMat);
-  ghost.scale.set(0.85, 1.28, 1); root.add(ghost);
+  const ghost = makeGirl(keep, { ghost: true }); ghost.faces[0].visible = false; ghost.faces[1].visible = true; root.add(ghost.root);
 
   // ---- 人体もけい：プラスチックの 人形。半分ずつ 色が ちがう
-  const J = data.jintai, { body, head, faces, holes } = makeJintai(keep, paint); body.position.set(J.x, 0, J.z); root.add(body);
+  const J = data.jintai, { body, head, faces, holes } = makeJintai(keep); body.position.set(J.x, 0, J.z); root.add(body);
 
   // ---- ビーカー
   const glass = keep(new THREE.MeshPhongMaterial({ transparent: true, opacity: 0.5, depthWrite: false, specular: 0xffffff, shininess: 70 })), jars = new THREE.InstancedMesh(keep(new THREE.CylinderGeometry(1, 1, 1, 10)), glass, data.jars.length), m4 = new THREE.Matrix4(), c = new THREE.Color();
@@ -64,7 +63,8 @@ export function createProps3(data, game) {
     update(dt) {
       time += dt;
       keys.forEach((m, i) => { const k = piano.v.keys[i]; m.position.y = -0.012 * Math.min(1, k * 3); m.material.emissiveIntensity = k * 0.9; });
-      const g = piano.v.ghost; ghost.visible = g > 0; ghostMat.opacity = Math.min(1, (1 - g) * 6) * Math.min(1, g * 1.6) * 0.85; ghost.position.set(P.x, 0.95 + (1 - g) * 0.7, P.z + 0.72);
+      // 顔を こちらへ 向けてから、ふわっと きえる
+      const g = piano.v.ghost; ghost.set(g > 0 ? Math.min(1, (1 - g) * 6) * Math.min(1, g * 1.6) : 0, time); ghost.root.position.set(P.x, 0.03 + (1 - g) * 0.45, P.z + 0.78); ghost.root.rotation.y = Math.PI - ease(Math.min(1, (1 - g) * 1.6)) * 0.7; ghost.head.rotation.y = -ease(Math.min(1, (1 - g) * 1.6)) * 0.9;
       girl(dt); patrol(dt);
       const t = Math.atan2(Math.sin(jintai.v.yaw - body.rotation.y), Math.cos(jintai.v.yaw - body.rotation.y)); body.rotation.y += is('jintai') ? t * Math.min(1, dt * 2) : t;
       const roam = !jintai.v.hide && jintai.v.roam; body.position.set(roam ? roam[0] : J.x, 0, roam ? roam[1] : J.z);

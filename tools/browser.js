@@ -1,7 +1,7 @@
 // Chrome を うらで 動かす 道具（shot.js と play.js が 使う）
 const { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const { create } = require('./serve.js'), wait = ms => new Promise(r => setTimeout(r, ms));
-async function open({ w, h, touch = false, dpr = 1 }) {
+async function open({ w, h, touch = false, dpr = 1, page = '#debug' }) {
   const server = create(); await new Promise(r => server.listen(0, '127.0.0.1', r));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'yoru-'));
   const chrome = spawn(process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
@@ -23,7 +23,7 @@ async function open({ w, h, touch = false, dpr = 1 }) {
   await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: dpr, mobile: touch });
   if (touch) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   const run = async s => { const r = await send('Runtime.evaluate', { expression: s, awaitPromise: true, returnByValue: true, userGesture: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result.value; };
-  await send('Page.navigate', { url: 'http://127.0.0.1:' + server.address().port + '/#debug' });
+  await send('Page.navigate', { url: 'http://127.0.0.1:' + server.address().port + '/' + page });
   for (let i = 0; i < 100 && !(await run('!!window.__yoru')); i++) await wait(100);
   await wait(500);
   return {

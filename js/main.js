@@ -66,7 +66,7 @@ function boot() {
     if (floor) { floor.dispose(); props.dispose(); }
     const [make, events, createProps] = FLOORS[n]; floorNo = n; data = make(!!carry && carry.flags.includes('hard')); floor = buildFloor(data); scene.add(floor.root); lights.place(data.lamp); player = createPlayer(data.start, data.colliders);
     game = createGame({ data, player, message, closeup, sound, onItems: bag => items.draw(bag), onWhisper, options, events, carry, onLeave: to => { next = to; }, onEnd: finish });
-    props = createProps(data, game); scene.add(props.root); items.draw(game.bag()); whisper.hidden = true; whisperLeft = 0;
+    props = createProps(data, game); scene.add(props.root); renderer.compile(scene, camera); items.draw(game.bag()); whisper.hidden = true; whisperLeft = 0;
   }
   const saved = loadSave(); loadFloor(saved ? saved.floor : 3, saved || undefined);
 

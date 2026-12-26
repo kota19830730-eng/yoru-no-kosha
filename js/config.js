@@ -23,7 +23,7 @@ export const CFG = {
   statue: { speed: 1.35, wait: 0.7, touch: 0.62, times: 3 }, statueHard: { speed: 1.75, wait: 0.35, times: 99 },
   fog: { color: 0x070b17, density: 0.085 },
   light: {
-    sky: 0x5a78b8, ground: 0x3a3c50, ambient: 0.95,
+    sky: 0x5a78b8, ground: 0x3a3c50, ambient: 1.2,
     torchColor: 0xffe9c4, torch: 10, torchDistance: 22, torchAngle: 30 * deg, torchPenumbra: 0.75, torchDecay: 0.85, torchFollow: 20,
     nearColor: 0xbfd0ff, near: 0.9, nearDistance: 5
   },

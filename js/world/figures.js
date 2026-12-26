@@ -1,28 +1,78 @@
-// なん回も 出てくる 人形の 形。人体もけいは 3階と おわりの 集まりで 使う。まえ＝+z。
+// お化けの 組み立て。形は shapes.js（tools/sculpt.js で 作る）、質感は clay.js。まえ＝+z、足もと＝y 0。
 import * as THREE from 'three';
 import * as TX from './textures.js';
-import { batch, partGeometry } from './builder.js';
+import { partGeometry } from './builder.js';
+import { shape, skin, shadow } from './clay.js';
 import { PARTS, SHAPES, SLOTS } from '../mysteries/jintai.js';
 
-export function makeJintai(keep, paint) {
-  const mesh = (geo, mat, to) => { const m = new THREE.Mesh(keep(geo), mat); to.add(m); return m; };
-  const body = new THREE.Group(), cream = 0xe8d3b0, coral = 0xcf8f7a, joint = 0x6d6a66;
-  const b = batch().box([-0.24, 0, -0.2, 0.24, 0.06, 0.2], 0x3a3f46).box([-0.015, 0.06, -0.14, 0.015, 0.7, -0.11], joint);
-  b.box([-0.19, 0.76, -0.1, 0, 1.3, 0.07], cream).box([0, 0.76, -0.1, 0.19, 1.3, 0.07], coral).box([-0.15, 0.7, -0.08, 0.15, 0.76, 0.06], joint).box([-0.04, 1.3, -0.04, 0.04, 1.38, 0.03], joint);
-  for (const [s, c] of [[-1, cream], [1, coral]]) {
-    const bar = (x, y0, y1, r, z = 0) => b.box([s * x - r, y0, z - r, s * x + r, y1, z + r], c);
-    bar(0.09, 0.44, 0.7, 0.055); bar(0.09, 0.1, 0.41, 0.045); b.box([s * 0.09 - 0.045, 0.06, -0.06, s * 0.09 + 0.045, 0.11, 0.12], c); b.box([s * 0.09 - 0.03, 0.41, -0.03, s * 0.09 + 0.03, 0.44, 0.03], joint);
-    b.box([s * 0.235 - 0.03, 1.22, -0.04, s * 0.235 + 0.03, 1.28, 0.03], joint); bar(0.245, 0.98, 1.22, 0.035); bar(0.245, 0.72, 0.95, 0.03, 0.01); b.box([s * 0.245 - 0.02, 0.95, -0.02, s * 0.245 + 0.02, 0.98, 0.03], joint); bar(0.245, 0.62, 0.71, 0.036, 0.015);
-  }
-  b.box([-0.165, 0.79, 0.066, 0.165, 1.27, 0.073], 0x332c2c); mesh(b.build(), paint, body);
-  const head = new THREE.Group(); head.position.y = 1.5; body.add(head);
-  for (const [from, c] of [[Math.PI / 2, cream], [-Math.PI / 2, coral]]) mesh(new THREE.SphereGeometry(0.135, 18, 14, from + Math.PI, Math.PI), keep(new THREE.MeshLambertMaterial({ color: c })), head).scale.set(0.92, 1.12, 0.95);
-  const faces = [false, true].map(s => { const m = mesh(new THREE.CylinderGeometry(0.137, 0.137, 0.21, 16, 1, true, -0.72, 1.44), keep(new THREE.MeshLambertMaterial({ map: keep(TX.face(s)), transparent: true })), head); m.scale.z = 0.98; return m; });
+const kit = keep => ({
+  mesh(geo, mat, to, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(keep(geo), mat); m.position.set(x, y, z); to.add(m); return m; },
+  group(to, x = 0, y = 0, z = 0) { const g = new THREE.Group(); g.position.set(x, y, z); to.add(g); return g; }
+});
+const flipped = m => { m.scale.x = -1; return m; };
+
+// 人体もけい（3階と おわりの 集まり）。faces＝[おきている 頭, ねむった 頭]
+export function makeJintai(keep) {
+  const { mesh, group } = kit(keep), body = new THREE.Group(), head = group(body, 0, 1.5, 0); shadow(keep, body, 0.8, 0.72);
+  mesh(shape('jinBody'), keep(skin('jinBody')), body);
+  const faces = [mesh(shape('jinHead'), keep(skin('jinHead')), head), mesh(shape('jinSleep'), keep(skin('jinHead', { awake: 0 })), head)]; faces[1].visible = false;
   const K = 0.0018, holes = PARTS.map(p => {
-    const [x, y] = SLOTS[p], at = [(x - 100) * K * 0.9, 1.265 - y * K, 0.075];
-    const hole = mesh(partGeometry(p, 0.125, 0.5), keep(new THREE.MeshLambertMaterial({ color: 0x57494a })), body); hole.position.set(...at);
-    const fill = mesh(partGeometry(p, 0.125), keep(new THREE.MeshLambertMaterial({ color: SHAPES[p].color, emissive: SHAPES[p].color, emissiveIntensity: 0.12 })), body); fill.position.set(at[0], at[1], at[2] + 0.012);
+    const [x, y] = SLOTS[p], at = [(x - 100) * K * 0.9, 1.265 - y * K, 0.064];
+    mesh(partGeometry(p, 0.125, 0.5), keep(new THREE.MeshLambertMaterial({ color: 0x6b5a55 })), body, ...at);
+    const fill = mesh(partGeometry(p, 0.125), keep(new THREE.MeshPhongMaterial({ color: SHAPES[p].color, emissive: SHAPES[p].color, emissiveIntensity: 0.1, shininess: 50, specular: 0x666666 })), body, at[0], at[1], at[2] + 0.012);
     return { p, fill };
   });
   return { body, head, faces, holes };
+}
+
+// 石こうの 人（2階）。arms＝かたで うごく
+export function makeStatue(keep) {
+  const { mesh, group } = kit(keep), root = new THREE.Group(), white = keep(skin('plaster')), cloth = keep(skin('plaster', { low: 1, two: true })), arm = keep(skin('plaster', { low: 1.2 })); shadow(keep, root, 0.95);
+  mesh(shape('staBody'), white, root); const head = group(root, 0, 1.5, 0); mesh(shape('staHead'), keep(skin('face')), head); mesh(shape('staVeil'), cloth, head);
+  const g = keep(shape('staArm')), arms = [-1, 1].map(s => { const a = group(root, s * 0.178, 1.225, 0); a.rotation.z = s * 0.1; const m = new THREE.Mesh(g, arm); if (s > 0) flipped(m); a.add(m); return a; });
+  return { root, head, arms };
+}
+// 美じゅつ室の 首ぞう。形と 質感は 3つで 使い回す
+export function makeBust(keep) { const g = keep(shape('staBust')), m = keep(skin('plaster', { low: 0.3 })); return () => new THREE.Mesh(g, m); }
+
+// 石の きんじろう（1階）。body＝ゆれる 体、smile＝解けたあとの 顔
+export function makeKinjiro(keep) {
+  const { mesh, group } = kit(keep), root = new THREE.Group(), body = group(root), stone = keep(skin('stone')); const under = shadow(keep, root, 0.8, 0.74);
+  mesh(shape('kinBody'), stone, body); const head = group(body, 0, 1.21, 0.02), stern = mesh(shape('kinHead'), keep(skin('stone', { low: 1 })), head), smile = mesh(shape('kinSmile'), keep(skin('stone', { low: 2 })), head); smile.visible = false;
+  const glow = keep(new THREE.MeshBasicMaterial({ color: 0 })), halo = keep(new THREE.SpriteMaterial({ map: keep(TX.halo()), color: 0xffb54a, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })), eyes = [];
+  for (const x of [-0.0415, 0.0415]) { eyes.push(mesh(new THREE.SphereGeometry(0.007, 12, 10), glow, head, x, -0.012, 0.07)); const h = new THREE.Sprite(halo); h.position.set(x, -0.012, 0.125); h.scale.setScalar(0.16); head.add(h); eyes.push(h); }
+  // ひらいた 本
+  const page = keep(new THREE.MeshLambertMaterial({ color: 0x8f8a76 })), cover = keep(new THREE.MeshLambertMaterial({ color: 0x4d554f }));
+  for (const t of [-1, 1]) { mesh(new THREE.BoxGeometry(0.115, 0.15, 0.014), page, body, t * 0.056, 0.925, 0.268).rotation.set(-0.8, t * -0.26, 0); mesh(new THREE.BoxGeometry(0.124, 0.16, 0.01), cover, body, t * 0.058, 0.916, 0.279).rotation.set(-0.8, t * -0.26, 0); }
+  // せなかの たきぎ：太さも 長さも ばらばら
+  const log = keep(new THREE.CylinderGeometry(0.03, 0.034, 0.62, 9)); { const p = log.attributes.position; for (let i = 0; i < p.count; i++) { const a = i * 2.4; p.setX(i, p.getX(i) * (1 + 0.14 * Math.sin(a))); p.setZ(i, p.getZ(i) * (1 + 0.14 * Math.cos(a * 1.7))); } log.computeVertexNormals(); log.setAttribute('ao', new THREE.BufferAttribute(new Float32Array(p.count).fill(0.8), 1)); }
+  const many = new THREE.InstancedMesh(log, keep(new THREE.MeshLambertMaterial({ color: 0x4a4d42, map: keep(TX.stone()) })), 19), o = new THREE.Object3D(); keep(many);
+  for (let i = 0; i < 19; i++) { const a = i * 2.399, k = 0.036 * Math.sqrt(i) * 0.98; o.position.set((i * 7 % 5 - 2) * 0.016, 0.98 + Math.sin(a) * k * 1.25, -0.25 + Math.cos(a) * k * 0.8); o.rotation.set(0, i, Math.PI / 2 + (i * 3 % 7 - 3) * 0.022, 'ZYX'); const w = 0.72 + (i * 5 % 7) * 0.07; o.scale.set(w, 0.86 + (i * 3 % 5) * 0.06, w); o.updateMatrix(); many.setMatrixAt(i, o.matrix); } many.computeBoundingSphere(); body.add(many);
+  for (const s of [-1, 1]) { mesh(new THREE.CylinderGeometry(0.013, 0.016, 0.5, 8), cover, body, s * 0.13, 0.94, -0.15); const r = mesh(new THREE.TorusGeometry(0.165, 0.007, 6, 24), cover, body, s * 0.2, 0.98, -0.25); r.rotation.y = Math.PI / 2; r.scale.x = 0.72; }
+  const leg = keep(shape('kinLeg')), legs = [-1, 1].map(s => { const q = group(root, s * 0.085, 0.36, 0), m = new THREE.Mesh(leg, stone); if (s < 0) flipped(m); q.add(m); return q; });
+  return { root, body, head, stern, smile, glow, halo, eyes, legs, under };
+}
+
+// 女の子。ghost＝光で できた 体（ピアノの 子・おわりの 集まり）、それ いがいは ろうかの 人かげ（かみで 顔が 見えない）
+export function makeGirl(keep, { ghost = false, glow = 1 } = {}) {
+  const { group } = kit(keep), root = new THREE.Group(), mats = [];
+  // 光の 体は、さきに 形だけを 書いて（色なし）、うしろの 部品が すけて 重ならない ように する
+  const S = (n, o) => { const m = keep(skin(n, { ghost, fade: !ghost, ...o })); m.u.uGlow.value = glow; mats.push(m); if (ghost) { const q = m.hide = keep(skin(n, { ghost, ...o })); q.colorWrite = false; q.depthWrite = true; q.blending = THREE.NormalBlending; q.u.uTime = m.u.uTime; } return m; }, dress = S('dress', { low: 1, sway: ghost ? 0.05 : 0 }), arm = S('skin', { low: 0 }), hair = S('hair');
+  const add = (geo, mat, to) => { const m = new THREE.Mesh(geo, mat); m.renderOrder = 6; if (mat.hide) { const q = new THREE.Mesh(geo, mat.hide); q.renderOrder = 5; m.add(q); } to.add(m); return m; };
+  if (!ghost) root.shade = shadow(keep, root, 0.7, 0.6);
+  add(keep(shape('girlBody')), dress, root); const g = keep(shape('girlArm')), arms = [-1, 1].map(s => { const a = group(root, s * 0.122, 1.09, 0); a.rotation.z = s * 0.07; const m = add(g, arm, a); if (s > 0) flipped(m); return a; });
+  const head = group(root, 0, 1.275, 0.02), faces = [add(keep(shape('girlHead')), S('skin', { low: 1, dark: !ghost }), head)]; if (ghost) { faces.push(add(keep(shape('girlSmile')), S('skin', { low: 1.01 }), head)); faces[1].visible = false; }
+  add(keep(shape(ghost ? 'girlOpen' : 'girlHair')), hair, head);
+  return { root, head, arms, faces, set(k, time) { root.visible = k > 0.01; for (const m of mats) { m.u.uK.value = k; m.u.uTime.value = time; } if (root.shade) root.shade.material.opacity = 0.8 * Math.min(1, k); } };
+}
+
+// 見まわりの かげ（3階）。lamp＝手に さげた 明かり
+export function makeWatcher(keep) {
+  const { mesh, group } = kit(keep), root = new THREE.Group(), robe = keep(skin('robe', { low: 1.9, sway: 0.1, fade: true, two: true })), bone = keep(skin('bone', { fade: true })), under = shadow(keep, root, 1.5, 1.2);
+  mesh(shape('watBody'), robe, root); mesh(shape('watHand'), bone, root, 0.382, 0.9, 0.17).rotation.set(0.1, 0, 0.05); mesh(shape('watFist'), bone, root, -0.336, 1.1, 0.4);
+  const eyes = keep(new THREE.SpriteMaterial({ map: keep(TX.halo()), color: 0xf4e2b0, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); for (const x of [-0.036, 0.036]) { const s = new THREE.Sprite(eyes); s.position.set(x, 2.085, 0.235); s.scale.setScalar(0.042); s.renderOrder = 6; root.add(s); }
+  // 古い 手さげの 明かり
+  const lamp = group(root, -0.336, 1.03, 0.43), iron = keep(new THREE.MeshPhongMaterial({ color: 0x1b1712, specular: 0x7a5a30, shininess: 40 })), fire = keep(new THREE.MeshBasicMaterial({ color: 0xffc469, fog: false }));
+  mesh(new THREE.TorusGeometry(0.06, 0.005, 6, 18, Math.PI), iron, lamp, 0, -0.09, 0); mesh(new THREE.ConeGeometry(0.075, 0.06, 6), iron, lamp, 0, -0.12, 0); mesh(new THREE.CylinderGeometry(0.066, 0.07, 0.025, 6), iron, lamp, 0, -0.335, 0); mesh(new THREE.CylinderGeometry(0.026, 0.036, 0.12, 10), fire, lamp, 0, -0.25, 0); for (let i = 0; i < 6; i++) mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.18, 5), iron, lamp, Math.sin(i * Math.PI / 3) * 0.062, -0.235, Math.cos(i * Math.PI / 3) * 0.062);
+  return { root, lamp, eyes, set(k, time) { root.visible = k > 0.01; for (const m of [robe, bone]) { m.u.uK.value = k; m.u.uTime.value = time; } eyes.opacity = k * k; lamp.visible = k > 0.35; under.material.opacity = 0.8 * k; } };
 }

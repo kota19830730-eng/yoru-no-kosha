@@ -1,6 +1,7 @@
 // 階の データ（floor3.js など）から 3D の形を 組み立てる。同じ材質の箱は 1つに まとめて 軽くする。
 import * as THREE from 'three';
 import * as TX from './textures.js';
+import { aged } from './clay.js';
 import { SHAPES } from '../mysteries/jintai.js';
 
 const TILE = { wall: 3, hall: 2, room: 2, ceil: 1, plain: 1 }; // 模様 1まいが 何メートルか
@@ -67,11 +68,11 @@ export function buildFloor(data) {
   for (const [name, b] of Object.entries(groups)) {
     const map = TX.surfaces[name] ? keep(TX.surfaces[name]()) : null;
     const opt = { map, vertexColors: true };
-    add(b.build(), keep(name === 'hall' ? new THREE.MeshPhongMaterial({ ...opt, specular: 0x3a4048, shininess: 38 }) : new THREE.MeshLambertMaterial(opt)));
+    add(b.build(), keep(aged(name === 'hall' ? new THREE.MeshPhongMaterial({ ...opt, specular: 0x4a5560, shininess: 46 }) : new THREE.MeshLambertMaterial(opt), { grain: name === 'plain' ? 1 : 0, k: name === 'plain' ? 0.35 : 0.6 })));
   }
 
   // とびら（game.js の t：0＝しまっている、1＝開いている）
-  const doorMat = keep(new THREE.MeshLambertMaterial({ vertexColors: true })), leaves = data.doors.flatMap(d => d.leaves.map(l => {
+  const doorMat = keep(aged(new THREE.MeshLambertMaterial({ vertexColors: true }), { grain: 1, k: 0.35 })), leaves = data.doors.flatMap(d => d.leaves.map(l => {
     const b = batch(); for (const p of l.parts) b.box(p.b, p.c);
     // clip＝この 高さより 上は 見えない（シャッターが まき上がる）
     const mat = l.clip ? keep(new THREE.MeshLambertMaterial({ vertexColors: true, clippingPlanes: [new THREE.Plane(new THREE.Vector3(0, -1, 0), l.clip)] })) : doorMat;
@@ -105,7 +106,7 @@ export function buildFloor(data) {
   });
 
   // つくえ・いす。flip＝さかさまに して、下の つくえに のせる（天板どうしが 合う）
-  const plain = keep(new THREE.MeshLambertMaterial({ vertexColors: true })), m4 = new THREE.Matrix4(), turn = new THREE.Matrix4().makeRotationX(Math.PI);
+  const plain = keep(aged(new THREE.MeshLambertMaterial({ vertexColors: true }), { grain: 1, k: 0.35 })), m4 = new THREE.Matrix4(), turn = new THREE.Matrix4().makeRotationX(Math.PI);
   const many = (geo, list) => {
     if (!list.length) { geo.dispose(); return; }
     const im = new THREE.InstancedMesh(keep(geo), plain, list.length);
@@ -125,6 +126,9 @@ export function buildFloor(data) {
     const m = add(d.kind === 'clock' ? new THREE.CircleGeometry(d.w / 2, 28) : new THREE.PlaneGeometry(d.w, d.h), mat);
     m.position.set(...d.at); m.rotation.y = TURN[d.n];
   }
+
+  // 床に おちる 家具と かべの かげ
+  { const [x0, z0, x1, z1] = data.bounds, m = add(new THREE.PlaneGeometry(x1 - x0, z1 - z0), keep(new THREE.MeshBasicMaterial({ map: keep(TX.floorShade(data, data.bounds, 32)), transparent: true, depthWrite: false, opacity: 0.8 }))); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, 0.004, (z0 + z1) / 2); }
 
   // 月あかり（床に おとす 明るい形）
   const glowing = { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false };

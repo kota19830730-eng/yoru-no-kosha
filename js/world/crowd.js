@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import * as TX from './textures.js';
 import { batch } from './builder.js';
-import { makeJintai } from './figures.js';
+import { makeGirl, makeJintai } from './figures.js';
 import { CROWD } from '../mysteries/kimi.js';
 
 // 記ねんしゃしんの ときの ならび
@@ -16,9 +16,9 @@ export function createCrowd(game, keep, root) {
   const who = CROWD.map(([x, z]) => { const g = new THREE.Group(); g.position.set(x, 0, z); all.add(g); return g; });
 
   // 0 ピアノの 女の子
-  const girl = light([TX.ghost(true, true), TX.ghost(true)], 1, 1.5); girl.position.y = 0.86; girl.material.opacity = 0.78; who[0].add(girl);
+  const girl = makeGirl(keep, { ghost: true }); who[0].add(girl.root);
   // 1 人体もけい（パーツは ぜんぶ ある）
-  const jin = makeJintai(keep, paint); who[1].add(jin.body);
+  const jin = makeJintai(keep); who[1].add(jin.body);
   // 2 13だん目の だん。小さな 足で 立っている
   const step = batch().box([-0.42, 0.2, -0.16, 0.42, 0.5, 0.16], 0x6b767e).box([-0.42, 0.5, -0.16, 0.42, 0.506, 0.16], 0x87939b).box([-0.42, 0.47, 0.16, 0.42, 0.506, 0.166], 0x2c3234);
   for (const s of [-1, 1]) step.box([s * 0.2 - 0.035, 0.03, -0.04, s * 0.2 + 0.035, 0.2, 0.03], 0x4e5558).box([s * 0.2 - 0.05, 0, -0.05, s * 0.2 + 0.05, 0.05, 0.12], 0x3a4145);
@@ -48,9 +48,9 @@ export function createCrowd(game, keep, root) {
       g.position.z = at[i][1]; g.position.x = at[i][0] + Math.sin(time * 31 + i * 2) * 0.008 * fear; g.position.y = Math.abs(Math.sin(time * 6 + i)) * 0.13 * hops[i];
       const want = Math.atan2(P.x - g.position.x, P.z - g.position.z); g.rotation.y += Math.atan2(Math.sin(want - g.rotation.y), Math.cos(want - g.rotation.y)) * Math.min(1, dt * 5);
     });
-    if (v.calm) for (const s of [girl, orb]) s.material.map = s.smile;
+    if (v.calm) orb.material.map = orb.smile; girl.set(0.9, time); girl.faces[0].visible = !v.calm; girl.faces[1].visible = v.calm; girl.head.rotation.z = Math.sin(time * 1.1) * 0.06;
     mouth.visible = v.calm; jin.faces[0].visible = !v.calm; jin.faces[1].visible = v.calm; jin.head.rotation.z = v.calm ? Math.sin(time * 1.6) * 0.1 : 0;
-    orb.position.y = 1.62 + Math.sin(time * 1.5) * 0.07; frame.position.y = 1.22 + Math.sin(time * 1.1 + 2) * 0.05; frame.rotation.z = Math.sin(time * 0.9) * 0.04; girl.position.y = 0.86 + Math.sin(time * 1.2 + 1) * 0.04;
+    orb.position.y = 1.62 + Math.sin(time * 1.5) * 0.07; frame.position.y = 1.22 + Math.sin(time * 1.1 + 2) * 0.05; frame.rotation.z = Math.sin(time * 0.9) * 0.04; girl.root.position.y = 0.08 + Math.sin(time * 1.2 + 1) * 0.04;
     const blink = Math.sin(time * 0.9) > 0.985 ? 0.1 : 1; for (const e of [...eyes, ...look]) e.scale.y = blink;
   };
 }
