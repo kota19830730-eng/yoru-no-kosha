@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>音をきく｜夜の校舎と七不思議</title>
+<style>body{margin:0;padding:28px 24px;background:#e8e1cb;color:#23262b;font:18px/1.7 "UD Digi Kyokasho NK-R","YuKyokasho","Hiragino Maru Gothic ProN",sans-serif}h1{font-size:24px;margin:0}
+button{display:block;width:min(100%,460px);min-height:52px;padding:8px 4px;border:0;border-bottom:1px solid #86a78d;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}button:hover{background:#f6f0dc}button:active{color:#b9472f}</style></head>
+<body><h1>音をきく（保護者・確認用）</h1><p>おすと鳴ります。すべてプログラムで作った音です。</p><div id="l"></div>
+<script type="module">
+import { createAudio } from '../js/core/audio.js';
+const a = createAudio();
+const L = [['step', '足音（教室の木の床）', { wood: true }], ['step', '足音（ろうか）', {}], ['door', 'とびらを開ける'], ['locked', 'かぎがかかっている'], ['unlock', 'かぎが開く'], ['pickup', '物を拾う'], ['page', 'メッセージの紙'], ['drip', '水のしずく'], ['shutter', 'シャッター'], ['creak', '遠くのきしみ（ときどき鳴る）'], ['chime', 'チャイム（約9秒）'], ['note', 'ピアノの1音'], ['wrong', 'ちがう音'], ['snap', 'パーツがはまる'], ['drop', 'パーツがはまらない'], ['rattle', '人体模型が動く'], ['gaze', '絵の目が動く'], ['thud', '本が落ちる（図書室で1回）'], ['peel', 'おふだがはがれる'], ['shutterUp', 'シャッターが上がる'], ['vanish', '13だん目が消える'], ['solve', 'ふしぎが解けた']];
+const add = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; document.getElementById('l').append(b); };
+add('夜の校舎の風（ずっと鳴っている音）を 出す・止める', (on => () => { on = !on; on ? a.resume() : a.pause(); })(false));
+for (const [n, t, o] of L) add(t, () => { a.resume(); setTimeout(() => { const go = () => a.play(n, o); go(); if (n === 'step') for (let i = 1; i < 6; i++) setTimeout(() => a.play(n, { ...o, left: i % 2 }), i * 330); }, 80); });
+</script></body></html>

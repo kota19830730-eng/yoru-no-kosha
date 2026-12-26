@@ -1,0 +1,26 @@
+// 七不思議 その3「13だん目の かいだん」。12だんの はずが 13だん。数字の ない だんを 見つけると きえる。
+// st（floor3 の stairs）: { x, n, fake, run, rise, end }。m＝にせの だんが きえた わりあい 0〜1
+export const stairHeight = (st, m, x) => -Math.min((st.n - m) * st.rise, Math.max(0, x - st.x) * st.rise / st.run);
+export const stairLabel = (st, i) => i === st.fake ? 0 : i < st.fake ? i + 1 : i; // 0＝数字なし
+
+export function createKaidan(g, st) {
+  const s = g.state, v = { m: 0, running: false };
+  let loops = 0;
+  return {
+    v, isSolved: () => s.is('kaidan'), loops: () => loops,
+    height: x => stairHeight(st, v.m, x),
+    // だんを しらべた。当たりなら true
+    find(i) {
+      if (i !== st.fake || v.running) return false;
+      v.running = true; g.sound('vanish'); return true;
+    },
+    update(dt) {
+      if (v.running && v.m < 1 && (v.m = Math.min(1, v.m + dt / 2.6)) === 1) { s.set('kaidan'); g.solved('kaidan'); }
+      const foot = st.x + (st.n - v.m) * st.run;
+      if (g.busy()) return;
+      if (s.is('kaidan')) { if (g.player.x > foot + 0.7 && !s.is('down')) { s.set('down'); g.arrived(); } return; }
+      if (v.running || g.player.x < foot + 0.35) return;
+      loops++; g.veilOver(() => { g.player.x = st.x - 0.7; g.player.vx = g.player.vz = 0; g.looped(loops); });
+    }
+  };
+}

@@ -1,0 +1,87 @@
+// ゲームの 進行：とびら・拾う・メッセージ・あとで起きること。画面や音は 外から もらう（node だけで 検査できる）。
+import { CFG } from '../config.js';
+import { isFree } from './collision.js';
+import { direction, pick } from './interact.js';
+import { createState } from './state.js';
+import { T } from '../text/ja.js';
+
+const AWAY = [999, 999, 999, 999], AXIS = { x: 0, y: 1, z: 2 };
+
+// options.scare＝びっくり演出（とちゅうで かえてよい）。closeup＝手もとの 大きな絵（ピアノ・もけい・ノート）
+export function createGame({ data, player, message, closeup, sound, onItems, onWhisper = () => {}, events, options = { scare: true }, carry, onLeave = () => {}, onEnd = () => {} }) {
+  const later = [], doors = {}, walls = data.boxes.filter(o => o.m === 'wall').map(o => o.b);
+  let idle = 0, level = 0, goal = '', veil = carry ? { t: 1, run: null } : null; // 階を うつった ときは くらい ところから
+  // もちものの ならび。もけいの パーツは 1まいの 荷札に まとめる
+  const bag = () => { const out = []; for (const id of state.items) { const k = id.startsWith('part_') ? 'parts' : id.startsWith('book_') ? 'books' : id, o = out.find(q => q.id === k); if (o) o.count++; else out.push({ id: k, count: 1 }); } return out; };
+  const state = createState(() => { idle = 0; onItems(bag()); }, carry); if (options.clear) state.set('again');
+  for (const d of data.doors) { doors[d.id] = d; d.open = d.moving = false; d.t = 0; d.block = [...d.closed]; data.colliders.push(d.block); }
+  for (const t of data.things) if (t.door) { t.home = t.b; }
+  const block = (d, on) => { const b = on ? d.closed : AWAY; for (let i = 0; i < 4; i++) d.block[i] = b[i]; };
+  const busy = () => message.isOpen() || closeup.isOpen() || !!veil;
+
+  const game = {
+    state, doors, player, closeup, options, bag, busy, veil: veil ? 1 : 0,
+    leave: floor => onLeave(floor),
+    // さいごの 画面へ（朝なので 白く なる）
+    finish() { game.white = true; game.veilOver(onEnd); },
+    say(pages, then) { message.open(pages, then); },
+    whisper: text => onWhisper(text), dim: 0,
+    after(sec, run) { later.push({ sec, run }); },
+    sound: (name, opt) => sound(name, opt),
+    // 画面を しずかに くらくして、くらい あいだに run
+    veilOver(run) { if (!veil) veil = { t: 0, run }; },
+    // 開ける・しめる。動けたら true
+    toggleDoor(id) {
+      const d = doors[id];
+      if (d.moving) return false;
+      if (d.open && !isFree(player.x, player.z, CFG.player.radius + 0.03, [d.closed])) return false; // はさまない
+      d.open = !d.open; d.moving = true; if (!d.open) block(d, true);
+      sound(d.sound || 'door'); return true;
+    },
+    take(thing) { thing.gone = true; state.give(thing.id); sound('pickup'); },
+    show(id) { for (const t of data.things) if (t.id === id) t.hidden = false; },
+    remove(id) { for (const t of data.things) if (t.id === id) t.gone = true; },
+    // いま 見ている物
+    target(dir) { return busy() ? null : pick([player.x, player.y + CFG.player.eye, player.z], dir || direction(player.yaw, player.pitch), data.things, walls, CFG.reach); },
+    prompt(t) {
+      const d = t.door && doors[t.door];
+      return { name: T.names[t.id], verb: d && !d.once ? (d.open ? T.close : T.open) : t.item ? T.take : T.inspect };
+    },
+    // E キー・ボタン・タップ。dir があれば その向きを しらべる
+    act(dir) {
+      if (message.isOpen()) { message.advance(); return true; }
+      const t = game.target(dir);
+      if (!t) return false;
+      story.inspect(t); return true;
+    },
+    showItem(i) { const o = bag()[i]; if (o && !busy()) story.showItem(o.id); },
+    update(dt) {
+      if (message.isOpen()) return; // 読んでいる あいだは 時間を 止める
+      if (veil) {
+        veil.t += dt / CFG.veil; if (veil.t >= 1 && veil.run) { const f = veil.run; veil.run = null; f(); }
+        game.veil = Math.max(0, 1 - Math.abs(veil.t - 1) * 1.15); if (veil.t >= 2) { veil = null; game.veil = 0; }
+      }
+      for (const d of data.doors) {
+        if (!d.moving) continue;
+        d.t = Math.max(0, Math.min(1, d.t + (d.open ? dt : -dt) / (d.seconds || CFG.door.seconds)));
+        if (d.open && d.t > (d.once ? 0.85 : 0.55)) block(d, false);
+        if (d.t === (d.open ? 1 : 0)) d.moving = false;
+        // しらべる箱も とびらと いっしょに うごく（壁の 中まで のびていた 分は、開いたら ちぢめる）
+        const a = AXIS[d.axis], n = d.axis === 'x' ? 2 : 0;
+        for (const t of data.things) if (t.door === d.id) { t.b = [...t.home]; t.b[a] += t.slide * d.t; t.b[a + 3] += t.slide * d.t; if (d.t && !d.once) t.b[n] = 0.08; }
+      }
+      for (const l of later) l.sec -= dt;
+      const i = later.findIndex(l => l.sec <= 0);
+      if (i >= 0) later.splice(i, 1)[0].run();
+      story.update(dt); player.y = data.heightAt(player.x);
+      // しばらく 進まないと ひとりごとの ヒント。だんだん くわしくなる
+      if (busy()) return;
+      const now = story.goal(); if (now !== goal) { goal = now; idle = level = 0; }
+      if (goal && (idle += dt) > CFG.hint[Math.min(level, 2)]) { const h = T.hints[goal]; onWhisper(h[Math.min(level, h.length - 1)]); idle = 0; level++; }
+    }
+  };
+  const story = events(game, data);
+  Object.assign(game, { start: story.start, mysteries: story.mysteries, solved: story.solved, arrived: story.arrived, looped: story.looped, goal: story.goal });
+  data.heightAt = story.height; player.y = 0;
+  return game;
+}

@@ -1,0 +1,196 @@
+// 3階の データ。1 = 1メートル。廊下は 東西（x）、教室は 北がわ（z がマイナス）。Three.js に頼らない。
+import { T } from '../text/ja.js';
+import { createKit, H, TH, C } from './kit.js';
+
+const X0 = -21, X1 = 26, ZS = 3, ZN = -7;    // 廊下の西の端・東の端・南の壁・教室の北の壁（x=0 に 西の とびら）
+const ROOMS = [{ x: 2, k: 'A' }, { x: 14, k: 'B' }, { x: -9, k: 'M' }, { x: -20, k: 'R' }], RW = 8; // M＝音楽室 R＝理科室
+const STAIRS = { x: 27.2, n: 13, fake: 7, run: 0.3, rise: 0.15, z0: 0.35, z1: 2.65, end: 33.2 };
+
+export function floor3() {
+  const { boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, thing, box, wall, slideDoor, doubleDoor } = createKit();
+
+  // ---- 床と天井
+  box('hall', X0, -0.1, 0, X1, 0, ZS);
+  box('ceil', X0, H, 0, X1, H + 0.1, ZS);
+  for (const r of ROOMS) {
+    box('room', r.x, -0.1, ZN, r.x + RW, 0, 0);
+    box('ceil', r.x, H, ZN, r.x + RW, H + 0.1, 0);
+  }
+
+  // ---- 廊下
+  const south = [], southW = [];
+  for (let x = 1; x + 1.9 <= X1; x += 2.45) {
+    south.push({ a: x, b: x + 1.9, y0: 0.95, y1: 2.35 });
+    patches.push({ x0: x + 0.1, x1: x + 1.8, z0: 2.75, z1: 1.0, skew: -0.75, power: 1 });
+  }
+  for (let x = -20.4; x + 1.9 <= -0.4; x += 2.45) {
+    southW.push({ a: x, b: x + 1.9, y0: 0.95, y1: 2.35 });
+    patches.push({ x0: x + 0.1, x1: x + 1.8, z0: 2.75, z1: 1.0, skew: -0.75, power: 1 });
+  }
+  wall('x', ZS, 0, X1, south); wall('x', ZS, X0, 0, southW);
+  wall('z', X0, 0, ZS);
+  wall('z', 0, 0, ZS, [{ a: 0.8, b: 2.2, y0: 0, y1: 2.05 }]);
+  wall('z', X1, 0, ZS, [{ a: STAIRS.z0, b: STAIRS.z1, y0: 0, y1: 2.4 }]);
+  const north = [], northW = [];
+  for (const r of ROOMS) {
+    if (r.x < 0) {
+      northW.push({ a: r.x + 6.3, b: r.x + 7.5, y0: 0, y1: 2.02 }, { a: r.x + 3.05, b: r.x + 4.95, y0: 1.1, y1: 2.1 });
+      slideDoor(r.k + '1', r.x + 6.3, r.x + 7.5, -1.25); continue;
+    }
+    north.push({ a: r.x + 0.5, b: r.x + 1.7, y0: 0, y1: 2.02 }, { a: r.x + 6.3, b: r.x + 7.5, y0: 0, y1: 2.02 });
+    north.push({ a: r.x + 3.05, b: r.x + 4.95, y0: 1.1, y1: 2.1 });
+    const lock = r.k === 'B' ? 'B' : null; slideDoor(r.k + '1', r.x + 0.5, r.x + 1.7, 1.25, lock); slideDoor(r.k + '2', r.x + 6.3, r.x + 7.5, -1.25, lock);
+  }
+  wall('x', 0, 0, X1, north); wall('x', 0, X0, 0, northW);
+  for (let x = -20.6; x < X1; x += 4.2) box('plain', x, H - 0.07, 1.4, x + 1.2, H, 1.6, C.lamp);
+  // 西の とびら：まん中から 左右に 開く。チャイムの あとに 通れる
+  doubleDoor('W', 0, 1, 'W');
+  // 東の端：おりた シャッター。ふしぎが 2つ とけると 上がる
+  const slats = [];
+  for (let i = 0; i < 19; i++) slats.push({ b: [X1 - TH - (i % 2 ? 0.05 : 0.035), i * 0.125, 0.3, X1 - TH, (i + 1) * 0.125, 2.7], c: i % 2 ? C.steel : C.steelDark });
+  doors.push({ id: 'S', axis: 'y', leaves: [{ parts: slats, slide: 2.5, clip: 2.42 }], lock: 'S', once: true, seconds: 3.4, sound: 'shutterUp', closed: [X1 - TH - 0.05, STAIRS.z0, X1 + TH, STAIRS.z1] });
+  thing('shutter', [X1 - TH - 0.05, 0, 0.35, X1 + TH, 2.4, 2.65], { door: 'S', slide: 0 });
+  // シャッターの むこう：下へ 行く 階だん（だんは props3 が 作る）
+  const S = STAIRS, low = -(S.n * S.rise);
+  box('hall', X1, -0.1, S.z0 - 0.1, S.x, 0, S.z1 + 0.1); box('ceil', X1, H, S.z0 - 0.1, S.end, H + 0.1, S.z1 + 0.1);
+  for (const [a, b] of [[S.z0 - 0.15, S.z0], [S.z1, S.z1 + 0.15]]) { box('wall', X1 + TH, -3, a, S.end, H, b); colliders.push([X1 + TH, a, S.end, b]); }
+  box('wall', S.end - 0.1, -3, S.z0, S.end + 0.1, H, S.z1); colliders.push([S.end - 0.4, S.z0, S.end + 0.1, S.z1]);
+  for (const [a, b] of [[0.75, 1.495], [1.505, 2.25]]) { box('plain', S.end - 0.15, low, a, S.end - 0.1, low + 2.02, b, C.door); box('plain', S.end - 0.155, low + 1.2, a + 0.14, S.end - 0.15, low + 1.78, b - 0.14, 0x2a3448); }
+  box('plain', S.end - 0.16, low, 0.69, S.end - 0.1, low + 2.08, 0.75, C.woodDark); box('plain', S.end - 0.16, low, 2.25, S.end - 0.1, low + 2.08, 2.31, C.woodDark); box('plain', S.end - 0.16, low + 2.02, 0.69, S.end - 0.1, low + 2.08, 2.31, C.woodDark);
+  decals.push({ kind: 'sign', w: 0.7, h: 0.28, at: [S.end - 0.115, low + 2.3, 1.5], n: '-x', text: T.signDown });
+  for (let i = 0; i < S.n; i++) thing('step', [S.x + i * S.run, -(i + 1) * S.rise - 0.1, S.z0, S.x + (i + 1) * S.run, -(i + 1) * S.rise, S.z1], { n: i });
+  decals.push({ kind: 'exit', w: 0.9, h: 0.3, at: [X1 - TH - 0.03, 2.64, 1.5], n: '-x', glow: true, text: T.exitSign });
+  // 手あらい場（2つの教室の あいだ）
+  box('plain', 10.75, 0, TH, 13.25, 0.7, 0.5, C.stone, true);
+  box('plain', 10.75, 0.7, TH, 13.25, 0.82, 0.12, C.white);
+  box('plain', 10.75, 0.7, 0.46, 13.25, 0.76, 0.5, C.white);
+  for (const x of [11.2, 12, 12.8]) {
+    box('plain', x - 0.02, 1.0, TH, x + 0.02, 1.04, 0.28, C.steel);
+    box('plain', x - 0.02, 0.92, 0.24, x + 0.02, 1.0, 0.28, C.steel);
+  }
+  thing('sink', [10.75, 0, TH, 13.25, 0.7, 0.5]); thing('mirror', [11, 1.2, TH, 13, 1.95, TH + 0.012]); thing('fire', [13.5, 0, 0.1, 13.68, 0.6, 0.26]);
+  for (const [x, w, h] of [[1.1, 0.55, 0.75], [10.4, 0.45, 0.6], [23.4, 0.55, 0.75]]) thing('poster', [x - w / 2, 1.6 - h / 2, TH, x + w / 2, 1.6 + h / 2, TH + 0.01]);
+  for (const h of [...south, ...southW]) thing('moon', [h.a, h.y0, ZS - TH, h.b, h.y1, ZS]);
+  box('plain', 11, 1.2, TH, 13, 1.95, TH + 0.012, 0x50627c); // かがみ（くもっている）
+  // しょうかき
+  box('plain', 13.5, 0, 0.1, 13.68, 0.5, 0.26, C.red, true);
+  box('plain', 13.55, 0.5, 0.14, 13.63, 0.6, 0.22, 0x22252b);
+  decals.push({ kind: 'poster', w: 0.55, h: 0.75, at: [1.1, 1.6, TH + 0.006], n: '+z', text: T.posterRun, color: '#e8b63c' });
+  decals.push({ kind: 'poster', w: 0.45, h: 0.6, at: [10.4, 1.6, TH + 0.006], n: '+z', text: T.posterWash, color: '#5aa7c7' });
+  decals.push({ kind: 'poster', w: 0.55, h: 0.75, at: [23.4, 1.6, TH + 0.006], n: '+z', text: T.posterLibrary, color: '#d07a5a' });
+
+  // ---- 部屋（4つとも 大きさは 同じ）
+  ROOMS.forEach((r, i) => {
+    const { k } = r, w = r.x + TH, e = r.x + RW - TH;
+    const wins = [0.6, 3.05, 5.5].map(o => ({ a: r.x + o, b: r.x + o + 1.9, y0: 0.95, y1: 2.35 }));
+    wall('x', ZN, r.x, r.x + RW, wins);
+    wall('z', r.x, ZN, 0); wall('z', r.x + RW, ZN, 0);
+    for (const h of wins) {
+      thing('town', [h.a, h.y0, ZN, h.b, h.y1, ZN + TH]);
+      box('plain', h.a - 0.14, 0.75, ZN + TH + 0.045, h.a + 0.16, 2.5, ZN + TH + 0.11, C.curtain);
+      box('plain', h.b - 0.16, 0.75, ZN + TH + 0.045, h.b + 0.14, 2.5, ZN + TH + 0.11, C.curtain);
+      patches.push({ x0: h.a + 0.2, x1: h.b - 0.2, z0: ZN + 0.3, z1: ZN + 1.9, skew: 0.35, power: 0.5 });
+    }
+    for (const x of [2, 5.2]) for (const z of [-5.2, -2.2]) box('plain', r.x + x, H - 0.07, z, r.x + x + 1.2, H, z + 0.2, C.lamp);
+    // 黒板（西の壁）
+    decals.push({ kind: 'board', w: 4.4, h: 1.2, at: [w + 0.02, 1.55, -3.5], n: '+x', text: T['board' + k], duty: T.boardADuty, style: k });
+    box('plain', w, 0.88, -5.75, w + 0.1, 0.95, -1.25, C.wood);
+    box('plain', w, 2.15, -5.75, w + 0.04, 2.21, -1.25, C.wood);
+    box('plain', w, 0.95, -5.75, w + 0.04, 2.15, -5.7, C.wood);
+    box('plain', w, 0.95, -1.3, w + 0.04, 2.15, -1.25, C.wood);
+    decals.push({ kind: 'clock', w: 0.42, h: 0.42, at: [w + 0.02, 2.58, -3.5], n: '+x' });
+    thing('board' + k, [w, 0.88, -5.75, w + 0.05, 2.21, -1.25]); thing('clock', [w, 2.36, -3.72, w + 0.03, 2.8, -3.28]);
+    // ロッカー（東の壁）
+    const lx = e - 0.4, z0 = -6.4, n = 10, s = 0.5;
+    if (k === 'A' || k === 'B') {
+    colliders.push([lx, z0, e, z0 + n * s]);
+    thing('lockers', [lx, 0, z0, e, 1.12, z0 + n * s]);
+    box('plain', e - 0.02, 0, z0, e, 1.1, z0 + n * s, C.woodDark);
+    for (let k = 0; k <= n; k++) box('plain', lx, 0, z0 + k * s - 0.012, e, 1.1, z0 + k * s + 0.012, C.wood);
+    for (let k = 0; k <= 3; k++) box('plain', lx - 0.005, k * 0.36, z0 - 0.015, e, k * 0.36 + 0.03, z0 + n * s + 0.015, C.wood);
+    }
+    // 部屋の 名ふだ（廊下に つき出す）
+    const sx = r.x + (r.x < 0 ? 6 : 2.2);
+    box('plain', sx - 0.02, 2.3, TH, sx + 0.02, 2.52, 0.62, C.cream);
+    for (const n of ['+x', '-x']) decals.push({ kind: 'sign', w: 0.5, h: 0.2, at: [sx + (n === '+x' ? 0.026 : -0.026), 2.41, 0.345], n, text: T['signRoom' + k] });
+  });
+
+  function desk(x, z, withChair) {
+    desks.push({ x, z }); colliders.push([x - 0.2, z - 0.325, x + 0.2, z + 0.325]);
+    thing(withChair ? 'desk' : 'stack', [x - 0.2, 0, z - 0.325, x + 0.2, withChair ? 0.7 : 1.4, z + 0.325]);
+    if (withChair) { chairs.push({ x: x + 0.42, z }); colliders.push([x + 0.2, z - 0.2, x + 0.62, z + 0.2]); }
+  }
+  function teacher(x, id) {
+    thing(id, [x + 0.9, 0, -4.15, x + 1.55, 0.86, -2.85]);
+    box('plain', x + 0.95, 0, -4.1, x + 1.5, 0.82, -2.9, C.wood, true);
+    box('plain', x + 0.9, 0.82, -4.15, x + 1.55, 0.86, -2.85, C.door);
+  }
+  // 3年1組：つくえが ならぶ
+  const A = ROOMS[0].x, B = ROOMS[1].x;
+  for (let col = 0; col < 4; col++) for (let row = 0; row < 4; row++) desk(A + 2.3 + row * 1.2, -1.3 - col * 1.45, true);
+  teacher(A, 'teacherA');
+  thing('papers', [A + RW - TH - 0.02, 1.44, -5.85, A + RW - TH, 2.06, -2.2]);
+  thing('keyB', [A + 1.22, 0.86, -3.24, A + 1.42, 0.9, -3.06], { item: 'key', pad: 0.12 });
+  T.calligraphy.forEach((t, k) => decals.push({ kind: 'paper', w: 0.42, h: 0.62, at: [A + RW - TH - 0.01, 1.75, -5.6 + k * 1.05], n: '-x', text: t }));
+  // 3年2組：つくえは うしろに よせてあって、まん中に いすが 1つだけ
+  teacher(B, 'teacherB');
+  for (let k = 0; k < 6; k++) {
+    const z = -6.2 + k * 0.72;
+    desk(B + 7.05, z, false);
+    if (k % 2) desks.push({ x: B + 7.05, z, flip: true });
+  }
+  chairs.push({ x: B + 4.1, z: -3.5 }); colliders.push([B + 3.9, -3.7, B + 4.3, -3.3]);
+  thing('chair', [B + 3.9, 0, -3.7, B + 4.3, 0.4, -3.3]);
+  thing('sheet', [B + 3.96, 0.41, -3.64, B + 4.2, 0.43, -3.34], { item: 'sheet', pad: 0.12 });
+
+  // ---- 音楽室：まん中に グランドピアノ。けんばんは 南がわ
+  const M = ROOMS[2].x, px = M + 2.8, pz = -3.12, PIANO = { x: px + 0.75, z: pz - 0.2, x0: px + 0.03, z0: pz - 0.21, z1: pz - 0.02, y: 0.745, w: 0.04, n: 36, from: 14 };
+  const blk = (x0, y0, z0, x1, y1, z1, c = C.black) => box('plain', px + x0, y0, pz + z0, px + x1, y1, pz + z1, c);
+  blk(0, 0.62, -0.98, 1.5, 0.95, -0.23); blk(0, 0.62, -1.88, 0.9, 0.95, -0.98); blk(0.9, 0.62, -1.48, 1.22, 0.95, -0.98);
+  blk(0, 0.62, -0.23, 1.5, 0.7, 0); blk(0, 0.7, -0.23, 0.025, 0.82, 0); blk(1.475, 0.7, -0.23, 1.5, 0.82, 0);
+  for (const [x, z] of [[0.08, -0.25], [1.34, -0.25], [0.3, -1.7]]) blk(x, 0, z, x + 0.08, 0.62, z + 0.08);
+  blk(0.4, 0.95, -0.42, 1.1, 1.22, -0.4); decals.push({ kind: 'score', w: 0.3, h: 0.22, at: [px + 0.6, 1.08, pz - 0.394], n: '+z' });
+  colliders.push([px, pz - 1.88, px + 1.5, pz]);
+  blk(0.57, 0.4, 0.3, 0.93, 0.47, 0.6, 0x3a2222); for (const [x, z] of [[0.59, 0.32], [0.88, 0.32], [0.59, 0.55], [0.88, 0.55]]) blk(x, 0, z, x + 0.03, 0.4, z + 0.03);
+  colliders.push([px + 0.57, pz + 0.3, px + 0.93, pz + 0.6]);
+  thing('piano', [px, 0.62, pz - 1.88, px + 1.5, 1.22, pz]);
+  thing('part_stomach', [px + 1.0, 0, pz - 0.75, px + 1.2, 0.1, pz - 0.55], { item: 'part', part: 'stomach', pad: 0.12, hidden: true });
+  for (const x of [M + 5.8, M + 6.8]) for (let k = 0; k < 5; k++) { const z = -5.9 + k * 0.9; chairs.push({ x, z }); colliders.push([x - 0.2, z - 0.2, x + 0.2, z + 0.2]); thing('songchair', [x - 0.2, 0, z - 0.2, x + 0.2, 0.78, z + 0.2]); }
+  thing('portraits', [M + RW - TH - 0.02, 1.4, -5.4, M + RW - TH, 2.1, -2.2]);
+  for (let k = 0; k < 3; k++) decals.push({ kind: 'portrait', w: 0.52, h: 0.66, at: [M + RW - TH - 0.01, 1.75, -5.1 + k * 1.3], n: '-x', no: k });
+
+  // ---- 理科室：くろい つくえ・ビーカーの たな・人体もけい
+  const R = ROOMS[3].x, re = R + RW - TH;
+  const jar = (x, y, z, r, h, c) => jars.push({ x, y, z, r, h, c });
+  for (const x of [R + 3, R + 5.3]) for (const z of [-5.2, -2.4]) {
+    box('plain', x - 0.65, 0, z - 0.4, x + 0.65, 0.72, z + 0.4, C.wood, true); box('plain', x - 0.75, 0.72, z - 0.5, x + 0.75, 0.78, z + 0.5, C.lab);
+    colliders.push([x - 0.75, z - 0.5, x + 0.75, z + 0.5]); thing('labtable', [x - 0.75, 0, z - 0.5, x + 0.75, 0.78, z + 0.5]);
+    jar(x - 0.3, 0.78, z + 0.1, 0.05, 0.13, 0x9fd8c0); jar(x - 0.16, 0.78, z - 0.08, 0.035, 0.18, 0xd8c27a); if (z < -4) jar(x + 0.4, 0.78, z, 0.07, 0.1, 0xb9d4e8);
+  }
+  box('plain', re - 0.45, 0, -6.4, re, 0.9, -1.4, C.wood, true); box('plain', re - 0.47, 0.9, -6.42, re, 0.94, -1.38, C.woodDark);
+  for (let k = 0; k < 5; k++) { box('plain', re - 0.455, 0.06, -6.35 + k, re - 0.45, 0.84, -5.45 + k, C.door); box('plain', re - 0.465, 0.4, -5.6 + k, re - 0.455, 0.52, -5.57 + k, C.steel); }
+  box('plain', re - 0.03, 0.94, -6.4, re, 2.1, -1.4, C.woodDark);
+  for (const y of [1.38, 1.76, 2.1]) box('plain', re - 0.32, y, -6.4, re, y + 0.03, -1.4, C.wood);
+  for (const z of [-6.4, -3.92, -1.43]) box('plain', re - 0.32, 0.94, z, re, 2.1, z + 0.03, C.wood);
+  const tint = [0x9fd8c0, 0xb9d4e8, 0xd8c27a, 0xc9a0b8];
+  for (const [y, n] of [[0.94, 11], [1.41, 13], [1.79, 12]]) for (let k = 0; k < n; k++) { const z = -6.2 + k * 4.6 / (n - 1); if (y < 1 && Math.abs(z + 2.4) < 0.5) continue; jar(re - 0.17, y, z, 0.04 + (k * 7 % 4) * 0.012, 0.12 + (k * 5 % 3) * 0.05, tint[(k * 3 + n) % 4]); }
+  thing('shelf', [re - 0.47, 0, -6.4, re, 0.94, -1.4]); thing('shelf', [re - 0.05, 1.12, -6.4, re, 2.1, -1.4]);
+  thing('part_gut', [re - 0.36, 0.95, -2.5, re - 0.16, 1.1, -2.3], { item: 'part', part: 'gut', pad: 0.1, hidden: true });
+  const JINTAI = { x: R + 0.95, z: -6.2, yaw: 0.9 };
+  colliders.push([JINTAI.x - 0.28, JINTAI.z - 0.28, JINTAI.x + 0.28, JINTAI.z + 0.28]);
+  thing('jintai', [JINTAI.x - 0.28, 0, JINTAI.z - 0.28, JINTAI.x + 0.28, 1.68, JINTAI.z + 0.28]);
+
+  // チャイムの あとに あらわれる物
+  thing('part_heart', [B + 4.0, 0.42, -3.6, B + 4.2, 0.6, -3.4], { item: 'part', part: 'heart', pad: 0.1, hidden: true });
+  thing('part_lungs', [12.3, 0.72, 0.2, 12.5, 0.9, 0.38], { item: 'part', part: 'lungs', pad: 0.1, hidden: true });
+  thing('note', [1.5, 0, 1.35, 1.75, 0.03, 1.65], { item: 'note', pad: 0.15, hidden: true });
+
+  return {
+    boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, piano: PIANO, jintai: JINTAI, stairs: STAIRS, seals: [[X1 - TH - 0.06, 1.62, 1.1], [X1 - TH - 0.06, 1.62, 1.9]],
+    start: { x: A + 7.05, z: -3.45, yaw: 1.25 },
+    lamp: { x: X1 - 0.8, y: 2.5, z: 1.5, color: 0x7dffb4, power: 0.8, distance: 7 },
+    // 検査用：かならず 行ける場所
+    places: { roomA: [A + 1.1, -0.8], roomABoard: [A + 0.5, -3.5], hallWest: [0.6, 1.5], musicRoom: [M + 1, -1.2], pianoSeat: [px + 0.75, pz + 0.95], scienceRoom: [R + 6.5, -1.2], jintaiFront: [R + 1.6, -5.4], farWest: [X0 + 0.7, 1.5], stairsTop: [26.7, 1.5], stairsEnd: [S.end - 1, 1.5], hallEast: [X1 - 0.8, 1.5], roomB: [B + 4.1, -2.6], roomBBack: [B + 6.0, -5] },
+    bounds: [X0, ZN, S.end, ZS]
+  };
+}

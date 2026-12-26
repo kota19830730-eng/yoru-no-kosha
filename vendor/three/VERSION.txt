@@ -1,0 +1,1 @@
+three 0.188.0 (npm)。three.module.js が three.core.js を読む。2つ いっしょに 入れかえる。

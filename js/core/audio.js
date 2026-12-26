@@ -1,0 +1,167 @@
+// 音は ぜんぶ ここで 作る（音声ファイルなし）。さいごに リミッターを 通し、急に 大きな音が 出ないようにする。
+const A = { type: 'sine', gain: 0.1, attack: 0.004, decay: 0.3 };
+
+// 音の道具一式。検査では OfflineAudioContext を わたす
+export function createKit(ctx) {
+  const master = ctx.createGain(), limit = ctx.createDynamicsCompressor(), wet = ctx.createGain(), hall = ctx.createConvolver();
+  limit.threshold.value = -14; limit.ratio.value = 14; limit.attack.value = 0.002; limit.release.value = 0.2;
+  master.connect(limit); limit.connect(ctx.destination);
+  const noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), n = noise.getChannelData(0);
+  for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
+  // からっぽの 廊下の ひびき
+  const len = Math.floor(ctx.sampleRate * 1.9), ir = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let v = 0; for (let i = 0; i < len; i++) { v += (Math.random() * 2 - 1 - v) * 0.35; d[i] = v * Math.pow(1 - i / len, 3.2); } }
+  hall.buffer = ir; wet.gain.value = 0.5; wet.connect(hall); hall.connect(master);
+
+  const out = (gain, pan = 0, echo = 0.4) => {
+    const g = ctx.createGain(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : null, e = ctx.createGain();
+    g.gain.value = gain; e.gain.value = echo;
+    if (p) { p.pan.value = pan; g.connect(p); p.connect(master); } else g.connect(master);
+    g.connect(e); e.connect(wet); return g;
+  };
+  function tone(to, t, o) {
+    o = { ...A, ...o };
+    const s = ctx.createOscillator(), g = ctx.createGain(); s.type = o.type; s.frequency.setValueAtTime(o.f, t);
+    if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + (o.glide || o.decay));
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.gain, t + o.attack); g.gain.exponentialRampToValueAtTime(0.0001, t + o.attack + o.decay);
+    s.connect(g); g.connect(to); s.start(t); s.stop(t + o.attack + o.decay + 0.02);
+  }
+  function hiss(to, t, o) {
+    o = { ...A, filter: 'lowpass', q: 0.8, ...o };
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; s.loop = true;
+    f.type = o.filter; f.frequency.setValueAtTime(o.f, t); if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + o.decay); f.Q.value = o.q;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.gain, t + o.attack); g.gain.exponentialRampToValueAtTime(0.0001, t + o.attack + o.decay);
+    s.connect(f); f.connect(g); g.connect(to); s.start(t, Math.random() * 2); s.stop(t + o.attack + o.decay + 0.02);
+  }
+  return { ctx, master, wet, noise, out, tone, hiss };
+}
+
+const r = (a, b) => a + Math.random() * (b - a);
+// 1つの かね（チャイムの 1音）。すこしだけ にごらせて 夜らしく する
+function bell(k, to, t, f, last) {
+  for (const [m, g, d] of [[1, 0.3, 2.4], [2, 0.13, 1.5], [2.99, 0.07, 0.9], [4.21, 0.035, 0.5]]) {
+    k.tone(to, t, { f: f * m, gain: g, attack: 0.012, decay: last ? d * 1.7 : d, to: last ? f * m * 0.965 : 0, glide: 3 });
+    k.tone(to, t, { f: f * m * 1.006, gain: g * 0.45, attack: 0.012, decay: d });
+  }
+}
+
+export const SOUNDS = {
+  // うわばきの 足音
+  step(k, t, { wood, left } = {}) {
+    const o = k.out(0.85, left ? -0.12 : 0.12, wood ? 0.18 : 0.5), v = r(0.85, 1.1);
+    k.hiss(o, t, { f: wood ? r(420, 520) : r(800, 1000), gain: 0.2 * v, decay: 0.07 });
+    k.tone(o, t, { f: wood ? r(105, 120) : r(80, 92), to: 55, gain: 0.26 * v, decay: 0.09 });
+    k.hiss(o, t + 0.05, { f: 2200, filter: 'bandpass', gain: 0.03 * v, attack: 0.02, decay: 0.06 });
+  },
+  // ガラガラ…トン
+  door(k, t) {
+    const o = k.out(0.8, 0, 0.5);
+    for (let i = 0; i < 11; i++) k.hiss(o, t + i * 0.062 + r(0, 0.012), { f: r(500, 1000), filter: 'bandpass', q: 1.6, gain: 0.3 * (0.6 + 0.4 * Math.sin(i / 10 * Math.PI)), decay: 0.06 });
+    k.hiss(o, t, { f: 260, gain: 0.16, attack: 0.1, decay: 0.65 });
+    k.tone(o, t + 0.72, { f: 150, to: 62, gain: 0.4, decay: 0.16 }); k.hiss(o, t + 0.72, { f: 900, gain: 0.2, decay: 0.06 });
+  },
+  // ガタガタッ（かぎが かかっている）
+  locked(k, t) {
+    const o = k.out(0.8, 0, 0.45);
+    for (const d of [0, 0.11, 0.29, 0.39]) { k.hiss(o, t + d, { f: r(700, 900), filter: 'bandpass', q: 2, gain: 0.45, decay: 0.05 }); k.tone(o, t + d, { f: 170, to: 90, gain: 0.22, decay: 0.07 }); }
+  },
+  unlock(k, t) {
+    const o = k.out(0.8, 0, 0.5);
+    for (const [d, f] of [[0, 2300], [0.13, 1500]]) { k.hiss(o, t + d, { f, filter: 'bandpass', q: 5, gain: 0.6, decay: 0.035 }); k.tone(o, t + d, { type: 'triangle', f: f * 0.9, gain: 0.07, decay: 0.09 }); }
+    k.tone(o, t + 0.14, { f: 210, to: 100, gain: 0.25, decay: 0.09 });
+  },
+  shutter(k, t) {
+    const o = k.out(0.7, 0, 0.8);
+    for (let i = 0; i < 6; i++) k.hiss(o, t + i * 0.05, { f: r(900, 2000), filter: 'bandpass', q: 3, gain: 0.34 * (1 - i / 7), decay: 0.12 });
+    k.tone(o, t, { f: 118, to: 84, gain: 0.26, decay: 0.6 });
+  },
+  pickup(k, t) {
+    const o = k.out(0.75, 0, 0.7);
+    [784, 1175, 1568].forEach((f, i) => { k.tone(o, t + i * 0.085, { type: 'triangle', f, gain: 0.16, decay: 0.42 }); k.tone(o, t + i * 0.085, { f: f * 2, gain: 0.04, decay: 0.25 }); });
+  },
+  blip(k, t) { k.hiss(k.out(0.5, 0, 0), t, { f: r(2400, 3000), filter: 'bandpass', q: 1.4, gain: 0.26, decay: 0.03 }); }, // えんぴつの 音
+  page(k, t) { k.hiss(k.out(0.6, 0, 0.1), t, { f: 1400, to: 3800, filter: 'bandpass', q: 0.9, gain: 0.16, attack: 0.03, decay: 0.13 }); },
+  // ピアノの 1音。i＝0〜7（ド〜高いド）
+  note(k, t, { i = 5, vol = 0.9, pan = 0 } = {}) {
+    const o = k.out(vol * 0.8, pan, 0.75), f = 261.63 * Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12][i] / 12);
+    for (const [m, g, d] of [[1, 0.26, 1.7], [2.002, 0.11, 1.1], [3.006, 0.055, 0.7], [4.015, 0.025, 0.45]]) k.tone(o, t, { type: m === 1 ? 'triangle' : 'sine', f: f * m, gain: g, attack: 0.005, decay: d });
+    k.tone(o, t, { f: f * 1.004, gain: 0.08, attack: 0.005, decay: 1.4 }); k.hiss(o, t, { f: 1800, gain: 0.05, decay: 0.03 });
+  },
+  // ちがう音（低く そっと）
+  wrong(k, t) { const o = k.out(0.5, 0, 0.8); for (const f of [98, 103.8, 146.8]) k.tone(o, t + 0.16, { type: 'triangle', f, gain: 0.14, attack: 0.02, decay: 0.8 }); },
+  snap(k, t) { const o = k.out(0.8, 0, 0.4); k.hiss(o, t, { f: 1700, filter: 'bandpass', q: 3, gain: 0.5, decay: 0.04 }); k.tone(o, t, { f: 320, to: 180, gain: 0.3, decay: 0.08 }); k.tone(o, t + 0.07, { type: 'triangle', f: 988, gain: 0.1, decay: 0.3 }); },
+  drop(k, t) { const o = k.out(0.6, 0, 0.4); for (const [d, v] of [[0, 1], [0.13, 0.6], [0.22, 0.35], [0.28, 0.2]]) k.tone(o, t + d, { type: 'triangle', f: 520 - d * 300, to: 300, gain: 0.24 * v, decay: 0.06 }); },
+  // カタ…カタ（うしろで もけいが うごく）
+  rattle(k, t, { pan = 0 } = {}) { const o = k.out(0.5, pan, 0.8); for (const d of [0, 0.1, 0.34, 0.42, 0.5]) { k.tone(o, t + d, { type: 'triangle', f: r(620, 760), to: 420, gain: 0.2, decay: 0.045 }); k.hiss(o, t + d, { f: 1600, filter: 'bandpass', q: 3, gain: 0.16, decay: 0.03 }); } },
+  // ズシン…（石の 足音）
+  stomp(k, t, { pan = 0, vol = 0.8 } = {}) { const o = k.out(0.75 * vol, pan, 0.9); k.tone(o, t, { f: 78, to: 38, gain: 0.5, decay: 0.26 }); k.tone(o, t, { type: 'triangle', f: 150, to: 60, gain: 0.2, decay: 0.12 }); k.hiss(o, t, { f: 480, gain: 0.34, decay: 0.12 }); k.hiss(o, t + 0.07, { f: 1500, filter: 'bandpass', q: 1.4, gain: 0.09, attack: 0.03, decay: 0.2 }); },
+  // 気づかれた（ゴリッ…と 石が こすれる）
+  notice(k, t) { const o = k.out(0.6, 0, 0.9); k.hiss(o, t, { f: 500, to: 1100, filter: 'bandpass', q: 2.5, gain: 0.4, attack: 0.08, decay: 0.35 }); for (const f of [110, 116.5, 164.8]) k.tone(o, t + 0.12, { type: 'triangle', f, gain: 0.13, attack: 0.06, decay: 0.9 }); },
+  caught(k, t) { const o = k.out(0.6, 0, 1); k.tone(o, t, { f: 220, to: 70, glide: 0.7, gain: 0.3, attack: 0.04, decay: 0.8 }); k.hiss(o, t, { f: 900, to: 200, gain: 0.2, attack: 0.05, decay: 0.6 }); },
+  dial(k, t) { const o = k.out(0.7, 0, 0.2); k.hiss(o, t, { f: 2600, filter: 'bandpass', q: 4, gain: 0.4, decay: 0.025 }); k.tone(o, t, { type: 'triangle', f: 900, to: 600, gain: 0.08, decay: 0.03 }); },
+  // おばけが ぴょこっと はねる
+  hop(k, t) { const o = k.out(0.5, r(-0.3, 0.3), 0.6); k.tone(o, t, { type: 'triangle', f: r(330, 420), to: r(560, 700), glide: 0.09, gain: 0.22, decay: 0.14 }); k.tone(o, t + 0.13, { f: 190, to: 110, gain: 0.16, decay: 0.08 }); },
+  // まどを 外から たたく（バンッ…バン）
+  bang(k, t, { pan = 0 } = {}) { const o = k.out(0.9, pan, 0.8); for (const [d, v] of [[0, 1], [0.21, 0.75]]) { k.tone(o, t + d, { f: 165, to: 72, gain: 0.55 * v, decay: 0.16 }); k.hiss(o, t + d, { f: 1100, gain: 0.55 * v, decay: 0.07 }); k.hiss(o, t + d + 0.02, { f: 3100, filter: 'bandpass', q: 6, gain: 0.3 * v, attack: 0.01, decay: 0.26 }); } },
+  // カーテンが 開く（シャッ）
+  swish(k, t) { const o = k.out(0.9, 0.1, 0.6); k.hiss(o, t, { f: 1500, to: 5200, filter: 'bandpass', q: 0.8, gain: 0.6, attack: 0.05, decay: 0.32 }); for (let i = 0; i < 9; i++) k.hiss(o, t + i * 0.034, { f: r(3800, 5400), filter: 'bandpass', q: 7, gain: 0.4, decay: 0.03 }); },
+  // 小さく 息を のむ（ひっ）
+  gasp(k, t) { const o = k.out(0.75, -0.1, 1); k.hiss(o, t, { f: 1500, to: 3400, filter: 'bandpass', q: 2.2, gain: 0.4, attack: 0.09, decay: 0.1 }); k.tone(o, t + 0.05, { type: 'triangle', f: 620, to: 930, glide: 0.09, gain: 0.13, attack: 0.03, decay: 0.09 }); },
+  // うしろで 1歩だけ おくれて 止まる うわばき（トッ…キュッ）
+  follow(k, t) { const o = k.out(0.9, -0.35, 0.8); k.hiss(o, t, { f: 850, gain: 0.26, decay: 0.07 }); k.tone(o, t, { f: 92, to: 55, gain: 0.3, decay: 0.09 }); k.tone(o, t + 0.12, { type: 'triangle', f: 1250, to: 1900, glide: 0.08, gain: 0.1, attack: 0.015, decay: 0.08 }); },
+  tick(k, t) { const o = k.out(0.7, 0.2, 0.7); for (let i = 0; i < 8; i++) { k.hiss(o, t + i * 0.5, { f: i % 2 ? 2300 : 3000, filter: 'bandpass', q: 6, gain: 0.5, decay: 0.03 }); k.tone(o, t + i * 0.5, { type: 'triangle', f: i % 2 ? 880 : 1100, gain: 0.05, decay: 0.04 }); } },
+  // ふっと きえる・うしろを 通る
+  whoosh(k, t) { const o = k.out(0.6, -0.2, 1.2); k.hiss(o, t, { f: 380, to: 1500, filter: 'bandpass', q: 1.6, gain: 0.34, attack: 0.18, decay: 0.7 }); for (const f of [233, 247]) k.tone(o, t, { f, to: f * 0.7, glide: 1, gain: 0.07, attack: 0.15, decay: 1 }); },
+  // 朝の 小鳥
+  bird(k, t) { const o = k.out(0.4, 0.35, 0.9); for (const [d, f] of [[0, 3300], [0.13, 3700], [0.26, 3300], [0.95, 3900], [1.07, 3500], [1.19, 3900], [1.31, 3500]]) k.tone(o, t + d, { f, to: f * 0.78, glide: 0.07, gain: 0.13, attack: 0.012, decay: 0.09 }); },
+  // 絵の 目が うごく（ギ…）
+  gaze(k, t) { const o = k.out(0.55, 0, 0.8); for (let i = 0; i < 5; i++) k.tone(o, t + i * 0.045, { type: 'triangle', f: 190 + i * 17 + r(-8, 8), gain: 0.2, decay: 0.05 }); k.hiss(o, t, { f: 900, filter: 'bandpass', q: 3, gain: 0.12, attack: 0.05, decay: 0.2 }); },
+  // とおくで 本が おちる
+  thud(k, t, { pan = 0 } = {}) { const o = k.out(0.6, pan, 1); k.tone(o, t, { f: 120, to: 55, gain: 0.4, decay: 0.16 }); k.hiss(o, t, { f: 700, gain: 0.3, decay: 0.09 }); k.hiss(o, t + 0.1, { f: 2400, filter: 'bandpass', gain: 0.1, attack: 0.03, decay: 0.2 }); },
+  // おふだが はがれる
+  peel(k, t) { const o = k.out(0.6, 0.3, 1); k.hiss(o, t, { f: 1500, to: 5200, filter: 'bandpass', q: 1.2, gain: 0.3, attack: 0.05, decay: 0.32 }); for (let i = 0; i < 6; i++) k.hiss(o, t + 0.05 + i * 0.045, { f: r(2500, 4500), filter: 'bandpass', q: 4, gain: 0.22, decay: 0.025 }); },
+  shutterUp(k, t) {
+    const o = k.out(0.6, 0, 0.8);
+    for (let i = 0; i < 26; i++) k.hiss(o, t + i * 0.125 + r(0, 0.02), { f: r(700, 1500), filter: 'bandpass', q: 2.5, gain: 0.26, decay: 0.1 });
+    k.hiss(o, t, { f: 220, gain: 0.2, attack: 0.3, decay: 3.2 }); k.tone(o, t + 3.35, { f: 120, to: 60, gain: 0.32, decay: 0.3 });
+  },
+  // にせの だんが きえる
+  vanish(k, t) { const o = k.out(0.6, 0, 1.2); k.tone(o, t, { f: 130, to: 520, gain: 0.16, attack: 0.5, decay: 2.2, glide: 2.4 }); k.tone(o, t, { type: 'triangle', f: 196, to: 784, gain: 0.07, attack: 0.7, decay: 2, glide: 2.4 }); k.hiss(o, t, { f: 400, to: 3000, filter: 'bandpass', q: 1.5, gain: 0.09, attack: 0.8, decay: 1.8 }); },
+  // ふしぎが とけた
+  solve(k, t) { const o = k.out(0.62, 0, 1.1); [440, 554.37, 659.25, 880, 1108.7].forEach((f, i) => { k.tone(o, t + i * 0.13, { type: 'triangle', f, gain: 0.15, attack: 0.01, decay: 1.3 }); k.tone(o, t + i * 0.13, { f: f * 2, gain: 0.045, attack: 0.01, decay: 0.9 }); }); },
+  drip(k, t) { const o = k.out(1.2, 0.2, 1); k.tone(o, t, { f: 620, to: 1500, glide: 0.05, gain: 0.2, decay: 0.09 }); k.tone(o, t + 0.05, { f: 1250, gain: 0.05, decay: 0.12 }); },
+  // 遠くの きしみ
+  creak(k, t) { const o = k.out(0.22, r(-0.7, 0.7), 1.6); for (let i = 0; i < 9; i++) k.tone(o, t + i * r(0.06, 0.085), { type: 'triangle', f: 270 + i * 13 + r(-10, 10), gain: 0.16, decay: 0.05 }); },
+  // キーンコーンカーンコーン
+  chime(k, t) {
+    const o = k.out(0.42, 0, 1.3), [d, f, g, a] = [261.63, 349.23, 392, 440];
+    [a, f, g, d, d, g, a, f].forEach((n, i) => bell(k, o, t + i * 0.78 + (i > 3 ? 0.55 : 0), n, i === 7));
+  }
+};
+
+export function createAudio() {
+  let kit = null, on = true, wind = null, wait = 12;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  function ambience() {
+    const { ctx, master, noise } = kit, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain();
+    s.buffer = noise; s.loop = true; f.type = 'bandpass'; f.frequency.value = 320; f.Q.value = 1.1; g.gain.value = 0.045;
+    l.frequency.value = 0.07; lg.gain.value = 150; l.connect(lg); lg.connect(f.frequency); // 風が 強くなったり 弱くなったり
+    s.connect(f); f.connect(g); g.connect(master); s.start(); l.start();
+    for (const [hz, v] of [[55, 0.022], [82.6, 0.012]]) { const o = ctx.createOscillator(), og = ctx.createGain(); o.frequency.value = hz; og.gain.value = v; o.connect(og); og.connect(master); o.start(); }
+    return g;
+  }
+  const level = () => { if (kit) kit.master.gain.setTargetAtTime(on ? 0.9 : 0, kit.ctx.currentTime, 0.05); };
+  return {
+    // 「はじめる」を 押した その場で 呼ぶ（iPhone の きまり）
+    resume() {
+      if (!AC) return;
+      if (!kit) { kit = createKit(new AC()); kit.master.gain.value = 0; wind = ambience(); }
+      kit.ctx.resume().catch(() => {}); level();
+    },
+    pause() { if (kit && kit.ctx.state === 'running') kit.ctx.suspend().catch(() => {}); },
+    play(name, opt) { if (kit && on && kit.ctx.state === 'running') SOUNDS[name](kit, kit.ctx.currentTime + 0.01, opt); },
+    update(dt) { if (wind && (wait -= dt) < 0) { wait = r(15, 32); this.play(Math.random() < 0.6 ? 'creak' : 'drip'); } },
+    get on() { return on; },
+    setOn(v) { on = v; level(); }
+  };
+}

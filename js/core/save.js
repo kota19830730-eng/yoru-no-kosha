@@ -1,0 +1,11 @@
+// 階の はじめだけ おぼえる。この 端末の 中だけに のこる（どこにも 送らない）。
+const KEY = 'yoru-save';
+export function loadSave() { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && [2, 1].includes(s.floor) && Array.isArray(s.items) && Array.isArray(s.flags) ? s : null; } catch (e) { return null; } }
+// クリアした しるし と「こわさ」の せってい
+const CLEAR = 'yoru-clear', SET = 'yoru-set';
+export function storeClear() { try { localStorage.removeItem(KEY); localStorage.setItem(CLEAR, '1'); } catch (e) { /* なくても よい */ } }
+export function isClear() { try { return localStorage.getItem(CLEAR) === '1'; } catch (e) { return false; } }
+export const SETTING = { scare: true, bright: false, speed: 1, sound: true };
+export function loadSetting() { try { const s = JSON.parse(localStorage.getItem(SET)); if (!s) return null; const o = { ...SETTING }; for (const k in o) if (typeof s[k] === typeof o[k]) o[k] = s[k]; o.speed = [0, 1, 2].includes(o.speed) ? o.speed : 1; return o; } catch (e) { return null; } }
+export function storeSetting(o) { try { localStorage.setItem(SET, JSON.stringify(o)); } catch (e) { /* そのときだけ */ } }
+export function storeSave(floor, carry) { try { localStorage.setItem(KEY, JSON.stringify({ floor, ...carry })); } catch (e) { /* ためられなくても あそべる */ } }

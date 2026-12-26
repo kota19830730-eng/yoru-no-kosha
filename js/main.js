@@ -1,0 +1,187 @@
+// 起動と ゲームループ。部品どうしを つなぐのは ここだけ。
+import * as THREE from 'three';
+import { CFG } from './config.js';
+import { T } from './text/ja.js';
+import { createInput } from './core/input.js';
+import { createPlayer } from './core/player.js';
+import { createGame } from './core/game.js';
+import { createAudio } from './core/audio.js';
+import { createMessage } from './ui/message.js';
+import { createCloseup } from './ui/closeup.js';
+import { createItems } from './ui/items.js';
+import { createTitle } from './ui/title.js';
+import { createEnding } from './ui/ending.js';
+import { floor3 } from './world/floor3.js';
+import { floor3Events } from './world/floor3events.js';
+import { floor2 } from './world/floor2.js';
+import { floor2Events } from './world/floor2events.js';
+import { createProps2 } from './world/props2.js';
+import { floor1 } from './world/floor1.js';
+import { floor1Events } from './world/floor1events.js';
+import { createProps1 } from './world/props1.js';
+import { loadSave, storeSave, storeClear, isClear } from './core/save.js';
+import { buildFloor } from './world/builder.js';
+import { createProps3 } from './world/props3.js';
+import { createLights } from './world/lights.js';
+import { createStage } from './world/stage.js';
+
+const $ = id => document.getElementById(id);
+const canvas = $('view'), go = $('go'), pauseBtn = $('pause'), look = $('look'), prompt = $('prompt'), whisper = $('whisper'), veil = $('veil');
+// 階ごとの 形・できごと・うごく物。1つずつ 作って、うつる ときに 前の 階を かたづける
+const FLOORS = { 3: [floor3, floor3Events, createProps3], 2: [floor2, floor2Events, createProps2], 1: [floor1, floor1Events, createProps1] };
+const touch = matchMedia('(pointer: coarse)').matches;
+document.body.classList.toggle('touch', touch);
+
+function boot() {
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+  catch (e) { $('title').textContent = T.noWebGL; go.hidden = true; return; }
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15; renderer.localClippingEnabled = true;
+
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
+  camera.rotation.order = 'YXZ'; camera.near = CFG.view.near; camera.far = CFG.view.far;
+  let data, player, floor, game, props, floorNo = 0, next = null;
+  const lights = createLights(scene, { x: 0, y: 0, z: 0, color: 0x7dffb4, power: 0.8, distance: 7 });
+
+  const audio = createAudio(), sound = (n, o) => audio.play(n, o);
+  let playing = false, begun = false;
+  const input = createInput(canvas, $('stick'), {
+    onUnlock: () => setPlaying(false),
+    onAction: () => game.act(),
+    onTap: tap,
+    onItem: i => game.showItem(i)
+  });
+  const message = createMessage($('message'), { sound, onChange: open => { input.setFrozen(open); document.body.classList.toggle('reading', open); } });
+  const items = createItems($('items'), { onPick: i => { if (playing) game.showItem(i); } });
+  const closeup = createCloseup($('closeup'), { sound, onChange: open => { input.setModal(open); document.body.classList.toggle('closeup', open); if (!open && playing && !touch) input.lock(); } });
+  const ending = createEnding($('ending'), { sound }); let ended = false;
+  const title = createTitle({ touch, onStart: begin, onChange: apply }), options = Object.assign(title.options, { clear: isClear() }), stage = createStage(scene);
+  function apply() { audio.setOn(options.sound); lights.set({ bright: options.bright, hand: begun }); }
+  // ひとりごと（ヒント）。読まなくても じゃまに ならない
+  let whisperLeft = 0;
+  const onWhisper = text => { whisper.textContent = text; whisper.hidden = false; whisperLeft = 9; };
+  // n 階を 作る。carry＝持ち物と 旗
+  function loadFloor(n, carry) {
+    if (floor) { floor.dispose(); props.dispose(); }
+    const [make, events, createProps] = FLOORS[n]; floorNo = n; data = make(); floor = buildFloor(data); scene.add(floor.root); lights.place(data.lamp); player = createPlayer(data.start, data.colliders);
+    game = createGame({ data, player, message, closeup, sound, onItems: bag => items.draw(bag), onWhisper, options, events, carry, onLeave: to => { next = to; }, onEnd: finish });
+    props = createProps(data, game); scene.add(props.root); items.draw(game.bag()); whisper.hidden = true; whisperLeft = 0;
+  }
+  const saved = loadSave(); loadFloor(saved ? saved.floor : 3, saved || undefined);
+
+  // タップした 場所へ むかう 向き
+  const ray = new THREE.Vector3();
+  function tap(x, y) {
+    ray.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, 0.5).unproject(camera).sub(camera.position).normalize();
+    game.act(ray.toArray());
+  }
+
+  function setPlaying(on) {
+    if (on === playing) return;
+    playing = on; input.setActive(on);
+    if (on) title.hide(); pauseBtn.hidden = !on || !touch; $('hud').hidden = !on;
+    if (on) audio.resume(); else { audio.pause(); title.show(true); go.focus(); }
+    if (on && !begun) { begun = true; apply(); game.start(); }
+  }
+  // スマホ・タブレットは 横むきで 遊ぶ。できる 端末（Android）では 全画面にして 横に 固定。できない とき（iPhone）は「横むきに してね」
+  const upright = matchMedia('(orientation: portrait)'), turn = $('turn');
+  turn.querySelector('p').textContent = T.turnTitle; turn.querySelector('small').textContent = T.turnNote;
+  function turned90() { turn.hidden = !(touch && upright.matches); if (!turn.hidden) setPlaying(false); }
+  upright.addEventListener('change', turned90); turned90();
+  async function sideways() {
+    try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch (e) { /* 固定できない 端末は 案内だけ */ }
+  }
+  // はじめる・つづける。fresh＝はじめから
+  function begin(e, fresh) { if (touch) sideways(); if (fresh && !begun) loadFloor(3); setPlaying(true); go.blur(); if (!touch && e.pointerType !== 'touch') input.lock(); }
+  // さいごの 画面：記ねんしゃしんを とってから、朝の 紙へ
+  function finish() {
+    ended = true; playing = false; input.setActive(false); pauseBtn.hidden = true; $('hud').hidden = true; document.body.classList.add('ended'); storeClear(); prompt.hidden = true;
+    const v = game.mysteries.kimi.v, k = game.mysteries.kinjiro.v, rank = !options.scare ? T.ranks[3] : T.ranks[k.caught ? k.caught < 3 ? 1 : 2 : 0]; k.yaw = 0.35; ending.show(stage.photo(renderer, scene, v, () => { for (let i = 0; i < 40; i++) props.update(0.05); }, (cam) => { lights.set({ bright: true, hand: true }); lights.update(cam, 9, 0.8); }), rank); resize();
+  }
+  pauseBtn.addEventListener('click', () => setPlaying(false));
+  look.addEventListener('pointerdown', e => { e.preventDefault(); if (playing) game.act(); });
+  addEventListener('keydown', e => {
+    if (!playing) return;
+    if (closeup.isOpen()) {
+      if (message.isOpen()) { if (['KeyE', 'Enter', 'Space'].includes(e.code) && !e.repeat) message.advance(); }
+      else if (e.code === 'Escape') closeup.close(); else if (!e.repeat) closeup.key(e.code);
+    } else if (e.code === 'Escape') setPlaying(false);
+  });
+  document.addEventListener('visibilitychange', () => { if (ended) { if (document.hidden) audio.pause(); else audio.resume(); } else if (document.hidden) setPlaying(false); });
+
+  // 画面の大きさと こまかさ
+  const Q = CFG.quality;
+  let step = 0;
+  function resize() {
+    const w = innerWidth, h = innerHeight, a = w / h, V = CFG.view, r = Math.PI / 180;
+    const fromH = hd => 2 * Math.atan(Math.tan(hd * r / 2) / a) / r;
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, Q.steps[step]));
+    renderer.setSize(w, h, false);
+    camera.aspect = a; camera.fov = Math.min(V.maxFov, Math.max(fromH(V.minH), Math.min(V.fov, fromH(V.maxH))));
+    camera.updateProjectionMatrix();
+  }
+  addEventListener('resize', resize); resize();
+
+  // 重い端末では 絵の こまかさを 下げる
+  let frames = 0, time = 0, fps = 0;
+  function watch(raw) {
+    if (raw > 0.5) { frames = time = 0; return; }
+    frames++; time += raw;
+    if (time < Q.checkSeconds) return;
+    fps = frames / time; frames = time = 0;
+    if (playing && fps < Q.lowFps && step < Q.steps.length - 1) { step++; resize(); }
+  }
+
+  // 足音：歩いた きょりで 鳴らす
+  let walked = CFG.step * 0.6, left = false;
+  function footsteps(d) {
+    if (d < 0.0015) { walked = CFG.step * 0.6; return; }
+    if ((walked += d) < CFG.step) return;
+    walked = 0; left = !left; sound('step', { wood: player.z < 0, left });
+  }
+
+  // 見ている物の 名前を 出す
+  let shownKey = '';
+  function showTarget() {
+    const t = playing ? game.target() : null, p = t && game.prompt(t), key = p ? p.name + p.verb : '';
+    if (key === shownKey) return;
+    shownKey = key; prompt.hidden = !p; look.classList.toggle('ready', !!p);
+    if (p) { $('what').textContent = p.name; $('verb').textContent = p.verb; $('lookVerb').textContent = p.verb; } else $('lookVerb').textContent = T.inspect;
+  }
+
+  const turned = l => { const k = CFG.lookSpeed[options.speed]; l.x *= k; l.y *= k; return l; };
+  let last = performance.now();
+  function frame(now) {
+    const raw = Math.max(0, (now - last) / 1000), dt = Math.min(raw, CFG.player.maxStep); last = now;
+    if (playing) {
+      const x = player.x, z = player.z;
+      message.update(dt); game.update(dt); closeup.update(dt); audio.update(dt);
+      if (next) { const c = game.state.carry(); storeSave(next, c); loadFloor(next, c); next = null; game.start(); }
+      if (whisperLeft > 0 && !message.isOpen() && (whisperLeft -= dt) <= 0) whisper.hidden = true;
+      if (game.busy()) player.vx = player.vz = 0;
+      else { player.update(dt, input.move(), turned(input.takeLook())); footsteps(Math.hypot(player.x - x, player.z - z)); }
+    }
+    if (ended) { ending.update(dt); audio.update(dt); return; }
+    showTarget();
+    floor.update(dt); props.update(dt);
+    veil.style.opacity = game.veil; veil.classList.toggle('morning', !!game.white);
+    if (begun) { camera.position.set(player.x, player.y + CFG.player.eye, player.z); camera.rotation.set(player.pitch, player.yaw, 0); }
+    stage.update(dt, camera, floorNo, !begun);
+    camera.updateMatrixWorld();
+    lights.update(camera, dt, game.dawn, game.dim);
+    renderer.render(scene, camera);
+    watch(raw);
+  }
+
+  title.show(false); apply(); $('lookVerb').textContent = T.inspect; go.disabled = false;
+  renderer.setAnimationLoop(frame);
+
+  // 検査用（#debug のときだけ）
+  if (location.hash.includes('debug')) window.__yoru = {
+    get player() { return player; }, get game() { return game; }, get data() { return data; }, get floor() { return floorNo; }, message, closeup, load(n, carry = { items: ['note'], flags: ['chime', 'piano', 'jintai', 'kaidan'] }) { loadFloor(n, n === 3 ? undefined : carry); begun = true; apply(); game.start(); }, setPlaying, isPlaying: () => playing,
+    stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, fps: Math.round(fps), ratio: renderer.getPixelRatio(), fov: Math.round(camera.fov) })
+  };
+}
+go.disabled = true; go.textContent = T.loading;
+boot();

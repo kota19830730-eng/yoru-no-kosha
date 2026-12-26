@@ -1,0 +1,56 @@
+// さいごに 集まる おばけたちと、朝の 外。1階の props1 が 使う。だれが 話すかは mysteries/kimi.js の v。
+import * as THREE from 'three';
+import * as TX from './textures.js';
+import { batch } from './builder.js';
+import { makeJintai } from './figures.js';
+import { CROWD } from '../mysteries/kimi.js';
+
+// 記ねんしゃしんの ときの ならび
+const PHOTO = [[27.05, -1.5], [27.75, -1.05], [26.4, -0.85], [26.75, -1.75], [26.3, -1.95]];
+
+export function createCrowd(game, keep, root) {
+  const v = game.mysteries.kimi.v, all = new THREE.Group(); all.visible = false; root.add(all);
+  const mesh = (geo, mat, to) => { const m = new THREE.Mesh(keep(geo), mat); to.add(m); return m; }, paint = keep(new THREE.MeshLambertMaterial({ vertexColors: true })), ink = keep(new THREE.MeshBasicMaterial({ color: 0x14100e }));
+  // maps＝[こわがる 顔, わらう 顔]
+  const light = (maps, w, h) => { const s = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: keep(maps[0]), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }))); s.scale.set(w, h, 1); s.smile = keep(maps[1]); return s; };
+  const who = CROWD.map(([x, z]) => { const g = new THREE.Group(); g.position.set(x, 0, z); all.add(g); return g; });
+
+  // 0 ピアノの 女の子
+  const girl = light([TX.ghost(true, true), TX.ghost(true)], 1, 1.5); girl.position.y = 0.86; girl.material.opacity = 0.78; who[0].add(girl);
+  // 1 人体もけい（パーツは ぜんぶ ある）
+  const jin = makeJintai(keep, paint); who[1].add(jin.body);
+  // 2 13だん目の だん。小さな 足で 立っている
+  const step = batch().box([-0.42, 0.2, -0.16, 0.42, 0.5, 0.16], 0x6b767e).box([-0.42, 0.5, -0.16, 0.42, 0.506, 0.16], 0x87939b).box([-0.42, 0.47, 0.16, 0.42, 0.506, 0.166], 0x2c3234);
+  for (const s of [-1, 1]) step.box([s * 0.2 - 0.035, 0.03, -0.04, s * 0.2 + 0.035, 0.2, 0.03], 0x4e5558).box([s * 0.2 - 0.05, 0, -0.05, s * 0.2 + 0.05, 0.05, 0.12], 0x3a4145);
+  mesh(step.build(), paint, who[2]); const white = keep(new THREE.MeshBasicMaterial({ color: 0xd9d4c2 })), eyes = [];
+  for (const s of [-1, 1]) { const e = mesh(new THREE.CircleGeometry(0.062, 20), white, who[2]); e.position.set(s * 0.12, 0.37, 0.168); const p = mesh(new THREE.CircleGeometry(0.026, 14), ink, who[2]); p.position.set(s * 0.12, 0.37, 0.171); eyes.push(p); }
+  const mouth = mesh(new THREE.TorusGeometry(0.035, 0.007, 5, 14, Math.PI), ink, who[2]); mouth.position.set(0, 0.285, 0.168); mouth.rotation.z = Math.PI;
+  // 3 本だなの うらに いた 子
+  const orb = light([TX.spirit(true), TX.spirit()], 0.62, 0.62); who[3].add(orb);
+  // 4 絵の 女の人（がくごと 来た）
+  const W = 0.62, H = 0.79, frame = new THREE.Group(); who[4].add(frame); mesh(batch().box([-W / 2 - 0.03, -H / 2 - 0.03, -0.03, W / 2 + 0.03, H / 2 + 0.03, -0.002], 0x5a3d1c).build(), paint, frame);
+  mesh(new THREE.PlaneGeometry(W, H), keep(new THREE.MeshLambertMaterial({ map: keep(TX.decals.portrait({ no: 4, blank: true })) })), frame);
+  const ux = W / 312, uy = H / 396, look = [-22, 22].map(x => { const m = mesh(new THREE.CircleGeometry(6.8 * ux, 16), ink, frame); m.position.set(x * ux, 14 * uy, 0.004); return m; });
+
+  // ---- 朝：とびらの むこうの けしきと、ゆかに さしこむ 光
+  const sky = mesh(new THREE.CylinderGeometry(5, 5, 10, 40, 1, true, 0, Math.PI), keep(new THREE.MeshBasicMaterial({ map: keep(TX.dawn()), side: THREE.BackSide, fog: false })), root); sky.position.set(30.09, 1.8, 1.5); sky.visible = false;
+  const flat = (geo, color, x, y, up) => { const m = mesh(geo, keep(new THREE.MeshBasicMaterial({ color, fog: false })), sky); m.rotation.x = up ? Math.PI / 2 : -Math.PI / 2; m.position.set(x, y - 1.8, 0); };
+  flat(new THREE.CircleGeometry(5, 40), 0x6d8fc0, 0, 6.79, true); flat(new THREE.PlaneGeometry(5, 10), 0xb79c7c, 2.52, 0.01); flat(new THREE.PlaneGeometry(4.9, 1.6), 0xe2c79c, 2.46, 0.016);
+  const beam = mesh(new THREE.PlaneGeometry(5, 1.4), keep(new THREE.MeshBasicMaterial({ map: keep(TX.beam()), color: 0xffb768, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })), root); beam.rotation.x = -Math.PI / 2; beam.position.set(27.45, 0.012, 1.5); beam.visible = false;
+
+  let time = 0; const hops = who.map(() => 0);
+  return dt => {
+    time += dt; all.visible = v.here; sky.visible = beam.visible = v.dawn > 0.31; beam.material.opacity = Math.max(0, v.dawn - 0.3) * 1.2;
+    if (!v.here) return;
+    const P = v.lens || game.player, at = v.lens ? PHOTO : CROWD, K = Math.min(1, dt * 4), fear = v.calm ? 0 : 1;
+    who.forEach((g, i) => {
+      const talking = v.who === i || v.who === -1; hops[i] += ((talking ? 1 : 0) - hops[i]) * K;
+      g.position.z = at[i][1]; g.position.x = at[i][0] + Math.sin(time * 31 + i * 2) * 0.008 * fear; g.position.y = Math.abs(Math.sin(time * 6 + i)) * 0.13 * hops[i];
+      const want = Math.atan2(P.x - g.position.x, P.z - g.position.z); g.rotation.y += Math.atan2(Math.sin(want - g.rotation.y), Math.cos(want - g.rotation.y)) * Math.min(1, dt * 5);
+    });
+    if (v.calm) for (const s of [girl, orb]) s.material.map = s.smile;
+    mouth.visible = v.calm; jin.faces[0].visible = !v.calm; jin.faces[1].visible = v.calm; jin.head.rotation.z = v.calm ? Math.sin(time * 1.6) * 0.1 : 0;
+    orb.position.y = 1.62 + Math.sin(time * 1.5) * 0.07; frame.position.y = 1.22 + Math.sin(time * 1.1 + 2) * 0.05; frame.rotation.z = Math.sin(time * 0.9) * 0.04; girl.position.y = 0.86 + Math.sin(time * 1.2 + 1) * 0.04;
+    const blink = Math.sin(time * 0.9) > 0.985 ? 0.1 : 1; for (const e of [...eyes, ...look]) e.scale.y = blink;
+  };
+}
