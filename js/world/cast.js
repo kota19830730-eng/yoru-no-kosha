@@ -65,8 +65,8 @@ export function createCast(scene) {
     const step = batch().box([-0.42, 0.2, -0.16, 0.42, 0.5, 0.16], 0x6b767e).box([-0.42, 0.5, -0.16, 0.42, 0.506, 0.16], 0x87939b); for (const s of [-1, 1]) step.box([s * 0.2 - 0.035, 0.03, -0.04, s * 0.2 + 0.035, 0.2, 0.03], 0x4e5558).box([s * 0.2 - 0.05, 0, -0.05, s * 0.2 + 0.05, 0.05, 0.12], 0x3a4145); mesh(step.build(), paint, who[2]);
     const white = keep(new THREE.MeshBasicMaterial({ color: 0xd9d4c2 })), ink = inkMat(); for (const s of [-1, 1]) { mesh(new THREE.CircleGeometry(0.062, 20), white, who[2], s * 0.12, 0.37, 0.168); mesh(new THREE.CircleGeometry(0.026, 14), ink, who[2], s * 0.12, 0.37, 0.171); }
     const orb = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: keep(TX.spirit()), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }))); orb.scale.setScalar(0.42); who[3].add(orb);
-    // 朝の ろうか（うすぐらい かべ）。まえに 立つ 子が 見えるように
-    const dim = mesh(new THREE.PlaneGeometry(9, 3), keep(new THREE.MeshBasicMaterial({ color: 0x39434a, fog: false })), root, 5.6, 1.5, 1.6); dim.rotation.y = Math.PI;
+    // 朝の ろうか（うすぐらい かべ）。まえに 立つ 子が 見えるように。まどの うしろ だけ（ひろげると、あいた 戸の むこうに はしが 見える）
+    const dim = mesh(new THREE.PlaneGeometry(3.3, 3), keep(new THREE.MeshBasicMaterial({ color: 0x39434a, fog: false })), root, 5.05, 1.5, 1.6); dim.rotation.y = Math.PI;
     ghosts = { dim, all, who, girl, jin, orb };
   }
 
