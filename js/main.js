@@ -64,11 +64,11 @@ function boot() {
   let whisperLeft = 0;
   const onWhisper = text => { whisper.textContent = text; whisper.hidden = !text; whisperLeft = text ? 9 : 0; };
   // n 階を 作る。carry＝持ち物と 旗
-  function loadFloor(n, carry) {
-    if (floor) { floor.dispose(); props.dispose(); }
+  function loadFloor(n, carry, keepOld) {
+    const old = floor && [floor, props], drop = () => { if (old) for (const o of old) o.dispose(); }; if (!keepOld) drop(); // keepOld＝同じ 階の 作り直し。あとで かたづけると はやい
     const [make, events, createProps] = FLOORS[n]; floorNo = n; data = make(!!carry && carry.flags.includes('hard')); floor = buildFloor(data); scene.add(floor.root); lights.place(data.lamp); player = createPlayer(data.start, data.colliders);
     game = createGame({ data, player, message, closeup, sound, onItems: bag => items.draw(bag), onWhisper, options, events, carry, onLeave: to => { next = to; }, onEnd: finish });
-    props = createProps(data, game); scene.add(props.root); renderer.compile(scene, camera); items.draw(game.bag()); whisper.hidden = true; whisperLeft = 0;
+    props = createProps(data, game); scene.add(props.root); renderer.compile(scene, camera); items.draw(game.bag()); whisper.hidden = true; whisperLeft = 0; if (keepOld) drop();
   }
   const saved = loadSave(); loadFloor(saved ? saved.floor : 3, saved || undefined);
 
@@ -81,17 +81,19 @@ function boot() {
   }
 
   // ---- はじまりと おわりの 場面。だんどりは core/movie.js、3D は world/cast.js
-  let movie = null, cast = null, soon = null;
+  let movie = null, cast = null, soon = null, ready = null; const frontDoor = () => floorNo === 3 && data.doors.find(d => d.id === 'A1');
   function play(steps, canSkip, done) {
     const items = data.things.filter(t => t.item && !t.hidden); // 光る 物は 場面の あいだ かくす
-    cast = createCast(scene); if (steps.some(s => s.set && s.set.cast)) cast.build(); for (const t of items) t.hidden = true;
+    cast = ready || createCast(scene); ready = null; cast.attach(); if (steps.some(s => s.set && s.set.cast)) cast.build(); for (const t of items) t.hidden = true;
     lights.set({ bright: options.bright, hand: false }); document.body.classList.add('movie'); skip.hidden = !canSkip; skip.textContent = touch ? T.skip : 'Q ' + T.skip;
     movie = createMovie(steps, {
       sound, onCaption: (text, who) => { caption.hidden = !text; caption.textContent = text; caption.className = 'gjs'.includes(who) ? 'ghost' : who === 'me' ? 'me' : ''; },
       onCall: name => { if (name === 'torch') { lights.set({ bright: options.bright, hand: true }); if (!touch) input.lock(); } },
-      onEnd: v => { soon = () => { const l = movie.look; Object.assign(player, { yaw: v.yaw + l.x, pitch: v.pitch + l.y }); movie = null; cast.dispose(); cast = null; for (const t of items) t.hidden = false; lights.place(data.lamp); apply(); document.body.classList.remove('movie'); skip.hidden = true; lids.style.setProperty('--lid', 0); done(); }; }
+      onEnd: v => { soon = () => { const l = movie.look; Object.assign(player, { yaw: v.yaw + l.x, pitch: v.pitch + l.y }); movie = null; audio.night(true); if (frontDoor()) frontDoor().t = 0; cast.dispose(); cast = null; for (const t of items) t.hidden = false; lights.place(data.lamp); apply(); document.body.classList.remove('movie'); skip.hidden = true; lids.style.setProperty('--lid', 0); done(); }; }
     });
   }
+  // 題の 画面を 見ている あいだに、場面の 絵を 用意して おく（はじめる ときに 止まらない ように）
+  function prepare() { if (ready || begun) return; const c = ready = createCast(scene); renderer.compileAsync(scene, camera).then(() => { if (ready === c) for (const m of c.maps) renderer.initTexture(m); }).catch(() => {}); }
   const skipNow = () => { if (movie && playing && !skip.hidden) movie.skip(); };
   skip.addEventListener('click', skipNow); addEventListener('keydown', e => { if (e.code === 'KeyQ' && !e.repeat) skipNow(); });
 
@@ -111,7 +113,7 @@ function boot() {
     try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch (e) { /* 固定できない 端末は 案内だけ */ }
   }
   // はじめる・つづける。fresh＝はじめから。hard＝むずかしい（はじめから の ときだけ えらべる）
-  function begin(e, fresh, hard) { if (touch) sideways(); if (fresh && !begun) first = true; if (first && !begun) loadFloor(3, hard ? { items: [], flags: ['hard'], fresh: true } : undefined); setPlaying(true); go.blur(); if (!touch && e.pointerType !== 'touch') input.lock(); }
+  function begin(e, fresh, hard) { if (touch) sideways(); if (fresh && !begun) first = true; if (first && !begun) { if (hard || saved) loadFloor(3, hard ? { items: [], flags: ['hard'], fresh: true } : undefined, floorNo === 3); } else if (ready && !begun) { ready.dispose(); ready = null; } setPlaying(true); go.blur(); if (!touch && e.pointerType !== 'touch') input.lock(); }
   // さいごの 画面：記ねんしゃしんを とってから、朝の 紙へ
   function finish() {
     const hard = game.state.is('hard'), seen = isClear(); storeClear(); prompt.hidden = true;
@@ -175,7 +177,7 @@ function boot() {
   function frame(now) {
     const raw = Math.max(0, (now - last) / 1000), dt = Math.min(raw, CFG.player.maxStep); last = now;
     if (soon) { const f = soon; soon = null; f(); }
-    if (playing && movie) { const l = turned(input.takeLook()); movie.turn(l.x, l.y); movie.update(dt); if (!movie.v.day) lights.place(cast.lamp(movie.v) || data.lamp); else lights.place(cast.lamp(movie.v)); }
+    if (playing && movie) { const l = turned(input.takeLook()); movie.turn(l.x, l.y); movie.update(dt); audio.night(!movie.v.day); if (!movie.v.day) lights.place(cast.lamp(movie.v) || data.lamp); else lights.place(cast.lamp(movie.v)); }
     else if (playing) {
       const x = player.x, z = player.z;
       message.update(dt); game.update(dt); closeup.update(dt); audio.update(dt);
@@ -189,7 +191,7 @@ function boot() {
     floor.update(dt); props.update(dt);
     veil.style.opacity = game.veil; veil.classList.toggle('morning', !!game.white);
     if (begun) { camera.position.set(player.x, player.y + CFG.player.eye, player.z); camera.rotation.set(player.pitch, player.yaw, 0); }
-    if (movie) { const v = movie.v, l = movie.look; camera.position.set(v.px, v.py, v.pz); camera.rotation.set(v.pitch + l.y, v.yaw + l.x, 0); if (playing) cast.update(dt, v); veil.style.opacity = v.fade; veil.classList.toggle('morning', v.white > 0.5); lids.style.setProperty('--lid', v.lid); }
+    if (movie) { const v = movie.v, l = movie.look; camera.position.set(v.px, v.py, v.pz); camera.rotation.set(v.pitch + l.y, v.yaw + l.x, 0); if (playing) { cast.update(dt, v); if (frontDoor()) frontDoor().t = v.door; } veil.style.opacity = v.fade; veil.classList.toggle('morning', v.white > 0.5); lids.style.setProperty('--lid', v.lid); }
     const fov = baseFov * (movie ? movie.v.zoom : 1); if (Math.abs(fov - camera.fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     stage.update(dt, camera, floorNo, !begun);
     camera.updateMatrixWorld();
@@ -198,7 +200,7 @@ function boot() {
     watch(raw);
   }
 
-  title.show(false); apply(); $('lookVerb').textContent = T.inspect; go.disabled = false;
+  title.show(false); apply(); $('lookVerb').textContent = T.inspect; go.disabled = false; setTimeout(prepare, 400);
   renderer.setAnimationLoop(frame);
 
   // 検査用（#debug のときだけ）

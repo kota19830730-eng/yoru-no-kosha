@@ -4,6 +4,10 @@ import * as THREE from 'three';
 import * as TX from './textures.js';
 import { batch } from './builder.js';
 import { makeGirl, makeJintai } from './figures.js';
+import { createPupils } from './pupils.js';
+import { wear } from './clay.js';
+import { H } from './kit.js';
+import { T } from '../text/ja.js';
 
 const NIGHT = new THREE.Color(0x070b17), DUSK = new THREE.Color(0xb8623c), MORN = new THREE.Color(0xd9dfe4), DESK = [7.9, 0.7, -4.2];
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
@@ -21,6 +25,17 @@ export function createCast(scene) {
   const fog = scene.fog, density = fog.density, before = fog.color.clone(), back = scene.background.clone();
 
   const skies = [true, false].map(d => { const m = mesh(new THREE.CylinderGeometry(30, 30, 30, 48, 1, true), keep(new THREE.MeshBasicMaterial({ map: keep(skyMap(d)), side: THREE.BackSide, fog: false })), root, 6, 3, -2); m.visible = false; return m; });
+  // ひるまは きれいな かべ・ふつうの 黒板・うごいている 時計（夜は もとの 絵に もどす）
+  const pupils = createPupils(root, keep), dayMaps = { wall: keep(TX.surfaces.wall(true)), boardA: keep(TX.decals.board({ text: T.boardA, duty: T.boardADuty, style: 'day' })) }, faces = [[4, 5], [8, 10]].map(time => keep(TX.decals.clock({ time })));
+  let swaps = [], hour = null; root.visible = false;
+  // 場面が はじまる とき：いまの 階の 絵を さがして つなぐ（createCast は 題の 画面の うちに すませて おく）
+  function attach() {
+    root.visible = true; swaps = Object.entries(dayMaps).flatMap(([name, map]) => { const o = scene.getObjectByName(name); return o ? [{ m: o.material, day: map, night: o.material.map }] : []; });
+    scene.traverse(o => { if (o.name === 'clock' && Math.abs(o.position.x - 2.12) < 0.3) hour = { m: o.material, night: o.material.map }; });
+  }
+  // ひるまの ろうかの つきあたり：かべと けいじ板（夜の とびらが、あいた 戸の むこうに 半分だけ 見えて へんだった）
+  const end = group(); mesh(batch(3).box([0.16, 0, 0.1, 0.2, H, 2.9]).build(), keep(new THREE.MeshLambertMaterial({ map: dayMaps.wall })), end);
+  { const b = batch().box([0.2, 1.12, 0.35, 0.225, 2.02, 2.65], 0x9a6b42).box([0.225, 1.16, 0.39, 0.23, 1.98, 2.61], 0x4f7a5c); [[0.5, 1.5, 0.3, 0.4, 0xf0e8d2], [0.9, 1.42, 0.36, 0.48, 0xe9c97a], [1.4, 1.56, 0.42, 0.3, 0xf3efe4], [1.95, 1.4, 0.32, 0.44, 0xd9a0a0], [2.3, 1.5, 0.24, 0.34, 0xa9c6d6]].forEach(([z, y, w, h, c]) => b.box([0.23, y - 0.18, z, 0.234, y - 0.18 + h, z + w], c)); mesh(b.build(), keep(new THREE.MeshLambertMaterial({ vertexColors: true })), end); }
   // まどから さしこむ 光
   const sun = keep(new THREE.MeshBasicMaterial({ map: keep(TX.moonPatch()), color: 0xff9a4a, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })), beams = [0.6, 3.05, 5.5].map(o => { const m = mesh(new THREE.PlaneGeometry(2, 2.6), sun, root, 2.6 + o, 0.012, -5.2); m.rotation.x = -Math.PI / 2; m.rotation.z = 0.16; return m; });
 
@@ -57,16 +72,16 @@ export function createCast(scene) {
 
   let time = 0; const tone = new THREE.Color();
   return {
-    build,
+    build, attach, maps: [...Object.values(dayMaps), ...faces, ...skies.map(m => m.material.map)],
     // つくえの ライト・手に もった ライトの 場所に、階の 明かり（1つ）を かりて おく
     lamp(v) {
-      if (v.day) return { x: 6, y: 2.2, z: -5.6, color: v.dusk ? 0xff8a3c : 0xfff0d0, power: v.dusk ? 9 : 5, distance: 12 };
+      if (v.day) return { x: 6, y: 2.2, z: -5.6, color: v.dusk ? 0xffa35c : 0xfff0d0, power: (v.dusk ? 8 : 5) * v.day, distance: 12 };
       if (v.lamp === 1) return { x: 7.72, y: 0.98, z: -4.36, color: 0xffd79a, power: 1.5, distance: 5 };
       return v.cast ? { x: 7.75, y: 1.25, z: -3.6, color: 0xffe2b0, power: 3.4, distance: 9 } : null;
     },
     update(dt, v) {
-      time += dt; const day = v.day; tone.copy(NIGHT).lerp(v.dusk ? DUSK : MORN, day); fog.color.copy(tone); scene.background.copy(tone); fog.density = density * (1 - day * 0.86);
-      skies[0].visible = day > 0 && v.dusk > 0; skies[1].visible = day > 0 && !v.dusk; for (const b of beams) b.visible = day > 0; sun.color.setHex(v.dusk ? 0xff7a2e : 0x9a7a48);
+      time += dt; const day = v.day; pupils.update(dt, v); end.visible = day > 0; wear.value = day > 0 ? 0.3 : 1; for (const s of swaps) s.m.map = day > 0 ? s.day : s.night; if (hour) hour.m.map = day > 0 ? faces[v.dusk ? 0 : 1] : hour.night; tone.copy(NIGHT).lerp(v.dusk ? DUSK : MORN, day); fog.color.copy(tone); scene.background.copy(tone); fog.density = density * (1 - day * 0.86);
+      skies[0].visible = day > 0 && v.dusk > 0; skies[1].visible = day > 0 && !v.dusk; for (const b of beams) b.visible = day > 0; sun.color.setHex(v.dusk ? 0xff7a2e : 0x9a7a48).multiplyScalar(day); skies[0].material.color.setScalar(0.25 + 0.75 * day);
       torch.visible = spill.visible = v.lamp === 1; shine.material.opacity = 0.62 + 0.2 * Math.sin(time * 2.1); note.visible = v.note > 0;
       // きみ
       kid.visible = v.cast === 1; if (kid.visible) {
@@ -88,6 +103,6 @@ export function createCast(scene) {
         const arm = girl.arms[1]; arm.rotation.z = 0.07 + w * (2.45 + Math.sin(time * 9) * 0.32); girl.head.rotation.z = Math.sin(time * 4) * 0.08 * w;
       }
     },
-    dispose() { root.removeFromParent(); for (const o of trash) o.dispose(); fog.color.copy(before); scene.background.copy(back); fog.density = density; }
+    dispose() { wear.value = 1; for (const s of swaps) s.m.map = s.night; if (hour) hour.m.map = hour.night; root.removeFromParent(); for (const o of trash) o.dispose(); fog.color.copy(before); scene.background.copy(back); fog.density = density; }
   };
 }

@@ -84,12 +84,13 @@ export function skin(name, { low = 0, awake = 1, sway = 0, fade = false, two = f
 }
 
 // 建物と 家具に、場所ごとに ちがう くすみと 木目を つける。grain＝木目（m あたり）
+export const wear = { value: 1 }; // よごれの こさ（場面の ひるまだけ うすくする）
 export function aged(m, { grain = 0, k = 0.5 } = {}) {
   m.onBeforeCompile = s => {
-    s.uniforms.uGrid = grid; s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+    s.uniforms.uGrid = grid; s.uniforms.uWear = wear; s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       { vec4 q=vec4(transformed,1.); \n#ifdef USE_INSTANCING\n q=instanceMatrix*q; \n#endif\n vW=(modelMatrix*q).xyz; }`);
-    s.fragmentShader = 'varying vec3 vW;\n' + s.fragmentShader.replace('#include <common>', '#include <common>\n' + NOISE).replace('#include <color_fragment>', `#include <color_fragment>
-      { float a=noise3(vW*1.7+3.)*.6+noise3(vW*5.3)*.4; diffuseColor.rgb*=1.+${F2(k)}*(a-.5)*1.7; ${grain ? 'vec3 w=vW; float f=noise3(w*vec3(9.,60.,9.)+noise3(w*4.)*3.); float d=noise3(w*31.); diffuseColor.rgb*=.80+.28*f+.12*d;' : ''} }`);
+    s.fragmentShader = 'varying vec3 vW; uniform float uWear;\n' + s.fragmentShader.replace('#include <common>', '#include <common>\n' + NOISE).replace('#include <color_fragment>', `#include <color_fragment>
+      { float a=noise3(vW*1.7+3.)*.6+noise3(vW*5.3)*.4; diffuseColor.rgb*=1.+uWear*${F2(k)}*(a-.5)*1.7; ${grain ? 'vec3 w=vW; float f=noise3(w*vec3(9.,60.,9.)+noise3(w*4.)*3.); float d=noise3(w*31.); diffuseColor.rgb*=.80+.28*f+.12*d;' : ''} }`);
   };
   m.customProgramCacheKey = () => 'aged' + grain + k; return m;
 }

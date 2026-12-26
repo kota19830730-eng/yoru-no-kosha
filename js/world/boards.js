@@ -29,6 +29,11 @@ const STYLE = {
     chalk(g, w, h, c => d.text.slice(1).forEach((s, i) => write(c, s, i % 2 ? 760 : 80, 222 + (i >> 1) * 96, 62, { seed: 50 + i, wild: 0.55, align: 'left' })), { seed: 22 });
   }
 };
+// 3年1組の ひるま：まだ ふつうの れんらく だけ
+STYLE.day = (g, d) => {
+  chalk(g, w, h, c => { write(c, d.text[0], 90, 82, 84, { seed: 3, wild: 0.2, align: 'left' }); d.text.slice(1, 3).forEach((s, i) => write(c, s, 130, 186 + i * 92, 72, { seed: 9 + i, wild: 0.2, align: 'left' })); });
+  chalk(g, w, h, c => { write(c, d.duty[0], w - 110, 78, 46, { seed: 4, wild: 0.2 }); write(c, d.duty[1], w - 110, 150, 58, { seed: 6, wild: 0.2 }); });
+};
 export function drawBoard(g, d) {
   g.fillStyle = '#1b3f33'; g.fillRect(0, 0, w, h); const r = rng(33);
   // 消しのこし と 手で こすった あと

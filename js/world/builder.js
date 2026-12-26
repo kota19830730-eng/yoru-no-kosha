@@ -68,7 +68,7 @@ export function buildFloor(data) {
   for (const [name, b] of Object.entries(groups)) {
     const map = TX.surfaces[name] ? keep(TX.surfaces[name]()) : null;
     const opt = { map, vertexColors: true };
-    add(b.build(), keep(aged(name === 'hall' ? new THREE.MeshPhongMaterial({ ...opt, specular: 0x4a5560, shininess: 46 }) : new THREE.MeshLambertMaterial(opt), { grain: name === 'plain' ? 1 : 0, k: name === 'plain' ? 0.35 : 0.6 })));
+    const m = add(b.build(), keep(aged(name === 'hall' ? new THREE.MeshPhongMaterial({ ...opt, specular: 0x4a5560, shininess: 46 }) : new THREE.MeshLambertMaterial(opt), { grain: name === 'plain' ? 1 : 0, k: name === 'plain' ? 0.35 : 0.6 }))); m.name = name; // 名前は cast.js が 使う
   }
 
   // とびら（game.js の t：0＝しまっている、1＝開いている）
@@ -124,7 +124,7 @@ export function buildFloor(data) {
     const map = keep(TX.decals[d.kind](d));
     const mat = keep(d.glow ? new THREE.MeshBasicMaterial({ map }) : new THREE.MeshLambertMaterial({ map }));
     const m = add(d.kind === 'clock' ? new THREE.CircleGeometry(d.w / 2, 28) : new THREE.PlaneGeometry(d.w, d.h), mat);
-    m.position.set(...d.at); m.rotation.y = TURN[d.n];
+    m.position.set(...d.at); m.rotation.y = TURN[d.n]; if (d.kind === 'board') m.name = 'board' + d.style; else if (d.kind === 'clock') m.name = 'clock';
   }
 
   // 床に おちる 家具と かべの かげ

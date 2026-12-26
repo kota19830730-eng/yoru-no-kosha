@@ -37,10 +37,10 @@ export function createKit() {
     along(dir, at, t * 0.7, mid - f / 2, mid + f / 2, h.y0, h.y1, 'plain', C.frame);
     glass.push(dir === 'x' ? [h.a, h.y0, at - 0.004, h.b, h.y1, at + 0.004] : [at - 0.004, h.y0, h.a, at + 0.004, h.y1, h.b]);
   }
-  function doorFrame(dir, at, h) {
-    along(dir, at, TH + 0.02, h.a - 0.05, h.a, 0, h.y1 + 0.05, 'plain', C.woodDark);
-    along(dir, at, TH + 0.02, h.b, h.b + 0.05, 0, h.y1 + 0.05, 'plain', C.woodDark);
-    along(dir, at, TH + 0.02, h.a, h.b, h.y1, h.y1 + 0.05, 'plain', C.woodDark);
+  function doorFrame(dir, at, h) { // 内がわへ 少し 出す（かべの 切り口と 同じ 面に すると、ちらちらする）
+    along(dir, at, TH + 0.02, h.a - 0.05, h.a + 0.012, 0, h.y1 + 0.05, 'plain', C.woodDark);
+    along(dir, at, TH + 0.02, h.b - 0.012, h.b + 0.05, 0, h.y1 + 0.05, 'plain', C.woodDark);
+    along(dir, at, TH + 0.02, h.a, h.b, h.y1 - 0.04, h.y1 + 0.05, 'plain', C.woodDark);
   }
   // 引き戸（廊下がわ）。lock＝かぎの 種類（floor3events の LOCK）。parts は しまっている 位置。開くと slide だけ 横へ うごく
   function slideDoor(id, a, b, slide, lock) {

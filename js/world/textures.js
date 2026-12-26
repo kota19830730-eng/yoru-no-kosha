@@ -30,15 +30,15 @@ const stain = (g, x, y, R, c, a) => { const f = g.createRadialGradient(x, y, R *
 const crackle = (g, r, x, y, n, len, a) => { g.strokeStyle = `rgba(30,26,20,${a})`; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x, y); let t = r() * 7; for (let k = 0; k < n; k++) { t += (r() - 0.5) * 1.3; x += Math.cos(t) * len; y += Math.sin(t) * len; g.lineTo(x, y); if (r() < 0.2) { g.moveTo(x, y); const u = t + 1; g.lineTo(x + Math.cos(u) * len * 1.6, y + Math.sin(u) * len * 1.6); g.moveTo(x, y); } } g.stroke(); };
 export const surfaces = {
   // 3m × 3m ぶん。下 1m が 緑の腰壁。天じょうぎわと 床ぎわは 暗い
-  wall: () => make(1024, 1024, (g, w, h) => {
+  wall: clean => make(1024, 1024, (g, w, h) => { // clean＝ひるまの きれいな かべ
     const r = rng(77), y = h * 2 / 3; g.fillStyle = '#cbc5b1'; g.fillRect(0, 0, w, h); speckle(g, w, h, 5200, 7, ['rgba(90,80,60,.06)', 'rgba(255,255,255,.07)'], 5);
-    for (let i = 0; i < 26; i++) { const x = r() * w, l = 60 + r() * 330, b = 5 + r() * 26, f = g.createLinearGradient(0, 0, 0, l); f.addColorStop(0, `rgba(70,60,40,${0.05 + r() * 0.12})`); f.addColorStop(1, 'rgba(70,60,40,0)'); g.fillStyle = f; g.fillRect(x, 0, b, l); } // 上から たれた 雨の あと
-    for (let i = 0; i < 5; i++) crackle(g, r, 80 + r() * (w - 200), 60 + r() * 440, 12 + r() * 16, 14, 0.38);
+    if (!clean) for (let i = 0; i < 26; i++) { const x = r() * w, l = 60 + r() * 330, b = 5 + r() * 26, f = g.createLinearGradient(0, 0, 0, l); f.addColorStop(0, `rgba(70,60,40,${0.05 + r() * 0.12})`); f.addColorStop(1, 'rgba(70,60,40,0)'); g.fillStyle = f; g.fillRect(x, 0, b, l); } // 上から たれた 雨の あと
+    if (!clean) for (let i = 0; i < 5; i++) crackle(g, r, 80 + r() * (w - 200), 60 + r() * 440, 12 + r() * 16, 14, 0.38);
     g.fillStyle = '#71897a'; g.fillRect(0, y, w, h - y); { const q = rng(12); for (let i = 0; i < 1500; i++) { g.fillStyle = q() < 0.5 ? 'rgba(20,34,28,.07)' : 'rgba(200,220,200,.05)'; g.fillRect(q() * w, y + q() * (h - y), 1 + q() * 6, 1 + q() * 3); } }
-    for (let i = 0; i < 34; i++) { const x = r() * w, v = y + 40 + r() * 250; g.strokeStyle = r() < 0.6 ? 'rgba(24,34,30,.25)' : 'rgba(205,215,200,.18)'; g.lineWidth = 1 + r() * 2.4; g.beginPath(); g.moveTo(x, v); g.lineTo(x + 20 + r() * 90, v + (r() - 0.5) * 18); g.stroke(); }
-    for (let i = 0; i < 5; i++) { const x = [110, 150, 176, 610, 840][i], v = y + 18 + r() * 110; g.fillStyle = '#928f7e'; g.beginPath(); for (let k = 0; k < 9; k++) { const a = k / 9 * 6.28, R = 5 + r() * 15; g.lineTo(x + Math.cos(a) * R * 1.3, v + Math.sin(a) * R); } g.fill(); g.strokeStyle = 'rgba(20,30,26,.5)'; g.lineWidth = 1.5; g.stroke(); } // ペンキの はがれ
+    for (let i = 0; i < (clean ? 9 : 34); i++) { const x = r() * w, v = y + 40 + r() * 250; g.strokeStyle = r() < 0.6 ? 'rgba(24,34,30,.25)' : 'rgba(205,215,200,.18)'; g.lineWidth = 1 + r() * 2.4; g.beginPath(); g.moveTo(x, v); g.lineTo(x + 20 + r() * 90, v + (r() - 0.5) * 18); g.stroke(); }
+    if (!clean) for (let i = 0; i < 5; i++) { const x = [110, 150, 176, 610, 840][i], v = y + 18 + r() * 110; g.fillStyle = '#928f7e'; g.beginPath(); for (let k = 0; k < 9; k++) { const a = k / 9 * 6.28, R = 5 + r() * 15; g.lineTo(x + Math.cos(a) * R * 1.3, v + Math.sin(a) * R); } g.fill(); g.strokeStyle = 'rgba(20,30,26,.5)'; g.lineWidth = 1.5; g.stroke(); } // ペンキの はがれ
     g.fillStyle = '#4c3a29'; g.fillRect(0, y - 12, w, 18); g.fillRect(0, h - 36, w, 36); g.fillStyle = 'rgba(255,220,170,.18)'; g.fillRect(0, y - 12, w, 2); g.fillRect(0, h - 36, w, 2); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, y + 6, w, 7);
-    for (const [a, b, c, k] of [[0, 190, 0, 0.5], [h, h - 210, h - 210, 0.55]]) { const f = g.createLinearGradient(0, a, 0, b); f.addColorStop(0, `rgba(8,10,14,${k})`); f.addColorStop(0.35, `rgba(8,10,14,${k * 0.42})`); f.addColorStop(1, 'rgba(8,10,14,0)'); g.fillStyle = f; g.fillRect(0, c, w, 210); }
+    for (const [a, b, c, k] of clean ? [[0, 190, 0, 0.14], [h, h - 210, h - 210, 0.2]] : [[0, 190, 0, 0.5], [h, h - 210, h - 210, 0.55]]) { const f = g.createLinearGradient(0, a, 0, b); f.addColorStop(0, `rgba(8,10,14,${k})`); f.addColorStop(0.35, `rgba(8,10,14,${k * 0.42})`); f.addColorStop(1, 'rgba(8,10,14,0)'); g.fillStyle = f; g.fillRect(0, c, w, 210); }
   }, true),
   hall: () => make(1024, 1024, (g, w, h) => {
     const s = w / 4, r = rng(5);
@@ -87,7 +87,7 @@ export const decals = {
     g.fillStyle = '#23262b'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 28px ${FONT}`;
     for (let i = 1; i <= 12; i++) { const a = i * Math.PI / 6; g.fillText(i, 128 + Math.sin(a) * 88, 130 - Math.cos(a) * 88); }
     const hand = (a, len, lw) => { g.strokeStyle = '#23262b'; g.lineCap = 'round'; g.lineWidth = lw; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + Math.sin(a) * len, 128 - Math.cos(a) * len); g.stroke(); };
-    if (!d.blank) hand((4 + 44 / 60) * Math.PI / 6, 48, 9); if (!d.blank) hand(44 * Math.PI / 30, 74, 6); // 4時44分で 止まっている
+    const [H, M] = d.time || [4, 44]; if (!d.blank) hand((H + M / 60) * Math.PI / 6, 48, 9); if (!d.blank) hand(M * Math.PI / 30, 74, 6); // 4時44分で 止まっている
   }),
   sign: d => make(320, 128, (g, w, h) => { g.fillStyle = '#ddd5bd'; g.fillRect(0, 0, w, h); speckle(g, w, h, 120, 19, ['rgba(90,70,40,.14)'], 6); g.strokeStyle = 'rgba(60,45,25,.35)'; g.lineWidth = 5; g.strokeRect(0, 0, w, h); g.fillStyle = '#22242a'; write(g, d.text, w / 2, h / 2, Math.min(84, 290 / [...d.text].length), { seed: 2, wild: 0.12 }); }),
   // 子どもが 絵のぐで かいた はり紙。顔が すこし ゆがんでいる
