@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import * as TX from './textures.js';
 import { batch } from './builder.js';
 import { createSeals } from './seals.js';
-import { handView } from './frights.js';
+import { handView, statueView } from './frights.js';
 import { BOOKS, LOST } from '../mysteries/shelf.js';
 import { T } from '../text/ja.js';
 
@@ -33,11 +33,11 @@ export function createProps2(data, game) {
   const orb = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: keep(TX.moon()), color: 0xffe2a0, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }))); root.add(orb);
   const seals = createSeals(data.seals, data.sealTurn, T.seals2, ['shelf', 'portrait'], keep, root, is);
 
-  const hand = handView(game, keep, root);
+  const hand = handView(game, keep, root), statue = statueView(game, keep, root);
   let time = 0;
   return { root,
     update(dt) {
-      hand(dt);
+      hand(dt); statue(dt);
       time += dt; seals(dt); const solved = is('portrait'), p = game.player;
       for (const q of faces) {
         let u = 0, v = 0;

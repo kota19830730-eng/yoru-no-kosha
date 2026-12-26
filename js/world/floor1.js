@@ -1,12 +1,14 @@
 // 1階の データ。西の かいだんから 来て、東の げんかんから 外へ。北がわに ほけん室（P）と 先生の へや（S）。
 import { T } from '../text/ja.js';
 import { createKit, H, TH, C } from './kit.js';
+import { UMBRELLAS } from '../mysteries/keybox.js';
 
 const X0 = 0, XH = 22, X1 = 30, ZS = 3, ZN = -7, ZE = -5; // XH＝ここから 東が げんかん
 const P = { x: 2, w: 8 }, S = { x: 12, w: 10 };
 const LINEN = 0xc3cac6, STONE = 0x8f9490;
 
-export function floor1() {
+const HARD_KASA = [0x8f3029, 0x2f5a78, 0xb99a3c, 0x4b6b45, 0x6a4a6e].slice(0, UMBRELLAS).map((c, i) => [29.52 + (i % 2) * 0.2, -1.14 + i * 0.155, c]);
+export function floor1(hard = false) {
   const kit = createKit(), { colliders, decals, patches, thing, box, wall, slideDoor, doubleDoor } = kit;
   const solid = (b, c) => box('plain', ...b, c, true), put = (b, c) => box('plain', ...b, c);
 
@@ -104,7 +106,7 @@ export function floor1() {
   colliders.push([25.38, -3.62, 26.62, -2.38]); decals.push({ kind: 'plate', w: 0.8, h: 0.4, at: [26, 0.38, -2.512], n: '+z' }); thing('pedestal', [25.38, 0, -3.62, 26.62, 1.0, -2.38]);
   // げんかんの 時計：はりは props1 が 作る（さいごに 動きだす）
   decals.push({ kind: 'clock', w: 0.44, h: 0.44, at: [X1 - TH - 0.02, 2.2, -0.45], n: '-x', blank: true }); thing('clock', [X1 - TH - 0.03, 1.98, -0.67, X1 - TH, 2.42, -0.23]);
-  solid([29.45, 0, -1.2, 29.85, 0.5, -0.4], C.steelDark); for (const [x, z] of [[29.55, -1.0], [29.72, -0.62]]) put([x, 0.1, z, x + 0.03, 0.85, z + 0.03], 0x8f3029); thing('umbrella', [29.45, 0, -1.2, 29.85, 0.9, -0.4]);
+  solid([29.45, 0, -1.2, 29.85, 0.5, -0.4], C.steelDark); for (const [x, z, c] of hard ? HARD_KASA : [[29.55, -1.0, 0x8f3029], [29.72, -0.62, 0x8f3029]]) { if (hard) { put([x - 0.02, 0.3, z - 0.02, x + 0.05, 0.86, z + 0.05], c); put([x, 0.86, z, x + 0.03, 0.96, z + 0.03], 0xb9a47c); put([x - 0.07, 0.96, z, x + 0.03, 0.99, z + 0.03], 0xb9a47c); } else put([x, 0.1, z, x + 0.03, 0.85, z + 0.03], c); } thing('umbrella', [29.45, 0, -1.2, 29.85, 0.9, -0.4]);
 
   return { ...kit, curtainBlock, pedestal: [26, 0.72, -3], keybox: [bx, 1.42, -3.55], safe: { x: 3.9, z: -4.0, yaw: -Math.PI * 0.75 },
     kinjiro: { from: 9.2, to: 21, near: [3, 8.5], z: 1.5, hall: XH },

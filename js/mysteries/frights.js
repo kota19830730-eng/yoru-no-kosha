@@ -1,6 +1,8 @@
 // びっくり演出（どれも 1回だけ・「びっくり なし」なら 出ない・出なくても なぞは とける）。
 // 3階：ろうかの 人かげ・かがみ　2階：まどの 手形　1階：カーテン。見せ方は world/frights.js と closeup4.js の mirror。
 import { T } from '../text/ja.js';
+import { CFG } from '../config.js';
+import { isFree } from '../core/collision.js';
 
 export const GIRL = [-11.6, 1.45], HAND = [13.8, 1.55, 2.982], CURTAIN = { x: 4.2, z: -4.42, n: 7, w: 0.26 };
 const on = g => g.options.scare && !g.busy();
@@ -59,4 +61,94 @@ export function createCurtain(g, data) {
     v.open = true; s.set('curtain'); g.sound('swish'); g.remove('curtain'); g.show('hankachi'); data.curtainBlock.fill(999);
     g.after(1.5, () => g.say(T.curtainOpen));
   } };
+}
+
+// ---- こわい 相手（びっくり なしなら 出ない・つかまっても すこし もどるだけ）
+const pan = (p, x, z) => { const dx = x - p.x, dz = z - p.z, far = Math.hypot(dx, dz) || 1; return Math.max(-0.8, Math.min(0.8, (dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw)) / far)); };
+const sendBack = (g, to, first, again, flag) => { g.sound('caught'); g.veilOver(() => { Object.assign(g.player, { ...to, pitch: 0, vx: 0, vz: 0 }); g.after(0.5, () => { g.say(g.state.is(flag) ? again : first); g.state.set(flag); }); }); };
+
+// 3階：見まわりの かげ。鈴の 音が したら 止まる（だるまさんが ころんだ）。へやに 入っても やりすごせる
+export function createPatrol(g, data, ready = () => true) {
+  const s = g.state, p = g.player, K = { ...CFG.patrol, ...(s.is('hard') ? CFG.patrolHard : {}) };
+  // mode：'' いない・warn 音だけ・walk 近づく・look のぞきこむ・gone きえる。k＝見える こさ
+  const v = { mode: '', x: 0, z: 1.5, dir: 1, k: 0, times: 0 }; let left = K.first, t = 0, moved = 0, step = 0, px = p.x, pz = p.z;
+  const hall = () => p.z > 0.15 && p.x > -20.6 && p.x < 25.6;
+  function side() { // ひろい ほうから 来る。西の とびらが しまっていれば こえない
+    const lo = p.x > 0 && !g.doors.W.open ? 0.8 : -20, hi = p.x < 0 && !g.doors.W.open ? -0.8 : 25, room = d => d > 0 ? hi - p.x : p.x - lo, back = Math.sin(p.yaw) > 0 ? 1 : -1; // back＝せなかがわ
+    return room(back) > 5 ? back : room(-back) > 5 ? -back : 0;
+  }
+  return { v, update(dt) {
+    const d = Math.hypot(p.x - px, p.z - pz); px = p.x; pz = p.z;
+    v.k += ((v.mode === 'walk' || v.mode === 'look' ? 1 : 0) - v.k) * Math.min(1, dt * 3);
+    if (g.busy()) return;
+    if (!g.options.scare) { v.mode = ''; return; }
+    if (!v.mode) {
+      if (!hall() || !ready() || v.times >= K.times || (left -= dt) > 0) return;
+      const d = side(); if (!d) { left = 4; return; }
+      v.dir = d; v.mode = 'warn'; v.times++; t = 0; moved = 0; step = 0; g.whisper(s.is('patrol') ? T.patrolAgain : T.patrolFirst); return;
+    }
+    t += dt;
+    if (v.mode === 'warn') {
+      if ((step -= dt) <= 0) { step = 0.85; g.sound('keys', { pan: pan(p, p.x + v.dir * 9, 1.5), vol: 0.35 + t * 0.12 }); }
+      if (t > K.warn) { v.mode = 'walk'; t = 0; step = 0; g.after(1.6, () => { if (v.mode === 'walk') g.whisper(''); }); const lo = p.x > 0 && !g.doors.W.open ? 0.8 : -20, hi = p.x < 0 && !g.doors.W.open ? -0.8 : 25; v.x = Math.max(lo, Math.min(hi, p.x + v.dir * K.from)); s.set('patrol'); }
+      return;
+    }
+    if (v.mode === 'gone') { if (t > 0.8) { v.mode = ''; left = K.again; } return; }
+    if (!hall()) { if (t > 6) { v.mode = 'gone'; t = 0; } else if (v.mode === 'walk') v.x -= v.dir * K.speed * dt; return; } // へやの 前を 通りすぎる
+    if (d < 0.4 && d > dt * 0.35) moved += dt; else moved = Math.max(0, moved - dt * 0.5);
+    if (moved > K.slip) { v.mode = 'gone'; t = 0; moved = 0; sendBack(g, data.start, T.patrolCaught, T.patrolCaughtAgain, 'patrolCaught'); return; }
+    const far = Math.abs(p.x - v.x);
+    if (v.mode === 'walk') {
+      if ((step -= dt) <= 0) { step = 0.7; g.sound('keys', { pan: pan(p, v.x, v.z), vol: Math.max(0.4, 1 - far / 12) }); }
+      if (far > K.near) v.x += Math.sign(p.x - v.x) * Math.min(far - K.near, K.speed * dt); if (far <= K.near + 0.02) { v.mode = 'look'; t = 0; g.sound('breath'); }
+    } else if (t > K.look) { v.mode = 'gone'; t = 0; g.sound('whoosh'); g.whisper(T.patrolGone); }
+  } };
+}
+
+// 2階：石こうの 人。見ている あいだは 動かない。目を はなすと 近づいてくる
+export function createStatue(g, data) {
+  const s = g.state, p = g.player, K = { ...CFG.statue, ...(s.is('hard') ? CFG.statueHard : {}) }, [hx, hz] = data.statue;
+  const v = { x: hx, z: hz, yaw: Math.PI / 2, awake: false, caught: 0, moving: false }, wall = [0, 0, 0, 0]; data.colliders.push(wall);
+  let unseen = 0, step = 0, crept = 0, inRoom = false;
+  const box = data.things.find(t => t.id === 'statue');
+  const stand = () => { const r = 0.16; box.b = [v.x - r, 0, v.z - r, v.x + r, 1.62, v.z + r]; wall[0] = v.x - r; wall[1] = v.z - r; wall[2] = v.x + r; wall[3] = v.z + r; };
+  stand();
+  return { v, update(dt) {
+    v.moving = false; if (g.busy() || !g.options.scare || v.caught >= K.times || p.x < 0.4) return;
+    const { far, dot } = facing(p, v.x, v.z), hall = p.z > 0.1;
+    if (!hall) { // へやに いる あいだに、とびらの 近くまで 来ている
+      if (v.awake && !inRoom && p.z < -1.2) { inRoom = true; const door = p.x > 12 ? 22.9 : 8.9; v.x = door - 4.4; v.z = 2.1; v.yaw = Math.PI / 2; stand(); } unseen = 0; return;
+    }
+    inRoom = false;
+    if (!v.awake) { if (far < 13 && dot > 0.9) v.awake = true; return; }
+    if (dot > 0.5) { unseen = 0; if (crept > 0.9 && dot > 0.86 && !s.is('statue')) { s.set('statue'); g.sound('sting'); g.say(T.statueFirst); } return; }
+    if ((unseen += dt) < K.wait) return;
+    if (far < K.touch) { v.caught++; unseen = 0; sendBack(g, data.start, T.statueCaught, T.statueCaughtAgain, 'statueCaught'); s.set('statue'); v.x = hx; v.z = hz; stand(); return; }
+    const go = Math.min(far, K.speed * dt); v.x += (p.x - v.x) / far * go; v.z += (p.z - v.z) / far * go; v.z = Math.max(0.45, Math.min(2.6, v.z)); v.yaw = Math.atan2(p.x - v.x, p.z - v.z); crept += go; v.moving = true; stand();
+    if ((step -= dt) <= 0) { step = 0.55; g.sound('grind', { pan: pan(p, v.x, v.z), vol: Math.max(0.25, 1 - far / 10) }); }
+  } };
+}
+
+// 3階：理か室で パーツを 拾うと、人体もけいが すぐ うしろに 立っている。ふりむくと 明かりが 消えて いなくなる
+export function createBehind(g, data, jintai) {
+  const s = g.state, p = g.player; let t = -1, seen = 0;
+  return {
+    start() {
+      if (!g.options.scare || s.is('behind') || s.is('jintai')) return;
+      for (const far of [1.5, 1.2, 1.8]) for (const a of [0, 0.5, -0.5, 1, -1]) { const x = p.x + Math.sin(p.yaw + a) * far, z = p.z + Math.cos(p.yaw + a) * far; if (z < -0.5 && z > -6.6 && isFree(x, z, 0.24, data.colliders)) { s.set('behind'); jintai.v.roam = [x, z]; jintai.v.yaw = Math.atan2(p.x - x, p.z - z); t = 0; seen = 0; return; } }
+    },
+    update(dt) {
+      if (!jintai.v.roam || g.busy()) return; const before = t; t += dt; if (before < 0.7 && t >= 0.7) g.sound('rattle');
+      const { dot } = facing(p, ...jintai.v.roam); if (!seen && (dot > 0.82 || t > 14)) { seen = 0.001; if (dot > 0.82) g.sound('sting'); }
+      if (!seen) return; seen += dt; g.dim = Math.max(0, Math.min(1.24, (seen - 0.55) / 0.12)) * (seen > 1.25 ? Math.max(0, 1 - (seen - 1.25) / 0.5) : 1);
+      if (seen > 0.95 && jintai.v.roam && seen - dt <= 0.95) { jintai.v.yaw = data.jintai.yaw; jintai.v.hide = true; } if (seen > 1.75) { jintai.v.roam = null; jintai.v.hide = false; g.dim = 0; }
+    }
+  };
+}
+// 3階：チャイムの あと、だれも いない へやの ロッカーが 鳴る
+export function createLocker(g) { const s = g.state; let t = 3.2; return { update(dt) { if (s.is('locker') || !s.is('chime') || !on(g) || g.player.z > -0.8 || (t -= dt) > 0) return; s.set('locker'); if (g.player.x > 0) g.sound('locker', { pan: pan(g.player, g.player.x > 12 ? 21.6 : 9.6, -4) }); } }; }
+// 1階：先生の へやの 電話が 鳴りだす。出るまで 4回
+export function createPhone(g) {
+  const s = g.state, p = g.player; let wait = 5, n = 0;
+  return { stop() { n = 9; s.set('ring'); }, update(dt) { if (n >= 4 || (s.is('ring') && !n) || !on(g) || p.z > -0.8 || p.x < 12.2 || p.x > 21.9 || (wait -= dt) > 0) return; n++; wait = 2.6; s.set('ring'); g.sound('ring', { pan: pan(p, 18.05, -3.15) }); } };
 }

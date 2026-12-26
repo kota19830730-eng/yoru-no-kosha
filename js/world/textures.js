@@ -172,8 +172,24 @@ export const sheet = () => make(256, 340, (g, w, h) => {
 });
 
 // 人体もけいの 顔。asleep＝パーツが そろって 安心した 顔
+// おきている 顔：左は つるんとした 皮ふ、右は すじの 見える 半分。目は まぶたが なく、歯が のぞく（けがや 血は かかない）
+function awake(g) {
+  g.strokeStyle = 'rgba(96,40,34,.55)'; g.lineWidth = 4; // 右がわの すじ
+  for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(140 + i * 5, 34 + i * 7); g.quadraticCurveTo(196 + i * 6, 40 + i * 5, 238, 78 + i * 6); g.stroke(); } for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(246, 128 + i * 9); g.quadraticCurveTo(214 - i * 2, 160 + i * 6, 176 - i * 3, 178 + i * 7); g.stroke(); }
+  g.strokeStyle = 'rgba(40,30,26,.75)'; g.lineWidth = 3; g.beginPath(); g.moveTo(128, 0); g.lineTo(128, 172); g.moveTo(128, 226); g.lineTo(128, 256); g.stroke(); // はりあわせの 線
+  for (const [x, y, r, p, dx] of [[76, 108, 28, 6, 3], [180, 106, 37, 5, -4]]) {
+    const f = g.createRadialGradient(x, y, r * 0.6, x, y, r * 1.55); f.addColorStop(0, 'rgba(20,14,14,.95)'); f.addColorStop(0.62, 'rgba(26,18,16,.75)'); f.addColorStop(1, 'rgba(30,20,18,0)'); g.fillStyle = f; g.beginPath(); g.arc(x, y, r * 1.55, 0, 7); g.fill();
+    g.fillStyle = '#ddd8c6'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = 'rgba(90,84,70,.55)'; g.lineWidth = 2; g.beginPath(); g.arc(x + dx, y, p * 2.5, 0, 7); g.stroke(); g.fillStyle = '#0c0a0a'; g.beginPath(); g.arc(x + dx, y, p, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(x - r * 0.4, y - r * 0.42, 3.4, 0, 7); g.fill();
+  }
+  g.fillStyle = '#1b1212'; g.beginPath(); g.moveTo(118, 150); g.lineTo(128, 128); g.lineTo(138, 152); g.lineTo(129, 147); g.fill(); // はなの あな
+  // 口：左は とじた 線、右は 歯が ならぶ
+  g.strokeStyle = '#1b1212'; g.lineWidth = 6; g.beginPath(); g.moveTo(74, 206); g.quadraticCurveTo(100, 200, 128, 200); g.stroke(); g.fillStyle = '#1b1212'; g.beginPath(); g.moveTo(122, 188); g.quadraticCurveTo(170, 182, 214, 164); g.quadraticCurveTo(208, 208, 122, 216); g.fill();
+  for (let i = 0; i < 7; i++) { const x = 128 + i * 11.4, y = 191 - i * 2.7; g.fillStyle = '#d9d0b6'; g.fillRect(x, y, 9.4, 9.6 - i * 0.5); g.fillRect(x, y + 11.6 - i * 0.4, 9.4, 9 - i * 0.9); }
+}
 export const face = asleep => make(256, 256, g => {
   g.clearRect(0, 0, 256, 256); g.strokeStyle = g.fillStyle = '#2a2320'; g.lineWidth = 8; g.lineCap = 'round';
+  if (!asleep) return awake(g);
   for (const x of [80, 176]) {
     if (asleep) { g.beginPath(); g.arc(x, 104, 22, 0.25, Math.PI - 0.25); g.stroke(); continue; }
     g.fillStyle = '#f7f1e2'; g.beginPath(); g.arc(x, 112, 32, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#2a2320'; g.beginPath(); g.arc(x, 112, 11, 0, 7); g.fill();
@@ -211,6 +227,18 @@ export const girl = up => make(256, 512, (g, w, h) => { // up＝手を ふる（
   g.fillStyle = '#d5dbe2'; g.beginPath(); g.ellipse(128, 96, 34, 43, 0, 0, 7); g.fill(); if (up) { g.strokeStyle = '#2a2f3c'; g.lineWidth = 5; g.beginPath(); g.arc(128, 104, 15, 0.3, Math.PI - 0.3); g.stroke(); }
   g.fillStyle = '#0a0d15'; g.beginPath(); g.moveTo(128, 34); g.bezierCurveTo(54, 32, 74, 130, 62, 250); g.lineTo(100, 242); g.bezierCurveTo(96, 160, 90, 110, 128, 78); g.bezierCurveTo(166, 110, 160, 160, 156, 242); g.lineTo(194, 250); g.bezierCurveTo(182, 130, 202, 32, 128, 34); g.fill();
   g.globalCompositeOperation = 'destination-out'; const f = g.createLinearGradient(0, 390, 0, 500); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(1, 'rgba(0,0,0,.95)'); g.fillStyle = f; g.fillRect(0, 390, w, 122);
+});
+// 見まわりの かげ：せの 高い ぼろぼろの ローブ。うでが 長すぎる。顔は 見えず、小さな 目だけ
+export const watcher = () => make(320, 640, (g, w, h) => {
+  g.clearRect(0, 0, w, h); const r = rng(51), hem = [...Array(17)].map((_, i) => [258 - i * 12.2, 560 + (i % 2) * 46 + r() * 30]);
+  const body = c => {
+    g.fillStyle = c; g.beginPath(); g.moveTo(166, 22); g.bezierCurveTo(116, 24, 108, 74, 112, 128); g.bezierCurveTo(80, 150, 76, 200, 80, 300); g.lineTo(60, 560); for (const q of [...hem].reverse()) g.lineTo(...q); g.lineTo(262, 560); g.lineTo(240, 300); g.bezierCurveTo(244, 200, 240, 150, 208, 128); g.bezierCurveTo(212, 76, 214, 24, 166, 22); g.fill();
+    g.strokeStyle = c; g.lineCap = g.lineJoin = 'round'; for (const [p, q, e] of [[[92, 172], [52, 300], [48, 428]], [[228, 172], [272, 310], [262, 476]]]) { g.lineWidth = 30; g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke(); g.lineWidth = 17; g.beginPath(); g.moveTo(...q); g.lineTo(...e); g.stroke(); g.lineWidth = 6; for (const d of [-11, -4, 4, 11]) { g.beginPath(); g.moveTo(...e); g.lineTo(e[0] + d * 1.3, e[1] + 44 - Math.abs(d)); g.stroke(); } }
+  };
+  g.save(); g.translate(-4, -2); body('#33415e'); g.restore(); g.save(); g.translate(3, 1); body('#4a3a2a'); g.restore(); body('#04060b');
+  g.strokeStyle = 'rgba(62,78,110,.4)'; g.lineWidth = 3; for (let i = 0; i < 9; i++) { const x = 98 + i * 15; g.beginPath(); g.moveTo(130 + i * 7, 190 + r() * 60); g.quadraticCurveTo(x + 6, 380, x - 6 + r() * 12, 540 + r() * 30); g.stroke(); }
+  for (const [x, y] of [[147, 88], [177, 84]]) { const f = g.createRadialGradient(x, y, 1, x, y, 10); f.addColorStop(0, 'rgba(240,232,200,1)'); f.addColorStop(0.3, 'rgba(226,206,150,.75)'); f.addColorStop(1, 'rgba(200,170,110,0)'); g.fillStyle = f; g.fillRect(x - 10, y - 10, 20, 20); }
+  g.globalCompositeOperation = 'destination-out'; const f = g.createLinearGradient(0, 440, 0, 640); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(1, 'rgba(0,0,0,.95)'); g.fillStyle = f; g.fillRect(0, 440, w, 200);
 });
 // ハンカチ（すみに 音ぷの ししゅう）
 export const hanky = () => make(192, 192, (g, w, h) => { g.fillStyle = '#d9b9bd'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f2e6dd'; g.lineWidth = 8; g.strokeRect(12, 12, w - 24, h - 24); g.strokeStyle = 'rgba(120,70,80,.3)'; g.lineWidth = 3; g.beginPath(); g.moveTo(96, 0); g.lineTo(100, h); g.moveTo(0, 92); g.lineTo(w, 98); g.stroke(); g.fillStyle = g.strokeStyle = '#6d3a4a'; g.lineWidth = 6; g.beginPath(); g.ellipse(134, 154, 13, 9, -0.3, 0, 7); g.fill(); g.beginPath(); g.moveTo(145, 150); g.lineTo(145, 112); g.lineTo(161, 122); g.stroke(); });

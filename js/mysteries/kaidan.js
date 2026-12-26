@@ -1,7 +1,8 @@
 // 七不思議 その3「13だん目の かいだん」。12だんの はずが 13だん。数字の ない だんを 見つけると きえる。
 // st（floor3 の stairs）: { x, n, fake, run, rise, end }。m＝にせの だんが きえた わりあい 0〜1
 export const stairHeight = (st, m, x) => -Math.min((st.n - m) * st.rise, Math.max(0, x - st.x) * st.rise / st.run);
-export const stairLabel = (st, i) => i === st.fake ? 0 : i < st.fake ? i + 1 : i; // 0＝数字なし
+// 0＝数字なし。むずかしい（st.odd）では、にせの だんにも 数字が ある。でも じゅん番が おかしい（同じ 数字が 2つ）
+export const stairLabel = (st, i) => i === st.fake ? st.odd || 0 : i < st.fake ? i + 1 : i;
 
 export function createKaidan(g, st) {
   const s = g.state, v = { m: 0, running: false };

@@ -1,12 +1,15 @@
 // 3階の データ。1 = 1メートル。廊下は 東西（x）、教室は 北がわ（z がマイナス）。Three.js に頼らない。
 import { T } from '../text/ja.js';
 import { createKit, H, TH, C } from './kit.js';
+import { colorOf } from '../mysteries/jintai.js';
 
 const X0 = -21, X1 = 26, ZS = 3, ZN = -7;    // 廊下の西の端・東の端・南の壁・教室の北の壁（x=0 に 西の とびら）
 const ROOMS = [{ x: 2, k: 'A' }, { x: 14, k: 'B' }, { x: -9, k: 'M' }, { x: -20, k: 'R' }], RW = 8; // M＝音楽室 R＝理科室
 const STAIRS = { x: 27.2, n: 13, fake: 7, run: 0.3, rise: 0.15, z0: 0.35, z1: 2.65, end: 33.2 };
 
-export function floor3() {
+// hard＝むずかしい：黒板の ことば・がくふの きれはし・にせものの パーツ・階だんの 数字が ちがう
+export function floor3(hard = false) {
+  const stairs = hard ? { ...STAIRS, odd: 4 } : STAIRS;
   const { boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, thing, box, wall, slideDoor, doubleDoor } = createKit();
 
   // ---- 床と天井
@@ -93,7 +96,7 @@ export function floor3() {
     }
     for (const x of [2, 5.2]) for (const z of [-5.2, -2.2]) box('plain', r.x + x, H - 0.07, z, r.x + x + 1.2, H, z + 0.2, C.lamp);
     // 黒板（西の壁）
-    decals.push({ kind: 'board', w: 4.4, h: 1.2, at: [w + 0.02, 1.55, -3.5], n: '+x', text: T['board' + k], duty: T.boardADuty, style: k });
+    decals.push({ kind: 'board', w: 4.4, h: 1.2, at: [w + 0.02, 1.55, -3.5], n: '+x', text: hard && T['board' + k + 'Hard'] || T['board' + k], duty: T.boardADuty, style: k });
     box('plain', w, 0.88, -5.75, w + 0.1, 0.95, -1.25, C.wood);
     box('plain', w, 2.15, -5.75, w + 0.04, 2.21, -1.25, C.wood);
     box('plain', w, 0.95, -5.75, w + 0.04, 2.15, -5.7, C.wood);
@@ -181,12 +184,17 @@ export function floor3() {
   thing('jintai', [JINTAI.x - 0.28, 0, JINTAI.z - 0.28, JINTAI.x + 0.28, 1.68, JINTAI.z + 0.28]);
 
   // チャイムの あとに あらわれる物
+  if (hard) {
+    thing('sheet_b', [A + RW - TH - 0.34, 1.135, -4.2, A + RW - TH - 0.08, 1.15, -3.9], { item: 'sheet', pad: 0.12, hidden: true });
+    thing('sheet_c', [R + 5.5, 0.785, -2.52, R + 5.76, 0.8, -2.22], { item: 'sheet', pad: 0.12, hidden: true });
+    for (const [id, part, x, z] of [['heart2', 'heart', R + 3.15, -5.05], ['lungs2', 'lungs', R + 3.2, -2.3], ['stomach2', 'stomach', R + 5.45, -5.05]]) thing('part_' + id, [x, 0.79, z, x + 0.2, 0.93, z + 0.2], { item: 'part', part, color: colorOf(id), pad: 0.1, hidden: true });
+  }
   thing('part_heart', [B + 4.0, 0.42, -3.6, B + 4.2, 0.6, -3.4], { item: 'part', part: 'heart', pad: 0.1, hidden: true });
   thing('part_lungs', [12.3, 0.72, 0.2, 12.5, 0.9, 0.38], { item: 'part', part: 'lungs', pad: 0.1, hidden: true });
   thing('note', [1.5, 0, 1.35, 1.75, 0.03, 1.65], { item: 'note', pad: 0.15, hidden: true });
 
   return {
-    boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, piano: PIANO, jintai: JINTAI, stairs: STAIRS, seals: [[X1 - TH - 0.06, 1.62, 1.1], [X1 - TH - 0.06, 1.62, 1.9]],
+    boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, piano: PIANO, jintai: JINTAI, stairs, seals: [[X1 - TH - 0.06, 1.62, 1.1], [X1 - TH - 0.06, 1.62, 1.9]],
     start: { x: A + 7.05, z: -3.45, yaw: 1.25 },
     lamp: { x: X1 - 0.8, y: 2.5, z: 1.5, color: 0x7dffb4, power: 0.8, distance: 7 },
     // 検査用：かならず 行ける場所

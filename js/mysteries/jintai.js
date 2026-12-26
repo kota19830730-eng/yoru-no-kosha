@@ -10,22 +10,38 @@ export const SHAPES = {
 // おなかの あなの 場所（200 × 260 の 中）
 export const SLOTS = { lungs: [60, 66], heart: [142, 72], stomach: [134, 156], gut: [66, 200] };
 
+// むずかしい：にせものの パーツが 3つ まざっている。「おなじ 色は 2つ ない」（理か室の 黒板）から えらぶ。
+// 緑の ちょうは 1つしか ない → はいは 青 → しんぞうは 赤 → いは 黄色。ほかの 組み合わせは ない
+export const FAKES = ['heart2', 'lungs2', 'stomach2'];
+export const COLORS = { heart: 'red', heart2: 'blue', lungs: 'blue', lungs2: 'green', stomach: 'yellow', stomach2: 'red', gut: 'green' };
+export const shapeOf = id => id.replace('2', '');
+export const colorOf = id => ({ heart2: SHAPES.lungs, lungs2: SHAPES.gut, stomach2: SHAPES.heart }[id] || SHAPES[id]).color;
+
 export function createJintai(g, at) {
-  const s = g.state, v = { placed: new Set(), yaw: at.yaw };
-  let unseen = 0;
+  const s = g.state, hard = s.is('hard'), all = hard ? [...PARTS, ...FAKES] : PARTS;
+  // fill＝{ あな: 入れた パーツ }。roam＝うしろに 立っている 場所（びっくり演出）
+  const v = { placed: new Set(), fill: {}, yaw: at.yaw, wrong: 0, roam: null };
+  let unseen = 0, checking = false;
+  const put = (part, slot) => { s.use('part_' + part); v.placed.add(slot); v.fill[slot] = part; g.sound('snap'); };
+  const out = slot => { s.give('part_' + v.fill[slot]); v.placed.delete(slot); delete v.fill[slot]; };
+  const done = () => { g.closeup.close(); v.yaw = at.yaw; for (const p of FAKES) s.use('part_' + p); s.set('jintai'); g.solved('jintai'); };
   return {
     v, isSolved: () => s.is('jintai'),
-    held: () => PARTS.filter(p => s.has('part_' + p)),
+    hard, all, held: () => all.filter(p => s.has('part_' + p)),
+    got: p => s.has('part_' + p) || Object.values(v.fill).includes(p),
+    // むずかしい：入れた パーツを もう いちど とり出す
+    takeOut(slot) { if (!hard || checking || !v.fill[slot]) return false; out(slot); g.sound('drop'); return true; },
     place(part, slot) {
       if (!s.has('part_' + part) || v.placed.has(slot)) return false;
-      if (part !== slot) { g.sound('drop'); return false; }
-      s.use('part_' + part); v.placed.add(part); s.set('placed_' + part); g.sound('snap');
-      if (v.placed.size === PARTS.length) g.after(1.1, () => { g.closeup.close(); v.yaw = at.yaw; s.set('jintai'); g.solved('jintai'); });
+      if (shapeOf(part) !== slot) { g.sound('drop'); return false; }
+      put(part, slot); if (v.placed.size < PARTS.length) return true;
+      if (PARTS.every(p => v.fill[p] === p)) g.after(1.1, done);
+      else { checking = true; g.after(1.3, () => { checking = false; for (const p of PARTS) if (v.fill[p]) out(p); v.wrong++; g.sound('rattle'); }); } // 色が ちがう：ぜんぶ もどってくる
       return true;
     },
     // 見ていない あいだに こっちを 向く（びっくり演出 OFF なら うごかない）
     update(dt) {
-      if (!g.options.scare || s.is('jintai') || !s.is('chime') || g.closeup.isOpen()) return;
+      if (!g.options.scare || v.roam || s.is('jintai') || !s.is('chime') || g.closeup.isOpen()) return;
       const p = g.player, dx = at.x - p.x, dz = at.z - p.z, d = Math.hypot(dx, dz);
       if (p.z > -0.2 || p.x > -12 || d < 1.2) { unseen = 0; return; }
       const facing = (-Math.sin(p.yaw) * dx - Math.cos(p.yaw) * dz) / d;

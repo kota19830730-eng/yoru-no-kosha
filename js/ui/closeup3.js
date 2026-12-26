@@ -23,7 +23,7 @@ export function keybox(el, api, close) {
     d.append(up, n, down); row.append(d); return n;
   });
   pull.addEventListener('click', () => api.pull()); back.addEventListener('click', close); foot.append(pull, back);
-  el.append(head, art(900, 330, memo, 'cardart memoart', T.boxMemo.join('')), row, foot);
+  el.append(head, art(900, 330, (g, w, h) => memo(g, w, h, api.hard), 'cardart memoart', (api.hard ? T.boxMemoHard : T.boxMemo).join('、')), row, foot);
   return {
     update(dt) {
       if (v.wrong > seen) { seen = v.wrong; shown = 3; } shown -= dt; nums.forEach((n, i) => setText(n, String(v.dial[i])));

@@ -88,7 +88,7 @@ export function buildFloor(data) {
       const tag = batch().box([-0.15, 0.002, -0.022, -0.075, 0.01, 0.022], 0xe9e3cf); g.add(new THREE.Mesh(keep(tag.build()), doorMat));
       g.rotation.y = 0.5;
     } else if (t.item === 'part') {
-      const m = new THREE.Mesh(keep(partGeometry(t.part, 0.17)), keep(new THREE.MeshLambertMaterial({ color: SHAPES[t.part].color, emissive: SHAPES[t.part].color, emissiveIntensity: 0.16 })));
+      const m = new THREE.Mesh(keep(partGeometry(t.part, 0.17)), keep(new THREE.MeshLambertMaterial({ color: t.color || SHAPES[t.part].color, emissive: t.color || SHAPES[t.part].color, emissiveIntensity: 0.16 })));
       m.position.y = 0.09; m.rotation.set(-0.35, t.id === 'part_stomach' ? 1.3 : t.id === 'part_gut' ? -1.2 : 0.3, 0); if (t.id === 'part_stomach') { m.position.y = 0.03; m.rotation.x = -1.3; m.rotation.y = 0; } g.add(m);
     } else if (t.item === 'note') {
       const k = batch().box([-0.09, 0, -0.125, 0.09, 0.018, 0.125], 0x3f6f8c).box([-0.05, 0.018, -0.07, 0.05, 0.02, -0.02], 0xeee6cc).box([-0.09, 0, -0.125, -0.07, 0.02, 0.125], 0x22303c);

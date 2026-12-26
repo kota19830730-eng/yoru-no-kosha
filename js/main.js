@@ -60,11 +60,11 @@ function boot() {
   function apply() { audio.setOn(options.sound); lights.set({ bright: options.bright, hand: begun }); }
   // ひとりごと（ヒント）。読まなくても じゃまに ならない
   let whisperLeft = 0;
-  const onWhisper = text => { whisper.textContent = text; whisper.hidden = false; whisperLeft = 9; };
+  const onWhisper = text => { whisper.textContent = text; whisper.hidden = !text; whisperLeft = text ? 9 : 0; };
   // n 階を 作る。carry＝持ち物と 旗
   function loadFloor(n, carry) {
     if (floor) { floor.dispose(); props.dispose(); }
-    const [make, events, createProps] = FLOORS[n]; floorNo = n; data = make(); floor = buildFloor(data); scene.add(floor.root); lights.place(data.lamp); player = createPlayer(data.start, data.colliders);
+    const [make, events, createProps] = FLOORS[n]; floorNo = n; data = make(!!carry && carry.flags.includes('hard')); floor = buildFloor(data); scene.add(floor.root); lights.place(data.lamp); player = createPlayer(data.start, data.colliders);
     game = createGame({ data, player, message, closeup, sound, onItems: bag => items.draw(bag), onWhisper, options, events, carry, onLeave: to => { next = to; }, onEnd: finish });
     props = createProps(data, game); scene.add(props.root); items.draw(game.bag()); whisper.hidden = true; whisperLeft = 0;
   }
@@ -92,12 +92,12 @@ function boot() {
   async function sideways() {
     try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch (e) { /* 固定できない 端末は 案内だけ */ }
   }
-  // はじめる・つづける。fresh＝はじめから
-  function begin(e, fresh) { if (touch) sideways(); if (fresh && !begun) loadFloor(3); setPlaying(true); go.blur(); if (!touch && e.pointerType !== 'touch') input.lock(); }
+  // はじめる・つづける。fresh＝はじめから。hard＝むずかしい（はじめから の ときだけ えらべる）
+  function begin(e, fresh, hard) { if (touch) sideways(); if (fresh && !begun) loadFloor(3, hard ? { items: [], flags: ['hard'], fresh: true } : undefined); setPlaying(true); go.blur(); if (!touch && e.pointerType !== 'touch') input.lock(); }
   // さいごの 画面：記ねんしゃしんを とってから、朝の 紙へ
   function finish() {
-    ended = true; playing = false; input.setActive(false); pauseBtn.hidden = true; $('hud').hidden = true; document.body.classList.add('ended'); storeClear(); prompt.hidden = true;
-    const v = game.mysteries.kimi.v, k = game.mysteries.kinjiro.v, rank = !options.scare ? T.ranks[3] : T.ranks[k.caught ? k.caught < 3 ? 1 : 2 : 0]; k.yaw = 0.35; ending.show(stage.photo(renderer, scene, v, () => { for (let i = 0; i < 40; i++) props.update(0.05); }, (cam) => { lights.set({ bright: true, hand: true }); lights.update(cam, 9, 0.8); }), rank); resize();
+    const hard = game.state.is('hard'); ended = true; playing = false; input.setActive(false); pauseBtn.hidden = true; $('hud').hidden = true; document.body.classList.add('ended'); storeClear(); prompt.hidden = true;
+    const v = game.mysteries.kimi.v, k = game.mysteries.kinjiro.v, rank = !options.scare ? T.ranks[3] : T.ranks[k.caught ? k.caught < 3 ? 1 : 2 : 0]; k.yaw = 0.35; ending.show(stage.photo(renderer, scene, v, () => { for (let i = 0; i < 40; i++) props.update(0.05); }, (cam) => { lights.set({ bright: true, hand: true }); lights.update(cam, 9, 0.8); }), rank, hard); resize();
   }
   pauseBtn.addEventListener('click', () => setPlaying(false));
   look.addEventListener('pointerdown', e => { e.preventDefault(); if (playing) game.act(); });

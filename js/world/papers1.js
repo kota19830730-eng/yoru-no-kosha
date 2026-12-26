@@ -32,8 +32,9 @@ export function pole(g, w, h) { // 400×1200。めもりは 138〜113
     if (name) write(g, name, 190, y(cm) - 36, 56, { seed: 60 + i, wild: 0.4, align: 'left' }); else scribble(g, 214, y(cm) - 36, 140, 44, 5, '#4a2c16', 5);
   });
 }
-export function memo(g, w, h) { // 900×330
+export function memo(g, w, h, hard) { // 900×330
   old(g, w, h, '#d9cda6', 90, 12);
+  if (hard) { g.fillStyle = '#25231f'; T.boxMemoHard.forEach((s, i) => write(g, s, 44, 66 + i * 98, 47, { seed: 70 + i, wild: 0.3, align: 'left' })); return; }
   g.fillStyle = '#25231f'; T.boxMemo.forEach((s, i) => write(g, s, w / 2, 66 + i * 98, i === 1 ? 84 : 66, { seed: 70 + i, wild: i === 1 ? 0.75 : 0.3, drip: i === 1 ? 0.4 : 0 }));
 }
 // 目の けんさの 表。いちばん 下の だんだけ、「わ」では なくて 目

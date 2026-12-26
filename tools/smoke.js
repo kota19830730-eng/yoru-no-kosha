@@ -18,15 +18,15 @@ const KANJI = '一右雨円王音下火花貝学気九休玉金空月犬見五�
   ok(!hard.length, 'ことば：小3までの漢字だけ', hard.join(''));
 
   const { CODE, KIDS } = await load('js/mysteries/keybox.js');
-  const { GLYPHS } = await load('js/world/glyphs.js'), wall = Object.entries(T).filter(([k]) => /^(board|poster|sign|seals[12]?|calligraphy|books$|plate|record[TF]|boxMemo|letter|tagName|noteWords|mirrorWord)/.test(k)).map(([, v]) => JSON.stringify(typeof v === 'object' ? Object.values(v) : v)).join('');
-  const none = [...new Set((wall + KIDS + T.cardLines + T.cardTitle + T.cardFoot + T.sketchTitle + T.sketchFoot).replace(/[\s"\[\],]/g, ''))].filter(c => !GLYPHS[c]); ok(!none.length, 'ことば：かべや 黒板の 字は ぜんぶ 手書きの 形が ある', none.join(''));
+  const { GLYPHS } = await load('js/world/glyphs.js'), wall = Object.entries(T).filter(([k]) => /^(board|poster|sign|seals[12]?|sketchHard$|cardHard$|calligraphy|books$|plate|record[TF]|boxMemo|letter|tagName|noteWords|mirrorWord)/.test(k)).map(([, v]) => JSON.stringify(typeof v === 'object' ? Object.values(v) : v)).join('');
+  const none = [...new Set((wall + KIDS + T.cardLines + T.cardTitle + T.cardFoot + T.sketchTitle + T.sketchFoot).replace(/null|[\s"\[\],]/g, ''))].filter(c => !GLYPHS[c]); ok(!none.length, 'ことば：かべや 黒板の 字は ぜんぶ 手書きの 形が ある', none.join(''));
   const { floor3 } = await load('js/world/floor3.js'), { CFG } = await load('js/config.js');
   const { isFree } = await load('js/core/collision.js'), { createPlayer } = await load('js/core/player.js');
   const F = floor3(), r = CFG.player.radius, [bx0, bz0, bx1, bz1] = F.bounds;
   ok(isFree(F.start.x, F.start.z, r, F.colliders), 'はじまる場所が 壁や家具の中ではない');
 
   // メッセージは 1ページ 2行・1行 20字まで
-  const pages = [...Object.values(T.look), ...Object.values(T.items).map(i => i.look), T.intro, T.lockedB, T.unlockB, T.gotKeyB, T.gotSheet, T.afterChime, T.sealTwo, T.sealOne, T.shutterOpens, T.gotNote, T.gotPart, T.gotAllParts, T.pianoDone, T.pianoQuiet, T.jintaiFirst, T.jintaiDone, T.jintaiSleeps, T.peelFirst, T.peelLast, T.loopFirst, T.loopAgain, T.stepNumber + '0', T.stepFound, T.kaidanDone, T.floor2Intro, T.sealTwo2, T.sealOne2, T.gotCard, T.gotBook.replace('#', 'りんごを数える子'), T.putBooks, T.shelfFirst, T.shelfWord, T.shelfDone, T.portraitFirst, T.portraitDoneLook, T.womanLook, T.womanDone, T.portraitDone, T.peelLast2, T.floor1Intro, T.kinjiroMeet, T.kinjiroMeetSoft, T.caughtFirst, T.caughtAgain, T.gotBox, T.gotBoxSoft, T.boxEmpty, T.pedestalLook, T.pedestalPut, T.kinjiroDone, T.kinjiroRests, T.peelLast1, T.sealExit, T.mirrorAfter, T.handLook, T.curtainOpen, T.exitVoice, T.exitNoShoes, T.shoesWear, T.shoesOn, T.named, T.behind, T.bye, ...T.crowd.map(c => c[1]), ...T.crowdSecret.map(c => c[2]), T.clockMoves].flat();
+  const pages = [...Object.values(T.look), ...Object.values(T.items).map(i => i.look), T.intro, T.lockedB, T.unlockB, T.gotKeyB, T.gotSheet, T.afterChime, T.sealTwo, T.sealOne, T.shutterOpens, T.gotNote, T.gotPart, T.gotAllParts, T.pianoDone, T.pianoQuiet, T.jintaiFirst, T.jintaiDone, T.jintaiSleeps, T.peelFirst, T.peelLast, T.loopFirst, T.loopAgain, T.stepNumber + '0', T.stepFound, T.kaidanDone, T.floor2Intro, T.sealTwo2, T.sealOne2, T.gotCard, T.gotBook.replace('#', 'りんごを数える子'), T.putBooks, T.shelfFirst, T.shelfWord, T.shelfDone, T.portraitFirst, T.portraitDoneLook, T.womanLook, T.womanDone, T.portraitDone, T.peelLast2, T.floor1Intro, T.kinjiroMeet, T.kinjiroMeetSoft, T.caughtFirst, T.caughtAgain, T.gotBox, T.gotBoxSoft, T.boxEmpty, T.pedestalLook, T.pedestalPut, T.kinjiroDone, T.kinjiroRests, T.peelLast1, T.sealExit, T.mirrorAfter, T.handLook, T.curtainOpen, T.exitVoice, T.exitNoShoes, T.shoesWear, T.shoesOn, T.named, T.behind, T.bye, ...T.crowd.map(c => c[1]), ...T.crowdSecret.map(c => c[2]), T.clockMoves, ...Object.values(T.lookHard), T.gotSheetMore, T.gotSheetAll, T.gotPartsHard, T.stepNumberHard, T.stepFoundHard, T.patrolCaught, T.patrolCaughtAgain, T.statueFirst, T.statueCaught, T.statueCaughtAgain, T.statueLook].flat();
   const long = pages.filter(p => p.split('\n').length > 2 || p.split('\n').some(l => [...l].length > 20));
   ok(!long.length, 'ことば：原稿用紙（20字×2行）に おさまる', long.join(' / '));
   ok(F.things.every(t => T.names[t.id]) && F.things.every(t => t.door || t.item || T.look[t.id] || ['piano', 'jintai', 'step'].includes(t.id)), 'しらべられる物に ぜんぶ 名前と ことばが ある', F.things.length + ' こ');
@@ -35,11 +35,12 @@ const KANJI = '一右雨円王音下火花貝学気九休玉金空月犬見五�
   const { floor2 } = await load('js/world/floor2.js'), { floor2Events } = await load('js/world/floor2events.js'), { ORDER } = await load('js/mysteries/shelf.js'), { TARGET, SKETCH, START } = await load('js/mysteries/portraits.js');
   const { floor1 } = await load('js/world/floor1.js'), { floor1Events } = await load('js/world/floor1events.js');
   const { createGame } = await load('js/core/game.js'), { floor3Events } = await load('js/world/floor3events.js'), { pick } = await load('js/core/interact.js');
-  function play({ scare = true, floor = 3, carry } = {}) {
-    const data = { 3: floor3, 2: floor2, 1: floor1 }[floor](), left = [], player = createPlayer(data.start, data.colliders), log = [], sounds = [], whispers = [];
+  function play({ scare = true, floor = 3, carry, hard = false } = {}) {
+    if (hard) carry = carry ? { ...carry, flags: ['hard', ...carry.flags] } : { items: [], flags: ['hard'], fresh: true };
+    const data = { 3: floor3, 2: floor2, 1: floor1 }[floor](hard), left = [], player = createPlayer(data.start, data.colliders), log = [], sounds = [], whispers = [];
     let pg = null, th = null;
     const message = { isOpen: () => !!pg, open(p, t) { pg = [...p]; th = t; log.push(...p); }, advance() { pg.shift(); if (!pg.length) { const f = th; pg = th = null; if (f) f(); } } };
-    const closeup = { kind: '', isOpen: () => !!closeup.kind, open(k) { closeup.kind = k; }, close() { closeup.kind = ''; } };
+    const closeup = { kind: '', api: null, isOpen: () => !!closeup.kind, open(k, a) { closeup.kind = k; closeup.api = a; }, close() { closeup.kind = ''; } };
     const game = createGame({ data, player, message, closeup, sound: n => sounds.push(n), onItems() {}, onWhisper: w => whispers.push(w), options: { scare }, events: { 3: floor3Events, 2: floor2Events, 1: floor1Events }[floor], carry, onLeave: n => left.push(n), onEnd: () => left.push('end') });
     const read = () => { while (message.isOpen()) message.advance(); };
     const run = s => { for (let i = 0; i < s * 30; i++) { game.update(1 / 30); read(); } };
@@ -165,7 +166,7 @@ const KANJI = '一右雨円王音下火花貝学気九休玉金空月犬見五�
     if (scare) {
       const spots = flood(floor2().colliders, go).list.filter((_, i) => i % 23 === 0), walls = F2.boxes.filter(o => o.m === 'wall').map(o => o.b), all = F2.things.filter(q => !q.door), none = [];
       for (const t of all) { const b = t.b, m = [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2]; if (!spots.some(([x, z]) => { const v = [m[0] - x, m[1] - CFG.player.eye, m[2] - z], n = Math.hypot(...v); return n < 3.6 && pick([x, CFG.player.eye, z], v.map(k => k / n), all, walls, CFG.reach) === t; })) none.push(t.id); }
-      ok(!none.length, '2階：しらべる物に ぜんぶ 手が とどく', none.join(' ')); ok(F2.things.every(t => T.names[t.id] && (t.door || t.item || T.look[t.id] || ['bookshelf', 'portrait', 'sketch'].includes(t.id))), '2階：名前と ことばが ある', F2.things.length + ' こ');
+      ok(!none.length, '2階：しらべる物に ぜんぶ 手が とどく', none.join(' ')); ok(F2.things.every(t => T.names[t.id] && (t.door || t.item || T.look[t.id] || ['bookshelf', 'portrait', 'sketch', 'statue'].includes(t.id))), '2階：名前と ことばが ある', F2.things.length + ' こ');
       const seen = flood(floor2().colliders, go).list; ok(seen.every(([x, z]) => x > -3 && x < 26 && z > -7 && z < 3), '2階：校舎の外に 出られない');
     }
     ok(['card', 'books', 'shelf', 'portrait', 'door2'].every(k => T.hints[k]?.length), N + 'ヒントの 文が ある');
@@ -183,6 +184,55 @@ const KANJI = '一右雨円王音下火花貝学気九休玉金空月犬見五�
     P = play({ scare, floor: 1, carry: { items: ['note'], flags: ['metKinjiro', 'sawPole'] } }); G = P.game; put(3.9, -4, -Math.PI * 0.75); P.run(2); ok(!G.mysteries.curtain.v.open, N + '目が さめた とたんには 開かない');
   }
 
+  // 点から 点へ 歩く。until が あれば そうなるまで 待つ。つかまったら false
+  const steps = P => {
+    const p = P.player, tick = go => { P.game.update(1 / 30); P.read(); if (!P.game.busy()) p.update(1 / 30, { x: 0, y: go ? 1 : 0 }, { x: 0, y: 0 }); };
+    return {
+      wait(until, sec = 60) { for (let i = 0; i < sec * 30; i++) { if (until()) return true; tick(false); } return false; },
+      go(...pts) { const n = P.sounds.filter(q => q === 'caught').length; for (const [x, z] of pts) for (let i = 0; Math.hypot(x - p.x, z - p.z) > 0.12; i++) { if (i > 1200) return false; p.yaw = Math.atan2(-(x - p.x), -(z - p.z)); tick(true); if (P.sounds.filter(q => q === 'caught').length > n) return false; } return true; }
+    };
+  };
+  // ---- むずかしい：答えが 1つに きまるか・手がかりで とけるか・さいごまで 行けるか
+  {
+    const N = 'むずかしい：', { PIECES, FIRST, LONG } = await load('js/mysteries/piano.js'), { FAKES, COLORS, shapeOf } = await load('js/mysteries/jintai.js'), { CARD_HARD } = await load('js/mysteries/shelf.js'), { HARD_CODE, UMBRELLAS } = await load('js/mysteries/keybox.js');
+    const perms = a => a.length < 2 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map(p => [x, ...p])), link = p => p.reduce((o, n) => o && o.at(-1) === n.notes[0] ? n.notes : null, FIRST);
+    ok(perms(PIECES).filter(link).length === 1 && link(PIECES), N + 'がくふの ならべ方は 1つだけ'); const named = new Set([...FIRST, ...PIECES.flatMap(p => p.notes.filter((_, i) => !p.blur.includes(i)))]); ok(LONG.every(n => named.has(n)), N + 'にじんだ 音は ぜんぶ 同じ 高さの 字が ある');
+    const every = PARTS.reduce((l, slot) => l.flatMap(c => [...PARTS, ...FAKES].filter(p => shapeOf(p) === slot).map(p => [...c, p])), [[]]), fit = every.filter(c => new Set(c.map(p => COLORS[p])).size === 4); ok(every.length === 8 && fit.length === 1 && fit[0].join() === PARTS.join(), N + 'パーツの 色の 組み合わせは 1つだけ', fit.join(' / '));
+    const days = T.cardHard.map(([d], i) => [d.match(/\d+/g).map(Number).reduce((a, b) => a * 40 + b), CARD_HARD[i]]).sort((a, b) => a[0] - b[0]).map(d => d[1]); ok(days.join() === ORDER.join() && CARD_HARD.join() !== ORDER.join(), N + 'カードは 日づけの じゅんで「たすけて」');
+    ok(HARD_CODE.join('') !== CODE.join('') && HARD_CODE.every(n => n >= 0 && n < 10) && HARD_CODE[0] === UMBRELLAS, N + 'かぎばこの 番ごう', HARD_CODE.join(''));
+    const S3 = floor3(true).stairs, lab = [...Array(13).keys()].map(i => stairLabel(S3, i)); ok(lab[S3.fake] > 0 && lab.filter(n => n === lab[S3.fake]).length === 2 && lab.filter((_, i) => i !== S3.fake).join() === [1,2,3,4,5,6,7,8,9,10,11,12].join(), N + '階だんは 1つだけ じゅん番が おかしい', lab.join(' '));
+    const P = play({ hard: true, scare: false }), G = P.game, S = G.state, pl = F.places, goals = new Set(), saw = () => { goals.add(G.goal()); };
+    G.start(); P.read(); P.run(1); ok(S.is('hard') && G.veil === 0, N + 'はじめは 暗い ままに ならない'); P.use('A2', 8.9, -0.7); P.run(1); P.use('keyB', 3.9, -3.2); P.read(); P.use('B1', 15.1, 0.9); P.read(); P.run(1); P.use('sheet', 18.7, -3.5); P.read(); P.run(12); P.read(); P.use('note', 2.6, 1.5); P.read(); ok(typeof P.closeup.api.hint === 'function', N + 'ノートに ヒントの ボタン'); P.closeup.close();
+    P.whispers.length = 0; P.player.x = 8.9; P.player.z = -1; P.run(260); ok(P.whispers.join() === T.askNote, N + 'まっていても ヒントは 出ない（ノートを すすめる だけ）', P.whispers.join(' / ')); S.askHint(); S.askHint(); ok(P.whispers.at(-1) !== P.whispers.at(-2) && P.whispers.at(-1) === (T.hintsHard[G.goal()] || T.hints[G.goal()])[1], N + 'ボタンで だんだん くわしく');
+    P.use('W', 1.4, 1.5); P.run(1); P.use('M1', -2.1, 0.9); P.run(1); P.use('R1', -13.1, 0.9); P.run(1); P.use('piano', ...pl.pianoSeat); const p = G.mysteries.piano; LONG.forEach(p.press); ok(!p.v.input.length && P.closeup.kind === 'piano', N + 'がくふが たりないと ひけない'); saw(); P.closeup.close();
+    ok(P.use('sheet_b', 8.7, -4.05), N + 'がくふ（ロッカーの 上）'); P.read(); ok(P.use('sheet_c', -14.0, -1.4), N + 'がくふ（実けんの つくえ）'); P.read(); ok(!p.missing() && G.bag().find(b => b.id === 'sheet').count === 3 && P.log.includes(T.gotSheetAll), N + 'がくふが 3まい');
+    P.player.x = -5; P.player.z = -2; saw(); P.use('piano', ...pl.pianoSeat); LONG.slice(0, 4).forEach(p.press); p.press(0); ok(p.v.input.length === 3 && p.v.wrong === 1, N + 'まちがえたら その 紙の はじめから'); LONG.slice(3).forEach(p.press); P.run(16); ok(S.is('piano') && !S.items.some(i => i.startsWith('sheet')), N + 'ピアノが とける');
+    const j = G.mysteries.jintai; P.use('jintai', ...pl.jintaiFront); P.read(); for (const [k, x, z] of [['part_heart', 18.7, -3.5], ['part_lungs', 12.4, 1.3], ['part_stomach', -3.9, -3.8], ['part_gut', -13.6, -2.4]]) { P.player.x = x; saw(); ok(P.use(k, x, z), N + '拾える ' + k); P.read(); } P.player.x = -13; saw();
+    for (const [k, x, z] of [['part_heart2', -16.75, -4.2], ['part_lungs2', -16.7, -1.3], ['part_stomach2', -14.45, -4.2]]) { ok(P.use(k, x, z), N + '拾える ' + k); P.read(); } saw(); ok(P.log.includes(T.gotPartsHard), N + '7つ そろった');
+    P.use('jintai', ...pl.jintaiFront); for (const [a, b] of [['heart2', 'heart'], ['lungs', 'lungs'], ['stomach', 'stomach'], ['gut', 'gut']]) j.place(a, b); P.run(3); ok(!S.is('jintai') && j.v.wrong === 1 && !j.v.placed.size && j.held().length === 7, N + '色が ちがうと ぜんぶ もどってくる'); j.place('heart2', 'heart'); ok(j.takeOut('heart') && S.has('part_heart2'), N + 'とり出せる'); for (const k of PARTS) j.place(k, k); P.run(5); ok(S.is('jintai') && !S.items.some(i => i.startsWith('part')), N + 'もけいが とける・にせものは のこらない'); saw();
+    P.use('shutter', 25, 1.5); P.read(); P.run(4); saw(); G.mysteries.kaidan.find(S3.fake); P.run(4); ok(S.is('kaidan') && S.carry().items.join() === 'note' && S.carry().flags.includes('hard'), N + '2階へ「むずかしい」を もっていく');
+    for (const fl of [2, 1]) { const Q = play({ hard: true, scare: false, floor: fl, carry: { items: ['note'], flags: ['chime', 'piano', 'jintai', 'kaidan', ...(fl === 1 ? ['shelf', 'freed', 'portrait'] : [])] } }), H = Q.game; H.start(); Q.run(3); Q.closeup.close(); goals.add(H.goal());
+      if (fl === 2) { Q.use('card', 20.5, -2.2); Q.read(); ok(Q.closeup.api.hard, N + 'カード'); Q.closeup.close(); Q.player.x = 22; goals.add(H.goal()); for (const [id, x, z] of [['book_tanuki', 15.8, -4.6], ['book_tebukuro', 21.4, -4.7]]) { Q.use(id, x, z); Q.read(); } Q.use('bookshelf', 13.2, -3.5); Q.read(); goals.add(H.goal()); ORDER.forEach(H.mysteries.shelf.pull); Q.run(20); ok(H.state.is('shelf'), N + '本だなが とける'); goals.add(H.goal()); }
+      else { ok(Q.use('keybox', 20.9, -3.5) && Q.closeup.api.hard, N + 'かぎばこ'); const box = H.mysteries.keybox; CODE.forEach((n, i) => box.set(i, n)); box.pull(); ok(!box.isSolved() && box.v.wrong === 1, N + 'ふつうの 番ごうでは あかない'); Q.closeup.close(); goals.add(H.goal()); Q.use('record', 3.4, -1.7); Q.closeup.close(); goals.add(H.goal()); Q.use('pole', 3.4, -2.9); Q.closeup.close(); goals.add(H.goal()); ok(Q.use('umbrella', 28.8, -0.8), N + 'かさ立て'); Q.read(); goals.add(H.goal()); Q.use('keybox', 20.9, -3.5); HARD_CODE.forEach((n, i) => box.set(i, n)); box.pull(); Q.run(2); ok(H.state.has('page'), N + 'かぎばこが あく'); }
+    }
+    ok([...goals].every(k => k === '' || (T.hintsHard[k] || T.hints[k])?.length) && Object.keys(T.hintsHard).filter(k => k !== 'stairs').every(k => goals.has(k)), N + 'ヒントの 文が ぜんぶ つかわれる', Object.keys(T.hintsHard).filter(k => !goals.has(k)).join(' '));
+    ok(CFG.player.speed > CFG.kinjiroHard.chase && CFG.player.speed > CFG.statueHard.speed, N + '歩けば にげきれる 速さ');
+  }
+  // ---- こわい 相手：見まわりの かげ・石こうの 人・うしろの もけい
+  for (const hard of [false, true]) {
+    const N = 'こわい 相手（' + (hard ? 'むずかしい' : 'ふつう') + '）：', begin = scare => { const P = play({ scare, hard }); for (const f of ['sheet', 'chime', 'mirror']) P.game.state.set(f); P.game.state.give('note'); Object.assign(P.player, { x: 8, z: 1.5, yaw: Math.PI / 2 }); return P; }, move = (P, sec, mv) => { for (let i = 0; i < sec * 30; i++) { P.game.update(1 / 30); P.read(); if (!P.game.busy()) P.player.update(1 / 30, mv, { x: 0, y: 0 }); } };
+    let P = begin(true), v = P.game.mysteries.patrol.v; P.run(CFG.patrol.first + 1); ok(v.mode === 'warn' && P.whispers.includes(T.patrolFirst) && P.sounds.includes('keys'), N + '音で 知らせる'); let near = 99; for (let i = 0; i < 30 * 14; i++) { P.game.update(1 / 30); if (v.mode === 'walk') near = Math.min(near, Math.abs(v.x - P.player.x)); } ok(!P.sounds.includes('caught') && P.whispers.includes(T.patrolGone) && near < 2 && !v.mode, N + '止まっていれば 行ってしまう', near.toFixed(2));
+    P = begin(true); v = P.game.mysteries.patrol.v; P.run(CFG.patrol.first + 1); move(P, 5, { x: 0, y: 1 }); P.run(2); ok(P.sounds.includes('caught') && P.player.z < 0 && P.log.includes(T.patrolCaught[0]) && P.game.state.has('note'), N + '歩くと 見つかって 3年1組へ・なにも なくならない'); const a2 = P.data.doors.find(d => d.id === 'A2'); ok(!a2.lock, N + 'もどった へやから 出られる');
+    P = begin(true); v = P.game.mysteries.patrol.v; P.run(CFG.patrol.first + 1); P.player.z = -2; P.player.x = 8.9; move(P, 4, { x: 0, y: 0.3 }); P.run(6); ok(!P.sounds.includes('caught'), N + 'へやに 入れば やりすごせる');
+    P = begin(false); P.run(60); ok(!P.sounds.includes('keys') && !P.game.state.is('patrol'), N + 'びっくり なしなら 来ない');
+    const two = scare => { const Q = play({ scare, hard, floor: 2, carry: { items: ['note'], flags: ['chime', 'piano', 'jintai', 'kaidan'] } }); Object.assign(Q.player, { x: 12, z: 1.5, yaw: Math.PI / 2 }); return Q; };
+    P = two(true); v = P.game.mysteries.statue.v; P.run(4); const x0 = v.x; ok(v.awake && x0 === P.data.statue[0], N + '石こうの 人は 見ている あいだ 動かない'); P.player.yaw = -Math.PI / 2; P.run(2.5); ok(v.x > x0 + 1 && P.sounds.includes('grind'), N + '目を はなすと 近づく', v.x.toFixed(1)); P.player.yaw = Math.PI / 2; const x1 = v.x; P.run(2); ok(v.x === x1 && P.log.includes(T.statueFirst[0]), N + '見ると 止まる'); P.player.yaw = -Math.PI / 2; const st = P.player.x; move(P, 5, { x: 0, y: 1 }); ok(!P.sounds.includes('caught') && P.player.x > st + 9, N + '歩けば にげられる'); P.run(12); ok(P.sounds.includes('caught') && P.player.x > 24 && P.log.includes(T.statueCaught[0]) && v.x < 5, N + 'つかまると 階だんの 前へ');
+    P = two(true); v = P.game.mysteries.statue.v; P.run(1); { const W = steps(P); P.player.x = 6; P.player.z = 1; let hit = false; for (let i = 0; i < 30 * 6 && P.player.x > 1.4; i++) { P.game.update(1 / 30); P.read(); P.player.yaw = Math.PI / 2; if (!P.game.busy()) P.player.update(1 / 30, { x: 0, y: 1 }, { x: 0, y: 0 }); hit = hit || P.sounds.includes('caught'); } ok(!hit && P.player.x <= 1.4, N + '石こうの 人の 横を 通れる'); }
+    P = two(false); P.player.yaw = -Math.PI / 2; P.run(20); ok(P.game.mysteries.statue.v.x === P.data.statue[0], N + 'びっくり なしなら 動かない');
+    P = begin(true); P.game.toggleDoor('W'); P.game.toggleDoor('R1'); P.run(1); const D = P.game; D.show('part_gut'); P.data.things.forEach(t => { if (t.id.startsWith('part')) t.hidden = false; }); P.use('part_gut', -13.6, -2.4); P.player.yaw = -Math.PI / 2; P.read(); const j = D.mysteries.jintai.v; ok(j.roam && isFree(...j.roam, 0.2, P.data.colliders), N + 'もけいが うしろに 立つ'); if (j.roam) { P.run(1); P.player.yaw = Math.atan2(-(j.roam[0] - P.player.x), -(j.roam[1] - P.player.z)); P.run(3); } ok(!j.roam && P.sounds.includes('sting') && D.dim < 0.01, N + 'ふりむくと いなくなる');
+    P = play({ hard, floor: 1, carry: { items: ['note'], flags: ['metKinjiro'] } }); Object.assign(P.player, { x: 16, z: -1.5 }); P.run(30); ok(P.sounds.filter(q => q === 'ring').length === 4, N + '電話が 鳴る');
+  }
+
   // 歩いて行ける場所を ぬりつぶす（とびらは ぜんぶ 開いた つもり）
   const g = 0.05, key = (i, j) => i + ',' + j, seen = new Set(), q = [[Math.round(F.start.x / g), Math.round(F.start.z / g)]];
   seen.add(key(...q[0])); let out = false;
@@ -198,14 +248,6 @@ const KANJI = '一右雨円王音下火花貝学気九休玉金空月犬見五�
   // ---- 1階：足で 歩いて（本当の 速さで）きんじろうを かわし、げんかんの とびらまで 行けるか
   ok(KIDS.filter(k => !k[0]).length === 1 && KIDS.find(k => !k[0])[1] === +CODE.join('') && new Set(KIDS.map(k => k[1])).size === KIDS.length, 'かぎばこ：名前の ない 子は 1人だけ・番ごうが 合っている');
   const down = scare => play({ scare, floor: 1, carry: { items: ['note'], flags: ['chime', 'piano', 'jintai', 'kaidan', 'shelf', 'freed', 'portrait'] } });
-  // 点から 点へ 歩く。until が あれば そうなるまで 待つ。つかまったら false
-  const steps = P => {
-    const p = P.player, tick = go => { P.game.update(1 / 30); P.read(); if (!P.game.busy()) p.update(1 / 30, { x: 0, y: go ? 1 : 0 }, { x: 0, y: 0 }); };
-    return {
-      wait(until, sec = 60) { for (let i = 0; i < sec * 30; i++) { if (until()) return true; tick(false); } return false; },
-      go(...pts) { const n = P.sounds.filter(q => q === 'caught').length; for (const [x, z] of pts) for (let i = 0; Math.hypot(x - p.x, z - p.z) > 0.12; i++) { if (i > 1200) return false; p.yaw = Math.atan2(-(x - p.x), -(z - p.z)); tick(true); if (P.sounds.filter(q => q === 'caught').length > n) return false; } return true; }
-    };
-  };
   // 7つめ：くつ → 名前 → ノート → ふりむく → みんな → 外
   function ending(P, N, F1, can) {
     const G = P.game, S = G.state, v = G.mysteries.kimi.v, pl = F1.places, face = (x, z) => { P.player.yaw = Math.atan2(-(x - P.player.x), -(z - P.player.z)); };

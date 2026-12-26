@@ -6,6 +6,7 @@ export const CFG = {
   door: { seconds: 0.85 },
   veil: 0.55, // くらくなる 秒
   hint: [50, 45, 60], // ヒントが 出るまでの 秒（1回目・2回目・そのあと）
+  hintHard: 100, // むずかしい：この 秒 まよったら「ノートを 見よう」と だけ 言う（ヒントは ノートから 自分で 見る）
   step: 0.66, // 足音 1歩の 長さ（m）
   lookSpeed: [0.6, 1, 1.5], // 見回す 速さ（おそい・ふつう・はやい）
   look: { mouse: 0.0022, touch: 0.0048, spike: 480 },
@@ -13,7 +14,13 @@ export const CFG = {
   // 縦の画角。横に広がりすぎ・せまくなりすぎ を ふせぐ
   view: { fov: 68, minH: 55, maxH: 100, maxFov: 85, near: 0.05, far: 90 },
   // きんじろう：歩く・追う・びっくりOFFの とき の 速さ（m/秒）、見える きょり、あきらめる きょり、つかまる きょり
-  kinjiro: { walk: 0.85, chase: 1.5, gentle: 0.95, see: 5, lose: 7.5, touch: 0.62, polite: 1.4, step: 0.62 },
+  kinjiro: { walk: 0.85, chase: 1.5, gentle: 0.95, see: 5, lose: 7.5, touch: 0.62, polite: 1.4, step: 0.62, tired: 0.15 },
+  kinjiroHard: { chase: 1.72, see: 6.5, lose: 9, tired: 0.08 }, // むずかしい（主人公の 2.0 より かならず おそく）
+  // 見まわりの かげ（3階）：はじめて 来るまで・つぎまでの 秒（ろうかに いる 時間）、鈴の 音から 来るまで、歩く 速さ、見つかる 動き（秒）
+  patrol: { first: 16, again: 70, warn: 2.6, speed: 1.9, look: 1.3, from: 9, near: 1.7, slip: 0.4, times: 3 },
+  patrolHard: { again: 45, slip: 0.2, times: 99 },
+  // 石こうの 人（2階）：目を はなすと 近づく。wait＝動きだすまで
+  statue: { speed: 1.35, wait: 0.7, touch: 0.62, times: 3 }, statueHard: { speed: 1.75, wait: 0.35, times: 99 },
   fog: { color: 0x070b17, density: 0.085 },
   light: {
     sky: 0x5a78b8, ground: 0x3a3c50, ambient: 0.95,

@@ -14,9 +14,9 @@ export function createEnding(el, { sound }) {
   // 3階の ピアノの 曲。さいごに つづきが ある
   const tune = [...FIRST, ...LAST, null, 5, 7, 6, 5, 2, 3, 4, 5, 6, 7]; let left = -1, at = 0, bird = 4;
   return {
-    show(photo, rank) {
+    show(photo, rank, hard) {
       const c = make('canvas', 'letter'); c.width = 900; c.height = 640; letter(c.getContext('2d'), 900, 640); c.setAttribute('role', 'img'); c.setAttribute('aria-label', T.letter.join('。'));
-      const pic = make('figure', 'photo'), img = make('img'), cap = make('figcaption'); cap.append(make('b', '', rank), make('span', '', T.photoNote)); img.src = photo; img.alt = T.photoAlt; pic.append(img, cap);
+      const pic = make('figure', 'photo'), img = make('img'), cap = make('figcaption'); cap.append(make('b', '', hard ? T.rankHard + '\n' + rank : rank), make('span', '', T.photoNote)); img.src = photo; img.alt = T.photoAlt; pic.append(img, cap);
       const row = make('div', 'album'), foot = make('div', 'bye'), back = make('button', 'slip', T.toTitle); back.id = 'toTitle'; back.addEventListener('click', () => location.reload());
       const end = make('p', 'fin', T.theEnd); end.insertAdjacentHTML('beforeend', FLOWER); foot.append(end, back); row.append(pic, c); el.replaceChildren(row, foot); el.hidden = false; left = 1.6;
     },

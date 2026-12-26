@@ -110,6 +110,17 @@ export const SOUNDS = {
   // うしろで 1歩だけ おくれて 止まる うわばき（トッ…キュッ）
   follow(k, t) { const o = k.out(0.9, -0.35, 0.8); k.hiss(o, t, { f: 850, gain: 0.26, decay: 0.07 }); k.tone(o, t, { f: 92, to: 55, gain: 0.3, decay: 0.09 }); k.tone(o, t + 0.12, { type: 'triangle', f: 1250, to: 1900, glide: 0.08, gain: 0.1, attack: 0.015, decay: 0.08 }); },
   tick(k, t) { const o = k.out(0.7, 0.2, 0.7); for (let i = 0; i < 8; i++) { k.hiss(o, t + i * 0.5, { f: i % 2 ? 2300 : 3000, filter: 'bandpass', q: 6, gain: 0.5, decay: 0.03 }); k.tone(o, t + i * 0.5, { type: 'triangle', f: i % 2 ? 880 : 1100, gain: 0.05, decay: 0.04 }); } },
+  // 見まわりの かぎの たば（チャリン）と、ひきずる 足音
+  keys(k, t, { pan = 0, vol = 0.8 } = {}) { const o = k.out(0.8 * vol, pan, 1); for (let i = 0; i < 6; i++) { const f = r(2600, 4700); k.tone(o, t + i * r(0.025, 0.05), { type: 'triangle', f, gain: 0.11, attack: 0.002, decay: r(0.08, 0.26) }); } k.hiss(o, t, { f: 380, gain: 0.3, attack: 0.05, decay: 0.22 }); k.tone(o, t + 0.05, { f: 74, to: 48, gain: 0.3, decay: 0.16 }); },
+  // のぞきこんで、すうっと いきを する
+  breath(k, t) { const o = k.out(0.7, 0, 0.7); k.hiss(o, t, { f: 420, to: 1100, filter: 'bandpass', q: 1.6, gain: 0.3, attack: 0.5, decay: 0.35 }); k.hiss(o, t + 0.8, { f: 900, to: 300, filter: 'bandpass', q: 1.4, gain: 0.26, attack: 0.12, decay: 0.7 }); },
+  // 石こうが ゆかを こする
+  grind(k, t, { pan = 0, vol = 0.8 } = {}) { const o = k.out(0.8 * vol, pan, 0.9); k.hiss(o, t, { f: 620, to: 900, filter: 'bandpass', q: 1.8, gain: 0.42, attack: 0.05, decay: 0.24 }); k.hiss(o, t + 0.04, { f: 2300, filter: 'bandpass', q: 3, gain: 0.16, attack: 0.04, decay: 0.16 }); k.tone(o, t, { type: 'triangle', f: 96, to: 82, gain: 0.16, decay: 0.24 }); },
+  // うしろに いた！（ヒュッ と 上がる ふきょう和音。大きさは おさえる）
+  sting(k, t) { const o = k.out(0.62, 0, 1.1); for (const [f, to] of [[392, 523], [415, 554], [587, 831], [622, 880]]) k.tone(o, t, { type: 'triangle', f, to, glide: 0.09, gain: 0.13, attack: 0.012, decay: 0.75 }); k.tone(o, t, { f: 82, to: 46, gain: 0.4, decay: 0.4 }); k.hiss(o, t, { f: 900, to: 3600, filter: 'bandpass', q: 1, gain: 0.22, attack: 0.02, decay: 0.3 }); },
+  locker(k, t, { pan = 0 } = {}) { const o = k.out(0.85, pan, 0.8); for (const [d, v] of [[0, 1], [0.17, 0.5], [0.3, 0.28]]) { k.tone(o, t + d, { type: 'triangle', f: 210, to: 120, gain: 0.4 * v, decay: 0.14 }); k.hiss(o, t + d, { f: 1300, filter: 'bandpass', q: 2.2, gain: 0.6 * v, decay: 0.12 }); k.tone(o, t + d, { f: 740, gain: 0.08 * v, decay: 0.3 }); } },
+  // 古い 電話の ベル
+  ring(k, t, { pan = 0 } = {}) { const o = k.out(0.5, pan, 0.8); for (const s of [0, 0.75]) for (let i = 0; i < 11; i++) for (const [f, g] of [[1180, 0.13], [1510, 0.09], [2960, 0.03]]) k.tone(o, t + s + i * 0.045, { f: f * (i % 2 ? 1.06 : 1), gain: g, attack: 0.002, decay: 0.09 }); },
   // ふっと きえる・うしろを 通る
   whoosh(k, t) { const o = k.out(0.6, -0.2, 1.2); k.hiss(o, t, { f: 380, to: 1500, filter: 'bandpass', q: 1.6, gain: 0.34, attack: 0.18, decay: 0.7 }); for (const f of [233, 247]) k.tone(o, t, { f, to: f * 0.7, glide: 1, gain: 0.07, attack: 0.15, decay: 1 }); },
   // 朝の 小鳥

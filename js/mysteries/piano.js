@@ -2,11 +2,17 @@
 // 正解の 判定は ここだけ（画面にも Three.js にも 頼らない）。0＝ド … 7＝高いド。曲は 自作。
 export const FIRST = [5, 7, 6, 5, 2], LAST = [3, 2, 1, 2, 5];
 export const HIDDEN = 3; // LAST の この音だけ がくふの 字が にじんでいる（同じ 高さの 音ぷを さがせば わかる）
+// むずかしい：つづきは 3まいに やぶれている。まえの 紙の さいごの 音と、つぎの 紙の はじめの 音が 同じ（ならべ方は 1つだけ）
+// blur＝字が にじんでいる 音。どの 音も、ほかの どこかに 同じ 高さの 字が のこっている
+export const PIECES = [{ id: 'sheet_c', notes: [2, 3, 1], blur: [0] }, { id: 'sheet', notes: [1, 4, 6], blur: [0, 2] }, { id: 'sheet_b', notes: [6, 7, 5], blur: [0, 1, 2] }];
+export const SHEETS = PIECES.map(p => p.id), LONG = PIECES.flatMap(p => p.notes);
 
 export function createPiano(g, at) {
-  const s = g.state, v = { keys: new Array(8).fill(0), input: [], wrong: 0, ghost: 0, finishing: false };
+  const s = g.state, hard = s.is('hard'), goal = hard ? LONG : LAST;
+  const v = { keys: new Array(8).fill(0), input: [], wrong: 0, ghost: 0, finishing: false, order: [1, 2, 0] }; // order＝紙の いまの ならび
   let queue = [], wait = 2.5;
   const strike = (i, vol, pan = 0) => { v.keys[i] = 1; g.sound('note', { i, vol, pan }); };
+  const missing = () => hard ? SHEETS.filter(id => !s.has(id)).length : 0;
   // きょりと 向きで 音の 大きさ・左右を かえる
   function heard() {
     if (g.closeup.isOpen()) return [0.9, 0];
@@ -16,18 +22,20 @@ export function createPiano(g, at) {
   }
   const phrase = (seq, gap, from = 0) => seq.forEach((i, n) => queue.push({ sec: from + n * gap, i }));
   function finish() {
-    v.finishing = true; queue = [];
-    phrase([...FIRST, ...LAST], 0.44, 0.9);
-    queue.push({ sec: 0.9 + 10 * 0.44 + 1, run: () => { v.finishing = false; g.closeup.close(); v.ghost = 1; s.set('piano'); g.solved('piano'); } });
+    const all = [...FIRST, ...goal]; v.finishing = true; queue = [];
+    phrase(all, 0.44, 0.9);
+    queue.push({ sec: 0.9 + all.length * 0.44 + 1, run: () => { v.finishing = false; g.closeup.close(); v.ghost = 1; s.set('piano'); g.solved('piano'); } });
   }
   return {
-    v, isSolved: () => s.is('piano'),
+    v, hard, missing, has: n => s.has(PIECES[n].id), isSolved: () => s.is('piano'),
     listen() { if (v.finishing) return; queue = []; phrase(FIRST, 0.5, 0.15); wait = 13; },
+    swap(a, b) { if (v.finishing) return; [v.order[a], v.order[b]] = [v.order[b], v.order[a]]; g.sound('page'); },
     press(i) {
       if (v.finishing || s.is('piano')) return;
-      queue = []; strike(i, 0.9);
-      if (LAST[v.input.length] !== i) { v.input = []; v.wrong++; g.sound('wrong'); return; }
-      v.input.push(i); if (v.input.length === LAST.length) finish();
+      queue = []; strike(i, 0.9); if (missing()) return; // 紙が たりない あいだは 音が 出るだけ
+      // ちがったら はじめから（むずかしいは 長いので、その 紙の はじめから）
+      if (goal[v.input.length] !== i) { v.input.length = hard ? v.input.length - v.input.length % 3 : 0; v.wrong++; g.sound('wrong'); return; }
+      v.input.push(i); if (v.input.length === goal.length) finish();
     },
     update(dt) {
       for (let i = 0; i < 8; i++) v.keys[i] = Math.max(0, v.keys[i] - dt * 2.4);

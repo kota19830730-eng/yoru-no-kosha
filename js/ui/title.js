@@ -11,7 +11,7 @@ const VALUES = { scare: [true, false], bright: [false, true], speed: [0, 1, 2], 
 // onStart(e, again)＝はじめる・つづける。onChange＝せっていが かわった
 export function createTitle({ touch, onStart, onChange }) {
   const menu = $('menu'), go = $('go'), again = $('again'), setting = $('setting'), sheet = $('sheet');
-  const saved = loadSetting(), options = saved || { ...SETTING }; let known = !!saved, from = null;
+  const saved = loadSetting(), options = saved || { ...SETTING }; let known = !!saved, from = null, resting = false;
   const changed = () => { known = true; storeSetting(options); onChange(options); };
   const shut = () => { sheet.hidden = true; if (from) from.focus({ preventScroll: true }); from = null; };
   function show(cls, title, body, by) { from = by; sheet.className = cls; const page = make('div', 'page'); page.append(make('h2', '', title), ...body); page.setAttribute('role', 'dialog'); page.setAttribute('aria-label', title); sheet.replaceChildren(page); sheet.hidden = false; page.querySelector('button').focus({ preventScroll: true }); }
@@ -23,15 +23,21 @@ export function createTitle({ touch, onStart, onChange }) {
     });
     const close = make('button', 'slip', T.shut); close.id = 'sheetShut'; close.addEventListener('click', shut); show('rows', T.settingTitle, [...rows, close], setting);
   }
-  // はじめての とき だけ、こわさを えらんでから はじめる
-  function choose(by, start) {
-    const two = make('div', 'two'); T.choose.forEach(([name, text], i) => {
-      const b = make('button', 'way'); b.id = i ? 'mild' : 'normal'; b.append(make('b', '', name), ...text.split('\n').map(s => make('span', '', s)));
-      b.addEventListener('click', e => { options.scare = !i; options.bright = !!i; changed(); from = null; shut(); start(e); }); two.append(b);
+  // 2つの 紙から 1つ えらぶ
+  function pickOne(by, title, ways, ids, foot, pick) {
+    const two = make('div', 'two'); ways.forEach(([name, text], i) => {
+      const b = make('button', 'way'); b.id = ids[i]; b.append(make('b', '', name), ...text.split('\n').map(s => make('span', '', s)));
+      b.addEventListener('click', e => { from = null; shut(); pick(e, i); }); two.append(b);
     });
-    show('ways', T.chooseTitle, [two, make('p', '', T.chooseFoot)], by);
+    show('ways', title, [two, make('p', '', foot)], by);
   }
-  const begin = fresh => e => { if (known) onStart(e, fresh); else choose(e.currentTarget, x => onStart(x, fresh)); };
+  // はじめての とき だけ こわさ、はじめから なら いつも むずかしさを えらんでから はじめる
+  const level = by => pickOne(by, T.levelTitle, T.levels, ['easyWay', 'hardWay'], T.levelFoot, (e, i) => onStart(e, true, !!i));
+  const begin = again => e => {
+    if (resting) return onStart(e, false);
+    const by = e.currentTarget, next = x => again || !loadSave() ? level(by) : onStart(x, false);
+    if (known) next(e); else pickOne(by, T.chooseTitle, T.choose, ['normal', 'mild'], T.chooseFoot, (x, i) => { options.scare = !i; options.bright = !!i; changed(); next(x); });
+  };
   go.addEventListener('click', begin(false)); again.addEventListener('click', begin(true)); again.textContent = T.again;
   setting.textContent = T.setting; setting.addEventListener('click', settings);
   sheet.addEventListener('click', e => { if (e.target === sheet) shut(); });
@@ -40,6 +46,7 @@ export function createTitle({ touch, onStart, onChange }) {
   return {
     options,
     show(paused) {
+      resting = paused;
       menu.hidden = false; menu.classList.toggle('paused', paused); sheet.hidden = true;
       if (paused) $('title').textContent = T.paused; else $('title').innerHTML = titleSvg(document.title);
       const back = !paused && !!loadSave(); $('reading').textContent = paused ? '' : isClear() ? T.titleClear : T.titleReading;

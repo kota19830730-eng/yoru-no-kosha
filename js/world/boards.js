@@ -12,7 +12,7 @@ const STYLE = {
   // 同じ ことばを 何回も
   M(g, d) {
     const r = rng(77); chalk(g, w, h, c => { for (let i = 0; i < 26; i++) write(c, d.text[1], 60 + r() * (w - 120), 40 + r() * (h - 80), 34 + r() * 46, { seed: 40 + i, wild: 1 }); }, { seed: 4, alpha: 0.34 });
-    chalk(g, w, h, c => write(c, d.text[0], w / 2, 196, 176, { seed: 15, wild: 0.9, drip: 0.8 }), { seed: 14 });
+    chalk(g, w, h, c => write(c, d.text[0], w / 2, 196, Math.min(176, 1290 / d.text[0].length), { seed: 15, wild: 0.9, drip: 0.8 }), { seed: 14 });
   },
   // しょくいん室：まだ 帰っていない 子（名前は 1つ。ぬりつぶされている＝7つめ）
   S(g, d) {
@@ -20,6 +20,11 @@ const STYLE = {
     chalk(g, w, h, c => { write(c, d.text[1], 704, 250, 170, { seed: 6, wild: 0.6 }); c.strokeStyle = '#eef0e4'; c.lineWidth = 10; c.lineJoin = 'round'; const r = rng(23); c.beginPath(); c.moveTo(500, 250); for (let i = 0; i < 120; i++) c.lineTo(490 + r() * 430, 158 + r() * 190); c.stroke(); }, { seed: 8 });
   },
   R(g, d) {
+    if (d.text.length > 5) { // むずかしい：さいごの 1行だけ 大きい
+      chalk(g, w, h, c => write(c, d.text[0], 330, 62, 88, { seed: 31, wild: 1, drip: 0.5 }), { seed: 21 });
+      chalk(g, w, h, c => d.text.slice(1, 5).forEach((s, i) => write(c, s, i % 2 ? 740 : 70, 156 + (i >> 1) * 70, 54, { seed: 50 + i, wild: 0.55, align: 'left' })), { seed: 22 });
+      chalk(g, w, h, c => write(c, d.text[5], w / 2, 318, 100, { seed: 63, wild: 0.9, drip: 0.6 }), { seed: 25 }); return;
+    }
     chalk(g, w, h, c => write(c, d.text[0], 400, 82, 120, { seed: 31, wild: 1, drip: 0.6 }), { seed: 21 });
     chalk(g, w, h, c => d.text.slice(1).forEach((s, i) => write(c, s, i % 2 ? 760 : 80, 222 + (i >> 1) * 96, 62, { seed: 50 + i, wild: 0.55, align: 'left' })), { seed: 22 });
   }

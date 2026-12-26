@@ -218,3 +218,10 @@ html:has(.ended), .ended { background: #f6e6c4; } .ended #view { visibility: hid
 /* ---- 横むきに してね */
 #turn { position: fixed; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 24px; text-align: center; background: var(--night); color: var(--bone); }
 #turn svg { width: min(58vw, 270px); } #turn p { font-size: clamp(26px, 7vw, 40px); font-weight: 700; } #turn small { font-size: clamp(16px, 4.2vw, 21px); line-height: 1.7; white-space: pre-line; color: var(--moon); }
+
+/* ---- むずかしい：3まいに やぶれた がくふ・7つの パーツ */
+.torn { width: min(100%, 860px, 150vh); justify-content: center; } .torn .half { width: auto; flex: 252 1 0; min-width: 0; height: auto; } .torn .piece { flex-grow: 154; padding: 0; background: var(--paper-old); clip-path: polygon(3% 1%, 97% 0, 99.5% 24%, 96.5% 47%, 100% 72%, 97% 100%, 4% 98.5%, .5% 74%, 4% 50%, 0 25%); rotate: .8deg; color: #6d6658; font-size: 17px; font-weight: 700; }
+.torn .piece:nth-child(3) { rotate: -1deg; translate: 0 3px; } .torn .piece svg { display: block; width: 100%; } .torn .piece.none { background: #8c846e; color: #2c2a26; } .torn .piece.on { background: #fff3c9; translate: 0 -8px; } .torn .piece:focus-visible { background: #fff3c9; }
+.tray.many { grid-template-columns: repeat(3, auto); gap: 9px; } .many .part { padding: 6px 8px 5px; } .many .part svg { width: 84%; margin: 0 auto; } .many .part span { display: block; text-align: center; font-size: 15px; font-weight: 700; color: var(--ink); line-height: 1.2; }
+#hardWay b { color: #8c3426; } #easyWay b { color: #2f5f86; } .photo figcaption b { white-space: pre-line; text-align: left; line-height: 1.25; }
+@media (max-height: 460px) { .tray.many { grid-template-columns: repeat(4, auto); gap: 7px; } .many .part { width: 68px; } .many .part span { font-size: 13px; } }

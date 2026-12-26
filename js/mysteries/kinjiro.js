@@ -8,7 +8,7 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const turnTo = (a, b, k) => a + Math.max(-k, Math.min(k, wrap(b - a)));
 
 export function createKinjiro(g, data) {
-  const s = g.state, K = CFG.kinjiro, P = g.player, area = data.kinjiro;
+  const s = g.state, K = { ...CFG.kinjiro, ...(g.state.is('hard') ? CFG.kinjiroHard : {}) }, P = g.player, area = data.kinjiro;
   // yaw 0＝南（+z）むき。mode：walk 歩く・chase 追う・still 台の 上。glow＝目の 明るさ（顔を 上げる）
   const v = { x: area.from, z: area.z, yaw: Math.PI / 2, mode: 'walk', stride: 0, glow: 0, caught: 0 };
   let to = area.to, rest = 0, step = 0;
@@ -48,7 +48,7 @@ export function createKinjiro(g, data) {
       v.glow += ((v.mode === 'chase' ? 1 : 0.2) - v.glow) * Math.min(1, dt * 4);
       if (v.mode === 'chase') {
         if (!scare && far < K.polite) { v.yaw = turnTo(v.yaw, Math.atan2(dx, dz), dt * 3.2); return; }
-        walk(dt, P.x, P.z, scare ? Math.max(1, K.chase - v.caught * 0.15) : K.gentle); return; // つかまるほど ゆっくりに なる
+        walk(dt, P.x, P.z, scare ? Math.max(1, K.chase - v.caught * K.tired) : K.gentle); return; // つかまるほど ゆっくりに なる
       }
       if (!scare && out && far < K.polite && front) return; // どいてくれるまで 待つ
       if ((rest -= dt) > 0) return;

@@ -5,7 +5,7 @@ import { batch } from './builder.js';
 import { makeJintai } from './figures.js';
 import { stairLabel } from '../mysteries/kaidan.js';
 import { createSeals } from './seals.js';
-import { girlView } from './frights.js';
+import { girlView, patrolView } from './frights.js';
 import { T } from '../text/ja.js';
 
 const ease = k => k * k * (3 - 2 * k), black = n => [0, 1, 3, 4, 5].includes(n % 7); // ド から 数えて 右に 黒い けんが ある音
@@ -54,20 +54,21 @@ export function createProps3(data, game) {
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); mesh(g, chalk, group);
   };
-  digits(0, S.fake, root); digits(S.fake, S.n, lower);
+  digits(0, S.fake, root); digits(S.fake, S.fake + 1, fakeMesh); digits(S.fake + 1, S.n, lower);
   const len = S.n * S.run, rail = Math.hypot(len, S.n * S.rise);
   for (const z of [S.z0 + 0.06, S.z1 - 0.06]) { const m = mesh(new THREE.BoxGeometry(rail, 0.045, 0.045), keep(new THREE.MeshLambertMaterial({ color: 0x9a6b42 }))); m.position.set(S.x + len / 2, 0.8 - S.n * S.rise / 2, z); m.rotation.z = -Math.atan2(S.rise, S.run); }
 
-  const girl = girlView(game, keep, root);
+  const girl = girlView(game, keep, root), patrol = patrolView(game, keep, root);
   let time = 0;
   return { root,
     update(dt) {
       time += dt;
       keys.forEach((m, i) => { const k = piano.v.keys[i]; m.position.y = -0.012 * Math.min(1, k * 3); m.material.emissiveIntensity = k * 0.9; });
       const g = piano.v.ghost; ghost.visible = g > 0; ghostMat.opacity = Math.min(1, (1 - g) * 6) * Math.min(1, g * 1.6) * 0.85; ghost.position.set(P.x, 0.95 + (1 - g) * 0.7, P.z + 0.72);
-      girl(dt);
+      girl(dt); patrol(dt);
       const t = Math.atan2(Math.sin(jintai.v.yaw - body.rotation.y), Math.cos(jintai.v.yaw - body.rotation.y)); body.rotation.y += is('jintai') ? t * Math.min(1, dt * 2) : t;
-      faces[0].visible = !is('jintai'); faces[1].visible = is('jintai'); head.rotation.z = is('jintai') ? 0.2 + Math.sin(time * 0.9) * 0.03 : 0.07;
+      const roam = !jintai.v.hide && jintai.v.roam; body.position.set(roam ? roam[0] : J.x, 0, roam ? roam[1] : J.z);
+      faces[0].visible = !is('jintai'); faces[1].visible = is('jintai'); head.rotation.z = is('jintai') ? 0.2 + Math.sin(time * 0.9) * 0.03 : roam ? 0.5 : 0.24; head.position.y = roam ? 1.47 : 1.5; // 首が かしいでいる
       for (const h of holes) h.fill.visible = jintai.v.placed.has(h.p);
       seals(dt);
       const m = ease(kaidan.v.m); lower.position.set(-S.run * m, S.rise * m, 0);

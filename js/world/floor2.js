@@ -92,7 +92,9 @@ export function floor2() {
   const busts = [-5.7, -4.8, -3.9].map(z => { thing('bust', [ex - 0.42, 0.9, z - 0.17, ex - 0.1, 1.42, z + 0.17]); return [ex - 0.27, 0.9, z]; });
   decals.push({ kind: 'frame', w: 0.7, h: 0.88, at: [ex - 0.012, 1.6, -2.1], n: '-x' }); thing('frame', [ex - 0.02, 1.16, -2.45, ex, 2.04, -1.75]);
 
-  return { ...kit, faces, busts, slot, orbAt: [11.0, 1.2, -3.55],
+  thing('statue', [3.14, 0, 2.14, 3.46, 1.62, 2.46]); // うごくので mysteries/frights.js が 場所を かきかえる
+
+  return { ...kit, faces, busts, slot, orbAt: [11.0, 1.2, -3.55], statue: [3.3, 2.3],
     seals: [[TH + 0.075, 1.5, 1.15], [TH + 0.075, 1.5, 1.85]], sealTurn: Math.PI / 2,
     start: { x: 25.1, z: 1.5, yaw: Math.PI / 2 }, lamp: { x: 0.9, y: 2.4, z: 1.5, color: 0x7dffb4, power: 0.8, distance: 7 },
     places: { hallEast: [25, 1.5], hallWest: [0.6, 1.5], art: [8.9, -0.8], artFaces: [3.6, -3.5], library: [22.9, -0.8], shelfFront: [13.2, -3.5], aisle1: [15.8, -4.6], aisle3: [21.4, -5], secret: [11.0, -3.55], beyond: [-1.5, 1.5] },
