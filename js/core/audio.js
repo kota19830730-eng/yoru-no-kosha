@@ -1,4 +1,6 @@
 // 音は ぜんぶ ここで 作る（音声ファイルなし）。さいごに リミッターを 通し、急に 大きな音が 出ないようにする。
+import { KOE } from './koe.js';
+
 const A = { type: 'sine', gain: 0.1, attack: 0.004, decay: 0.3 };
 
 // 音の道具一式。検査では OfflineAudioContext を わたす
@@ -58,6 +60,7 @@ function voice(k, to, t, { f, n, beat = 0.14, gain = 0.1, laugh = false }) {
 }
 
 export const SOUNDS = {
+  ...KOE, // おばけの 短い 声（ひっ・ん〜？・あっ・むっ・わぁ・ふふっ・くすくす）
   // 教室の がやがや（2〜3秒ぶん。つづけて 鳴らす）
   gaya(k, t, { vol = 1 } = {}) {
     for (let i = 0; i < 7; i++) { const o = k.out(1.4 * vol, r(-0.8, 0.8), 0.5); voice(k, o, t + r(0, 1), { f: r(255, 390), n: 6 + Math.random() * 7 | 0, beat: r(0.12, 0.17), gain: r(0.05, 0.13) }); }
@@ -126,8 +129,6 @@ export const SOUNDS = {
   bang(k, t, { pan = 0 } = {}) { const o = k.out(0.9, pan, 0.8); for (const [d, v] of [[0, 1], [0.21, 0.75]]) { k.tone(o, t + d, { f: 165, to: 72, gain: 0.55 * v, decay: 0.16 }); k.hiss(o, t + d, { f: 1100, gain: 0.55 * v, decay: 0.07 }); k.hiss(o, t + d + 0.02, { f: 3100, filter: 'bandpass', q: 6, gain: 0.3 * v, attack: 0.01, decay: 0.26 }); } },
   // カーテンが 開く（シャッ）
   swish(k, t) { const o = k.out(0.9, 0.1, 0.6); k.hiss(o, t, { f: 1500, to: 5200, filter: 'bandpass', q: 0.8, gain: 0.6, attack: 0.05, decay: 0.32 }); for (let i = 0; i < 9; i++) k.hiss(o, t + i * 0.034, { f: r(3800, 5400), filter: 'bandpass', q: 7, gain: 0.4, decay: 0.03 }); },
-  // 小さく 息を のむ（ひっ）
-  gasp(k, t) { const o = k.out(0.75, -0.1, 1); k.hiss(o, t, { f: 1500, to: 3400, filter: 'bandpass', q: 2.2, gain: 0.4, attack: 0.09, decay: 0.1 }); k.tone(o, t + 0.05, { type: 'triangle', f: 620, to: 930, glide: 0.09, gain: 0.13, attack: 0.03, decay: 0.09 }); },
   // うしろで 1歩だけ おくれて 止まる うわばき（トッ…キュッ）
   follow(k, t) { const o = k.out(0.9, -0.35, 0.8); k.hiss(o, t, { f: 850, gain: 0.26, decay: 0.07 }); k.tone(o, t, { f: 92, to: 55, gain: 0.3, decay: 0.09 }); k.tone(o, t + 0.12, { type: 'triangle', f: 1250, to: 1900, glide: 0.08, gain: 0.1, attack: 0.015, decay: 0.08 }); },
   tick(k, t) { const o = k.out(0.7, 0.2, 0.7); for (let i = 0; i < 8; i++) { k.hiss(o, t + i * 0.5, { f: i % 2 ? 2300 : 3000, filter: 'bandpass', q: 6, gain: 0.5, decay: 0.03 }); k.tone(o, t + i * 0.5, { type: 'triangle', f: i % 2 ? 880 : 1100, gain: 0.05, decay: 0.04 }); } },
@@ -236,7 +237,8 @@ export function createAudio() {
     pause() { if (kit && kit.ctx.state === 'running') kit.ctx.suspend().catch(() => {}); },
     // しーん と させる（びっくりの まえ・あと）。sec 秒で もどる
     hush(sec = 3) { if (!still) return; const g = still.gain, t = kit.ctx.currentTime; wait = Math.max(wait, sec + 3); g.cancelScheduledValues(t); g.setTargetAtTime(0, t, 0.08); g.setTargetAtTime(1, t + sec, 0.9); },
-    play(name, opt) { if (name === 'hush') { this.hush(opt && opt.sec); return; } if (name === 'jolt') this.hush(2.5); if (kit && on && kit.ctx.state === 'running') SOUNDS[name](kit, kit.ctx.currentTime + 0.01, opt); },
+    // opt.wait＝なん秒 おくらせて 鳴らすか（会話の 紙が 出ていて g.after が 止まる ときも つかえる）
+    play(name, opt) { if (name === 'hush') { this.hush(opt && opt.sec); return; } if (name === 'jolt') this.hush(2.5); if (kit && on && kit.ctx.state === 'running') SOUNDS[name](kit, kit.ctx.currentTime + 0.01 + (opt && opt.wait || 0), opt); },
     night(on) { if (wind) wind.gain.setTargetAtTime(on ? 1 : 0.12, kit.ctx.currentTime, 0.4); }, // 夜の 風と ひくい 音。ひるまは ほとんど けす
     update(dt) { if (wind && (wait -= dt) < 0) { wait = r(15, 32); this.play(Math.random() < 0.6 ? 'creak' : 'drip'); } },
     get on() { return on; },

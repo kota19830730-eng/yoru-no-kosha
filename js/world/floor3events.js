@@ -85,7 +85,7 @@ export function floor3Events(g, data) {
     showItem(id) { if (id === 'note') g.closeup.open('note', noteOf(s, 3)); else if (id === 'kami') g.closeup.open('kasane', kasane); else g.say(T.items[id].look); },
     // ふしぎが 1つ とけた
     solved(id) {
-      g.sound('solve');
+      g.sound('solve'); if (id !== 'kaidan') g.sound(id === 'piano' ? 'koeFu' : 'koeWa', { wait: 1.1 });
       if (id === 'piano') for (const q of SHEETS) s.use(q);
       if (id === 'kaidan') { g.say(T.kaidanDone); return; }
       g.say(T[id + 'Done'], () => { g.sound('peel'); g.after(1, () => g.say(both() ? T.peelLast : T.peelFirst)); });

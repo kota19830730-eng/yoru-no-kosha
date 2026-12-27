@@ -19,6 +19,7 @@ export function createNerves(g, fear, calm, random = Math.random) {
     knock() { g.sound('knock', { pan: random() < 0.5 ? -0.7 : 0.7 }); },
     gust() { g.sound('gust'); },
     run() { g.sound('hush', { sec: 3 }); g.after(1.2, () => { if (calm()) g.sound('patter', { pan: random() < 0.5 ? -0.8 : 0.8, vol: 0.9 }); }); },
+    kusu() { g.sound('hush', { sec: 4 }); g.after(1.4, () => { if (calm()) g.sound('koeKusu', { pan: random() < 0.5 ? -0.45 : 0.45 }); }); }, // 遠くで くすくす
     dim() { dim = 1; g.sound('hush', { sec: 3.5 }); }
   };
   return { v, FEINTS, update(dt) {

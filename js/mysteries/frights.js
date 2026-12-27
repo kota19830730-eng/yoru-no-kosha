@@ -68,7 +68,8 @@ export function createCurtain(g, data) {
 
 // ---- こわい 相手（びっくり なしなら 出ない・つかまっても すこし もどるだけ）
 export const pan = (p, x, z) => { const dx = x - p.x, dz = z - p.z, far = Math.hypot(dx, dz) || 1; return Math.max(-0.8, Math.min(0.8, (dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw)) / far)); };
-export const sendBack = (g, to, first, again, flag) => { g.state.caught.other++; g.sound('jolt'); g.sound('caught'); g.veilOver(() => { Object.assign(g.player, { ...to, pitch: 0, vx: 0, vz: 0 }); g.after(0.5, () => { g.say(g.state.is(flag) ? again : first); g.state.set(flag); }); }); };
+// cry＝先に 声を 出す 相手（声が ドンッに 消されない ように、ドンッを すこし おくらせる）
+export const sendBack = (g, to, first, again, flag, cry) => { const o = cry ? { wait: 0.3 } : undefined; g.state.caught.other++; if (cry) g.sound(cry); g.sound('jolt', o); g.sound('caught', o); g.veilOver(() => { Object.assign(g.player, { ...to, pitch: 0, vx: 0, vz: 0 }); g.after(0.5, () => { g.say(g.state.is(flag) ? again : first); g.state.set(flag); }); }); };
 
 // 3階：見まわりの かげ。鈴の 音が したら 止まる（だるまさんが ころんだ）。へやに 入っても やりすごせる
 export function createPatrol(g, data, ready = () => true) {
@@ -99,12 +100,12 @@ export function createPatrol(g, data, ready = () => true) {
     if (v.mode === 'gone') { if (t > 0.8) { v.mode = ''; left = K.again; } return; }
     if (!hall()) { if (t > 6) { v.mode = 'gone'; t = 0; } else if (v.mode === 'walk') v.x -= v.dir * K.speed * dt; return; } // へやの 前を 通りすぎる
     if (d < 0.4 && d > dt * 0.35) moved += dt; else moved = Math.max(0, moved - dt * 0.5);
-    if (moved > K.slip) { v.mode = 'gone'; t = 0; moved = 0; sendBack(g, data.start, T.patrolCaught, T.patrolCaughtAgain, 'patrolCaught'); return; }
+    if (moved > K.slip) { v.mode = 'gone'; t = 0; moved = 0; sendBack(g, data.start, T.patrolCaught, T.patrolCaughtAgain, 'patrolCaught', 'koeA'); return; }
     const far = Math.abs(p.x - v.x), h = g.hiding, near = h ? 0.04 : K.near;
-    if (v.peek && !h) { v.peek = false; if (far < 1.6) { v.mode = 'gone'; t = 0; sendBack(g, data.start, T.patrolCaught, T.patrolCaughtAgain, 'patrolCaught'); return; } } // のぞいている 目の前に 出てしまった
+    if (v.peek && !h) { v.peek = false; if (far < 1.6) { v.mode = 'gone'; t = 0; sendBack(g, data.start, T.patrolCaught, T.patrolCaughtAgain, 'patrolCaught', 'koeA'); return; } } // のぞいている 目の前に 出てしまった
     if (v.mode === 'walk') {
       if ((step -= dt) <= 0) { step = 0.7; g.sound('keys', { pan: pan(p, v.x, v.z), vol: Math.max(0.4, 1 - far / 12) }); }
-      if (far > near) v.x += Math.sign(p.x - v.x) * Math.min(far - near, K.speed * dt); if (far <= near + 0.02) { v.mode = 'look'; v.peek = !!h; t = 0; g.sound('breath'); if (h) { g.after(1.5, () => { if (g.hiding && v.peek) g.sound('rattle'); }); } }
+      if (far > near) v.x += Math.sign(p.x - v.x) * Math.min(far - near, K.speed * dt); if (far <= near + 0.02) { v.mode = 'look'; v.peek = !!h; t = 0; g.sound('breath'); if (h) { g.after(0.7, () => { if (g.hiding && v.peek) g.sound('koeN'); }); g.after(2.2, () => { if (g.hiding && v.peek) g.sound('rattle'); }); } else g.sound('koeN', { pan: pan(p, v.x, v.z) }); }
     } else if (h && !v.peek) { v.mode = 'walk'; step = 0.3; } else if (t > (v.peek ? CFG.hide.look : K.look)) { v.mode = 'gone'; v.peek = false; t = 0; g.sound('whoosh'); g.whisper(T.patrolGone); }
   } };
 }

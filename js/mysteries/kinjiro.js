@@ -47,7 +47,7 @@ export function createKinjiro(g, data) {
       const front = (dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw)) / (far || 1) > 0.55;
       if (scare) {
         if (out && far < K.touch) { s.caught.kinjiro = ++v.caught; g.caught(); return; }
-        if (v.mode !== 'chase' && out && (hunt || (far < K.see && front))) { v.mode = 'chase'; if (!hunt) g.sound('notice'); }
+        if (v.mode !== 'chase' && out && (hunt || (far < K.see && front))) { v.mode = 'chase'; if (!hunt) { g.sound('notice'); g.sound('koeMu', { wait: 0.3, vol: Math.max(0.45, 1 - far / 14) }); } }
         if (v.mode === 'chase' && (!out || (!hunt && far > K.lose))) { v.mode = 'walk'; rest = hunt ? 0 : 1.2; to = P.x > v.x ? area.from : area.to; }
       } else v.mode = hunt && out ? 'chase' : 'walk';
       v.glow += ((v.mode === 'chase' ? 1 : 0.2) - v.glow) * Math.min(1, dt * 4);

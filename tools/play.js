@@ -151,7 +151,7 @@ async function upright(w, h) {
 // 音：1つずつ 計算で 鳴らして、大きすぎ・無音・割れ が ないか
 async function audio() {
   const b = await open({ w: 800, h: 600 });
-  const res = await b.run(`(async()=>{const {SOUNDS,createKit}=await import('/js/core/audio.js'),out={};for(const n of [...Object.keys(SOUNDS),'wagon+jolt','thud+jolt']){const c=new OfflineAudioContext(2,44100*(n==='chime'?11:n==='shutterUp'?5:3),44100),k=createKit(c);k.master.gain.value=.9;n.split('+').forEach((m,i)=>SOUNDS[m](k,.05+i*1.1,{wood:true}));const d=(await c.startRendering()).getChannelData(0);let p=0,s=0,m=0;for(let i=0;i<d.length;i++){p=Math.max(p,Math.abs(d[i]));s+=d[i]*d[i];if(i%2205===2204){m=Math.max(m,Math.sqrt(s/2205));s=0}}out[n]=[+p.toFixed(3),+m.toFixed(3)]}return out})()`);
+  const res = await b.run(`(async()=>{const {SOUNDS,createKit}=await import('/js/core/audio.js'),out={};for(const n of [...Object.keys(SOUNDS),'wagon+jolt','thud+jolt','koeKusu+jolt','koeWa+solve']){const c=new OfflineAudioContext(2,44100*(n==='chime'?11:n==='shutterUp'?5:3),44100),k=createKit(c);k.master.gain.value=.9;n.split('+').forEach((m,i)=>SOUNDS[m](k,.05+i*1.1,{wood:true}));const d=(await c.startRendering()).getChannelData(0);let p=0,s=0,m=0;for(let i=0;i<d.length;i++){p=Math.max(p,Math.abs(d[i]));s+=d[i]*d[i];if(i%2205===2204){m=Math.max(m,Math.sqrt(s/2205));s=0}}out[n]=[+p.toFixed(3),+m.toFixed(3)]}return out})()`);
   for (const [n, [p, m]] of Object.entries(res)) ok(p > 0.004 && p < 0.5, '音 ' + n, '山 ' + p + ' 大きさ ' + m);
   await b.close();
 }
