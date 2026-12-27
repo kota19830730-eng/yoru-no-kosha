@@ -57,7 +57,8 @@ const KANJI = '一右雨円王音下火花貝学気九休玉金空月犬見五�
     const closeup = { kind: '', api: null, isOpen: () => !!closeup.kind, open(k, a) { closeup.kind = k; closeup.api = a; }, close() { closeup.kind = ''; } };
     const game = createGame({ data, player, message, closeup, sound: n => { sounds.push(n); heard.add(n); if (n === 'jolt' && !scare) ok(false, 'びっくり なしなのに 大きな音'); if (!scare && ['gasp', 'koeN', 'koeA', 'koeMu', 'koeKusu'].includes(n)) ok(false, 'びっくり なしなのに おばけの 声', n); }, onItems() {}, onWhisper: w => whispers.push(w), options: { scare, vary: false, random: () => 0.34, ...more }, events: { 4: floor4Events, 3: floor3Events, 2: floor2Events, 1: floor1Events }[floor], carry, onLeave: n => left.push(n), onEnd: () => left.push('end') });
     const read = () => { while (message.isOpen()) message.advance(); };
-    const run = s => { for (let i = 0; i < s * 30; i++) { game.update(1 / 30); read(); } };
+    // 2秒 いじょう 待つ ときは、見せ場（ことばと おふだが つづく ことも ある）が おわって おちつくまで 待つ
+    const tick = () => { game.update(1 / 30); read(); }, run = s => { let was = false; for (let i = 0; i < s * 30; i++) { tick(); was = was || game.showing; } if (s < 2 || !was) return; for (let i = 0, calm = 0; i < 1800 && calm < 60; i++) { tick(); calm = game.showing || game.busy() ? 0 : calm + 1; } };
     const get = id => data.things.find(t => t.id === id || t.door === id);
     // その物の 近くまで 行って 見つめて しらべる
     const use = (id, x, z) => { player.x = x; player.z = z; const b = get(id).b, v = [(b[0] + b[3]) / 2 - x, (b[1] + b[4]) / 2 - CFG.player.eye, (b[2] + b[5]) / 2 - z], n = Math.hypot(...v); const t = game.target(v.map(k => k / n)); game.act(v.map(k => k / n)); return t && (t.id === id || t.door === id); };
@@ -92,6 +93,20 @@ const KANJI = '一右雨円王音下火花貝学気九休玉金空月犬見五�
       K.find(P.data.stairs.fake); let t = 0; while (!G.showing && t++ < 50) P.run(0.1); if (!G.showing) bad.push(id + ' 始まらない'); if (!isFree(P.player.x, P.player.z, CFG.player.radius, P.data.colliders)) bad.push(id + ' かべの 中'); if (K.find(P.data.stairs.fake)) bad.push(id + ' 2回');
       const words = P.log.length; t = 0; while (G.showing && t < 250) { P.run(0.1); t++; if (P.log.length > words && G.showing) bad.push(id + ' ことばが 早い'); } if (t < 70 || t > 175) bad.push(id + ' 長さ ' + t / 10); P.run(5); if (!S.is('kaidan') || K.v.t !== -1 || Math.abs(K.height(33) + 1.8) > 0.02 || G.busy()) bad.push(id + ' おわらない'); if (P.sounds.includes('hadashi') !== scare) bad.push(id + ' 足音'); if (P.sounds.filter(n => n === 'kazoe').length !== 12) bad.push(id + ' 数字');
     } ok(!bad.length, '13だん目が にげる：いつでも 始まって おわる', [...new Set(bad)].join(' / '));
+  }
+  // 見せ場の つづき：もけいの おどり・かぎばこ・きんじろう・おふだ（5まい）。始まって おわる・立つ 所が かべの 中で ない・さいちゅうは のこさない・おわったら もとの 所
+  {
+    const bad = [], CASES = [['jintai', 3, 16], ['box', 1, 9], ['kinjiro', 1, 19], ['peel', 3, 7], ['peel', 2, 7], ['peel', 1, 7]];
+    for (const hard of [false, true]) for (const scare of [true, false]) for (const [who, f, max] of CASES) {
+      const id = [who + f, hard ? 'むずかしい' : '', scare ? '' : 'びっくりなし'].join(' '), P = play({ scare, hard, floor: f, carry: { items: ['note', ...(who === 'kinjiro' ? ['page'] : []), ...(who === 'jintai' ? ['heart', 'lungs', 'stomach', 'gut'].map(p => 'part_' + p) : [])], flags: ['chime', 'sheet', ...(f < 3 ? ['piano', 'jintai', 'kaidan'] : []), 'metKinjiro', ...(who === 'box' && hard ? ['box1'] : []), ...(who === 'kinjiro' ? ['box', 'box1'] : [])], from: f, mid: { gone: [], shown: [] } } }), G = P.game, S = G.state, M = G.mysteries, tick = s => { for (let i = 0; i < s * 30; i++) { G.update(1 / 30); P.read(); } };
+      tick(1.9); P.closeup.close(); const before = who === 'box' ? [20.9, -3.5] : [f === 1 ? 12 : 10, 1.5]; let ended = 0; Object.assign(P.player, { x: before[0], z: before[1] });
+      if (who === 'jintai') for (const p of ['heart', 'lungs', 'stomach', 'gut']) M.jintai.place(p, p); else if (who === 'box') { M.keybox.code().forEach((n, i) => M.keybox.set(i, n)); M.keybox.pull(); } else if (who === 'kinjiro') { M.kinjiro.still(); P.use('pedestal', 26, -1.2); P.read(); } else { if (f === 1) M.kinjiro.still(); M.peel.run({ 3: 'piano', 2: 'shelf', 1: 'kinjiro' }[f], () => { ended++; }); }
+      let t = 0; while (!G.showing && t++ < 60) tick(0.1); if (!G.showing) { bad.push(id + ' 始まらない'); continue; } if (!isFree(P.player.x, P.player.z, CFG.player.radius, P.data.colliders)) bad.push(id + ' かべの 中 ' + P.player.x.toFixed(2) + ',' + P.player.z.toFixed(2)); if (G.snapshot() || G.target()) bad.push(id + ' さいちゅう');
+      t = 0; while (G.showing && t < 250) { tick(0.1); t++; } if (t < 25 || t > max * 10) bad.push(id + ' 長さ ' + t / 10); if (G.dim) bad.push(id + ' 暗い まま');
+      if (who === 'peel') { tick(1.9); if (ended !== 1 || G.busy() || P.player.x !== before[0] || M.peel.v.t !== -1) bad.push(id + ' もどらない'); } else { P.run(5); if (!S.is(who) || G.busy()) bad.push(id + ' おわらない'); if (who !== 'box' && !M.peel.v.gone.has(who)) bad.push(id + ' おふだ'); }
+      if (who === 'kinjiro' && (M.kinjiro.v.mode !== 'still' || M.kinjiro.v.show || S.has('page'))) bad.push(id + ' 台の 上'); if (who === 'box' && P.whispers.includes(T.boxFound) !== scare) bad.push(id + ' こえ');
+    }
+    ok(!bad.length, '見せ場：おどる もけい・かぎばこ・きんじろう・おふだ', [...new Set(bad)].join(' / '));
   }
   // 目を はなすと 変わる 学校
   {
@@ -262,7 +277,7 @@ const KANJI = '一右雨円王音下火花貝学気九休玉金空月犬見五�
       { const all = [...S.items]; G.mysteries.jintai.place('heart', 'heart'); G.mysteries.jintai.place('gut', 'gut'); reopen('もけいの とちゅう', all); ok(G.mysteries.jintai.held().length === parts.length, N + 'はめかけの パーツは 手もとに もどる'); }
       for (const k of PARTS) G.mysteries.jintai.place(k, k); P.run(6); ok(S.is('jintai'), N + 'もけい'); reopen('もけい'); G.mysteries.piano.goal.forEach(i => G.mysteries.piano.press(i)); P.run(22); ok(S.is('piano'), N + 'ピアノ'); reopen('ピアノ');
       ok(P.use('shutter', 25, 1.5), N + 'シャッターを ねらえる'); P.read(); P.run(4); reopen('シャッター'); ok(G.doors.S.open && flood(P.data.colliders, [26.6, 1.5]).has(...pl.hallEast), N + 'シャッターは 開いた まま');
-      G.remove('step'); G.mysteries.kaidan.find(P.data.stairs.fake); P.run(3); ok(G.snapshot() === null, N + 'だんが にげている とちゅうは のこさない'); P.run(22); reopen('階だん'); ok(Math.abs(G.mysteries.kaidan.height(33) + 1.8) < 0.02, N + '階だんは 12だんの まま');
+      G.remove('step'); G.mysteries.kaidan.find(P.data.stairs.fake); P.run(1.9); ok(G.snapshot() === null, N + 'だんが にげている とちゅうは のこさない'); P.run(22); reopen('階だん'); ok(Math.abs(G.mysteries.kaidan.height(33) + 1.8) < 0.02, N + '階だんは 12だんの まま');
       const next = to => { const c = { ...S.carry(), from: floor }; floor = to; set(play({ scare: false, hard, floor, carry: c })); G.start(); P.run(4); if (P.closeup.kind) P.closeup.close(); };
       next(2); reopen('2階'); doors('L1'); grab('card', 20.5, -2.2); reopen('カード'); for (const q of G.mysteries.shelf.set.lost.map((id, i) => ['book_' + id, ...[[15.8, -4.6], [21.4, -4.7]][i]])) { grab(...q); reopen(q[0]); } P.use('bookshelf', 13.2, -3.5); P.read(); reopen('本を もどす'); ok(!G.mysteries.shelf.missing(), N + 'もどした 本は たなに ある');
       G.mysteries.shelf.set.order.forEach(G.mysteries.shelf.pull); P.run(1); ok(G.snapshot() === null, N + '本だなが うごく まえは のこさない'); P.run(20); reopen('本だな'); ok(S.is('freed') && G.doors.K.open, N + '本だなは 開いた まま'); for (let i = 0; i < 4; i++) while (G.mysteries.portraits.v.dirs[i] !== G.mysteries.portraits.target[i]) G.mysteries.portraits.turn(i); P.run(10); reopen('絵'); ok(P.use('W', 1.4, 1.2) && (P.run(1.5), G.doors.W.open), N + '1階への とびら');

@@ -10,7 +10,8 @@ export const BOXES = [[[134, 131, 128, 126, 117], 5], [[136, 132, 129, 125, 119]
 
 export function createKeybox(g) {
   const s = g.state, hard = s.is('hard'), inner = () => hard && s.is('box1'), set = BOXES[s.nazo.box], code = () => inner() ? NIGHTS[s.nazo.kami].inner : hard ? set.hard : set.code, v = { dial: [0, 0, 0], wrong: 0, open: s.is('box') };
-  return {
+  const api = {
+    reveal: end => end(), // ふたが 開く 見せ場（floor1events が 入れる）
     v, hard, inner, code, kids: set.kids, isSolved: () => s.is('box'),
     turn(i, by) { if (v.open) return; v.dial[i] = (v.dial[i] + by + 10) % 10; g.sound('dial'); },
     set(i, n) { if (v.open) return; v.dial[i] = n; g.sound('dial'); },
@@ -19,7 +20,8 @@ export function createKeybox(g) {
       if (v.open) return false;
       if (v.dial.join('') !== code().join('')) { v.wrong++; g.sound('locked'); return false; }
       if (hard && !inner()) { v.dial = [0, 0, 0]; s.set('box1'); g.sound('unlock'); g.solved('box1'); return true; } // 1つ目の ふた。つぎは かさねた 紙の 番ごう
-      v.open = true; g.sound('unlock'); g.after(0.9, () => { s.set('box'); g.solved('box'); }); return true;
+      v.open = true; g.sound('unlock'); g.after(0.7, () => { g.closeup.close(); api.reveal(() => { s.set('box'); g.solved('box'); }); }); return true;
     }
   };
+  return api;
 }

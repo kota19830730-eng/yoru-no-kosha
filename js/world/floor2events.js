@@ -1,5 +1,6 @@
 // 2階で 起きること。
 import { T } from '../text/ja.js';
+import { createPeel } from '../mysteries/miseba.js';
 import { createShelf, LOST_BOOKS } from '../mysteries/shelf.js';
 import { createPortraits } from '../mysteries/portraits.js';
 import { createHand, createEcho, createDim, createStatue } from '../mysteries/frights.js';
@@ -31,8 +32,9 @@ export function floor2Events(g, data) {
   };
   for (const id of LOST_BOOKS) special['book_' + id] = t => { g.take(t); g.say([T.gotBook.replace('#', T.books[id])]); };
 
+  const seals = createPeel(g, data, ['shelf', 'portrait']);
   return {
-    mysteries: { shelf, portraits, hand, statue, odoroki, utsuroi, lost, kasane }, height: () => 0,
+    mysteries: { peel: seals, shelf, portraits, hand, statue, odoroki, utsuroi, lost, kasane }, height: () => 0,
     canSave: () => !s.is('down2'),
     start() { if (!s.has('note')) s.give('note'); if (back) { if (g.from === 1 && !s.is('back2')) { s.set('back2'); g.after(1, () => g.say(T.floor2Back)); } return; } g.after(1, () => g.say(T.floor2Intro, () => g.closeup.open('note', noteOf(s, 5)))); },
     inspect(t) {
@@ -42,7 +44,7 @@ export function floor2Events(g, data) {
     },
     showItem(id) { if (id === 'note') g.closeup.open('note', noteOf(s, 5)); else if (id === 'kami') g.closeup.open('kasane', kasane); else if (id === 'card') g.closeup.open('card', shelf); else g.say(T.items[id].look); },
     solved(id) {
-      const peel = () => { g.sound('peel'); g.after(1, () => g.say(both() ? T.peelLast2 : T.peelFirst)); };
+      const peel = () => seals.run(id, () => g.say(both() ? T.peelLast2 : T.peelFirst));
       if (id === 'shelf') { s.use('card'); g.remove('bookshelf'); g.say([T.shelfWord[0].replace('#', [...T.shelfWords[shelf.no]].join('・')), ...T.shelfWord.slice(1)], () => g.miseba({ x: 14.05, z: -3.5, yaw: Math.PI / 2, pitch: 0.1 }, () => { // 見せ場：本が とび立つ → 本だなが 動く → 光が 本の 門を くぐる
         shelf.v.fly = true; g.sound('wings'); g.after(1.5, () => g.sound('wings')); g.after(2.7, () => g.toggleDoor('K')); g.after(3.4, () => g.sound('wings', { vol: 0.6 }));
         g.after(6.1, () => { g.sound('solve'); g.sound('koeFu', { wait: 1.1 }); shelf.v.orb = 1; g.after(3.6, () => { shelf.v.bye = true; g.sound('wings', { vol: 0.7 }); }); g.after(5.6, () => { g.showEnd(); g.say(T.shelfDone, peel); }); });
@@ -58,6 +60,7 @@ export function floor2Events(g, data) {
       return shelf.missing() ? 'books' : hard || !shelf.no ? 'shelf' : 'shelf' + shelf.no;
     },
     update(dt) {
+      seals.update(dt);
       nerves.update(dt); utsuroi.update(dt); odoroki.update(dt); statue.update(dt); hand.update(dt); echo.update(dt); dim.update(dt); shelf.update(dt); portraits.update(dt);
       const p = g.player;
       // だれも いない たなの むこうで、本が 1さつ おちる 音（びっくり演出・1回だけ）

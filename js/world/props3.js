@@ -17,7 +17,7 @@ const ease = k => k * k * (3 - 2 * k), black = n => [0, 1, 3, 4, 5].includes(n %
 export function createProps3(data, game) {
   const root = new THREE.Group(), trash = [], keep = o => { trash.push(o); return o; };
   const mesh = (geo, mat, to = root) => { const m = new THREE.Mesh(keep(geo), mat); to.add(m); return m; };
-  const paint = keep(new THREE.MeshLambertMaterial({ vertexColors: true })), { piano, jintai, lost } = game.mysteries, is = f => game.state.is(f);
+  const paint = keep(new THREE.MeshLambertMaterial({ vertexColors: true })), { piano, jintai, odori, lost } = game.mysteries, is = f => game.state.is(f);
 
   // ---- ピアノ：まん中の 8つの けんだけ べつに うごく
   const P = data.piano, still = batch(), sharp = batch(), keys = [];
@@ -38,12 +38,12 @@ export function createProps3(data, game) {
   data.jars.forEach((j, i) => { m4.makeScale(j.r, j.h, j.r).setPosition(j.x, j.y + j.h / 2 + 0.002, j.z); jars.setMatrixAt(i, m4); jars.setColorAt(i, c.setHex(j.c)); }); jars.computeBoundingSphere(); keep(jars); root.add(jars);
 
   // ---- おふだ（ふしぎが とけると ひらひら おちる）
-  const seals = createSeals(data.seals, -Math.PI / 2, T.seals, ['piano', 'jintai'], keep, root, is);
+  const seals = createSeals(data.seals, data.sealTurn, T.seals, ['piano', 'jintai'], keep, root, game.mysteries.peel);
 
   const stairs = stairsView(data, game, keep, root, paint); // 階だん（にげだす 13だん目も）
 
   const girl = girlView(game, keep, root), patrol = patrolView(game, keep, root), hides = hideView(game, keep, root, data), odoroki = odorokiView(game, keep, root), notes = notesView(game, keep, root, P);
-  let time = 0, reach = 0;
+  let time = 0, reach = 0, was = false;
   return { root, reflect: createMirrorView(root, keep),
     update(dt) {
       time += dt; hides();
@@ -56,7 +56,11 @@ export function createProps3(data, game) {
       const roam = !jintai.v.hide && jintai.v.roam; body.position.set(roam ? roam[0] : J.x, 0, roam ? roam[1] : J.z);
       const sleep = is('jintai') && !lost.waits('jintai'); faces[0].visible = !sleep; faces[1].visible = sleep; head.rotation.z = is('jintai') ? 0.2 + Math.sin(time * 0.9) * 0.03 : roam ? 0.5 : 0.24; head.position.y = roam ? 1.47 : 1.5; // 首が かしいでいる
       for (const h of holes) { h.fill.visible = jintai.v.placed.has(h.p); if (jintai.hard && h.fill.visible) { h.fill.material.color.set(jintai.color(jintai.v.fill[h.p])); h.fill.material.emissive.copy(h.fill.material.color); } }
-      seals(dt);
+      seals();
+      if (odori.v.t >= 0) { // うれしくて おどる
+        const q = odori.pose(); body.position.y = q.y; body.rotation.set(q.x, J.yaw + q.yaw, q.z, 'YXZ'); head.rotation.set(q.headX, 0, q.headZ); faces[0].visible = !q.sleep; faces[1].visible = q.sleep; was = true;
+        for (const h of holes) h.fill.material.emissiveIntensity = 0.1 + q.lit[['heart', 'lungs', 'stomach', 'gut'].indexOf(h.p)];
+      } else if (was) { was = false; body.rotation.set(0, J.yaw, 0); head.rotation.x = 0; for (const h of holes) h.fill.material.emissiveIntensity = 0.1; }
       stairs(time);
     },
     dispose() { root.removeFromParent(); for (const o of trash) o.dispose(); }

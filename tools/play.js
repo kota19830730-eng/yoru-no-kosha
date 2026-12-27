@@ -6,6 +6,8 @@ const put = (b, x, z, yaw, pitch = 0) => b.run(`Object.assign(__yoru.player,{x:$
 const at = async (b, x, z, tx, ty, tz) => { const dx = tx - x, dz = tz - z; await put(b, x, z, Math.atan2(-dx, -dz), Math.atan2(ty - 1.35, Math.hypot(dx, dz))); await b.wait(120); };
 const button = (b, id) => b.run(`(()=>{const r=document.getElementById("${id}").getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`);
 // はじまり・おわりの 場面を act（E・タップ）で さいごまで 見る
+// ことばの 紙を めくる。見せ場の あいだは おわるまで 待ち、そのあとの ことばも 読む
+const readAll = async (b, turn) => { let show = false; for (let i = 0; i < 200; i++) { if ((await pos(b)).msg) { await b.wait(200); await turn(); show = false; } else if (await b.run('__yoru.game.busy()&&!__yoru.closeup.isOpen()')) { show = true; await b.wait(200); } else if (show) { show = false; await b.wait(1100); } else break; } };
 const film = async (b, act, name) => { let n = 0, on = false; for (let i = 0; i < 400; i++) { if (await b.run('!!__yoru.movie')) { on = true; await act(); if (++n % 25 === 0) await shot(b, name + n); } else if (on || i > 40) break; await b.wait(120); } await b.wait(500); return on; };
 const shot = (b, n) => out ? b.shot(path.join(out, n + '.png')) : 0;
 
@@ -14,7 +16,7 @@ async function pc() {
   const mouse = (type, x, y, extra = {}) => b.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1, ...extra });
   const key = (type, code) => b.send('Input.dispatchKeyEvent', { type, code, key: code });
   const press = async code => { await key('keyDown', code); await key('keyUp', code); await b.wait(60); };
-  const read = async () => { for (let i = 0; i < 12 && (await pos(b)).msg; i++) { await b.wait(200); await press('KeyE'); } };
+  const read = () => readAll(b, () => press('KeyE'));
   const r = await button(b, 'go'); await mouse('mousePressed', ...r); await mouse('mouseReleased', ...r); await b.wait(300); const n = await button(b, 'normal'); ok(!(await pos(b)).on && n[0] > 0, 'PC：はじめてなら こわさを えらぶ'); await mouse('mousePressed', ...n); await mouse('mouseReleased', ...n); await b.wait(300); { const e = await button(b, 'easyWay'); ok(e[0] > 0 && !(await pos(b)).on, 'PC：むずかしさを えらぶ'); await mouse('mousePressed', ...e); await mouse('mouseReleased', ...e); } await b.wait(600); ok(await b.run('!!__yoru.movie&&document.getElementById("skip").hidden'), 'PC：はじまりの 場面（はじめては とばせない）'); ok(await film(b, () => press('KeyE'), 'pc0_op'), 'PC：E で 場面が すすむ'); const calm = () => b.run('(()=>{const m=__yoru.game.mysteries;if(m.patrol)m.patrol.v.times=99;if(m.statue)m.statue.v.caught=99})()'); await calm(); // こわい 相手は べつに たしかめる（smoke）
   let p = await pos(b); ok(p.on && p.msg, 'PC：はじめる → さいしょの ことばが 出る'); await shot(b, 'pc1_intro');
   await key('keyDown', 'KeyW'); await b.wait(400); const q = await pos(b); await key('keyUp', 'KeyW'); ok(q.x === p.x, 'PC：読んでいる あいだは 歩かない');
@@ -45,7 +47,7 @@ async function pc() {
   const hole = p => b.run(`(()=>{const r=document.querySelector('.slot[data-p="${p}"] .hole').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`);
   await click(...await mid('.part[data-p="heart"]')); await click(...await hole('stomach')); await b.wait(150); await shot(b, 'pc13_miss'); ok((await b.run('document.querySelectorAll(".part").length')) === 4, 'PC：ちがう あなには はまらない');
   for (const p of ['heart', 'lungs', 'stomach', 'gut']) { await click(...await mid(`.part[data-p="${p}"]`)); await click(...await hole(p)); }
-  await b.wait(1700); ok(await is('jintai'), 'PC：もけいが とける'); await read(); await b.wait(1300); await read();
+  await b.wait(5500); await shot(b, 'pc13_odori'); await read(); ok(await is('jintai'), 'PC：もけいが とける'); await b.wait(1300); await read();
   await take(24.6, 1.5, 26, 1.3, 1.5); await b.wait(1700); await shot(b, 'pc14_shutter'); await b.wait(2200);
   await put(b, 26.4, 1.5, -Math.PI / 2, -0.4); await key('keyDown', 'KeyW'); await b.wait(3900); await key('keyUp', 'KeyW'); await b.wait(1500); p = await pos(b); ok(p.msg && p.x < 27.5, 'PC：歩いて 下りると 上に もどる'); await read();
   await b.run('__yoru.player.y=-1;0'); await put(b, 28.6, 1.5, -Math.PI / 2, -0.95); await b.wait(200); await at(b, 28.6, 1.5, 28.6, 1.35, 0); await b.run('(()=>{const q=__yoru.player,y=q.y+1.35;q.yaw=-Math.PI/2;q.pitch=Math.atan2(-1.2-y,29.45-q.x)})()'); await b.wait(150);
@@ -90,7 +92,7 @@ async function finger(w, h) {
   const b = await open({ w, h, touch: true }), N = w + 'x' + h + '：';
   const t = (type, pts) => b.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) });
   const tap = async (x, y) => { await t('touchStart', [[x, y, 0]]); await b.wait(40); await t('touchEnd', []); await b.wait(100); };
-  const read = async () => { for (let i = 0; i < 12 && (await pos(b)).msg; i++) { await b.wait(200); await tap(w * 0.3, h * 0.4); } };
+  const read = () => readAll(b, () => tap(w * 0.3, h * 0.4));
   await tap(...await button(b, 'go')); await b.wait(300); await shot(b, w + '_0choose'); await tap(...await button(b, 'mild')); await b.wait(300); await shot(b, w + '_0level'); await tap(...await button(b, 'easyWay')); await b.wait(500); ok(await film(b, () => tap(w * 0.7, h * 0.4), w + '_0op'), N + 'タップで はじまりの 場面が すすむ'); ok((await pos(b)).msg && !(await b.run('__yoru.game.options.scare')), N + 'こわさ ひかえめで はじめる'); await shot(b, w + '_1intro'); await read(); ok(!(await pos(b)).msg, N + 'どこを タップしても よみすすむ');
   await put(b, 8, 1.5, -Math.PI / 2); const lx = w * 0.25, ly = h * 0.7, rx = w * 0.65, ry = h * 0.5;
   await t('touchStart', [[lx, ly, 1]]); await t('touchMove', [[lx, ly - 70, 1]]); await b.wait(700); let p = await pos(b); ok(p.x > 8.8, N + '左の指で 歩く', (p.x - 8).toFixed(2) + 'm');
@@ -103,7 +105,7 @@ async function finger(w, h) {
   const on = sel => b.run(`(()=>{const r=document.querySelector('${sel}').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height*.8]})()`), mid = sel => b.run(`(()=>{const r=document.querySelector('${sel}').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`);
   await b.run('(()=>{const G=__yoru.game;["sheet","chime","west"].forEach(G.state.set);["heart","lungs","stomach","gut"].forEach(p=>G.state.give("part_"+p));G.doors.M1.open||G.toggleDoor("M1")})()');
   await at(b, -5.45, -2.05, -5.45, 0.8, -3.2); await tap(...await button(b, 'look')); await b.wait(400); for (const k of [4, 3, 2, 3, 6]) await tap(...await on(`.key:nth-child(${k})`)); for (let k = 0; k < 40 && !(await b.run('__yoru.game.state.is("piano")')); k++) await b.wait(500); ok(await b.run('__yoru.game.state.is("piano")'), N + 'ゆびで ピアノが とける'); await read(); await b.wait(1300); await read();
-  await at(b, -18.3, -5.4, -19.05, 1.15, -6.2); await b.wait(100); await tap(w / 2, h / 2); await b.wait(400); for (const q of ['heart', 'lungs', 'stomach', 'gut']) { await tap(...await mid(`.part[data-p="${q}"]`)); await tap(...await mid(`.slot[data-p="${q}"] .hole`)); } await b.wait(1700); ok(await b.run('__yoru.game.state.is("jintai")'), N + 'ゆびで もけいが とける'); await read(); await b.wait(1300); await read();
+  await at(b, -18.3, -5.4, -19.05, 1.15, -6.2); await b.wait(100); await tap(w / 2, h / 2); await b.wait(400); for (const q of ['heart', 'lungs', 'stomach', 'gut']) { await tap(...await mid(`.part[data-p="${q}"]`)); await tap(...await mid(`.slot[data-p="${q}"] .hole`)); } await b.wait(1700); await read(); ok(await b.run('__yoru.game.state.is("jintai")'), N + 'ゆびで もけいが とける'); await read(); await b.wait(1300); await read();
   await b.run('(()=>{const e=document.getElementById("whisper");e.textContent="ろうかの はし、シャッターと はんたいがわに 行ってみよう。";e.hidden=false})()'); await shot(b, w + '_5whisper');
   await b.run('__yoru.load(2);0'); await b.wait(1600); for (let k = 0; k < 15 && !(await b.run('__yoru.closeup.isOpen()')); k++) { await read(); await b.wait(300); } await b.run('__yoru.closeup.close();["tanuki","tebukuro"].forEach(i=>__yoru.game.state.give("book_"+i));__yoru.game.state.give("card");0');
   await at(b, 13.4, -3.5, 12, 1.1, -3.5); await tap(...await button(b, 'look')); await b.wait(300); await read(); await b.wait(300); await shot(b, w + '_6shelf'); for (const id of ['tanuki', 'suika', 'kemuri', 'tebukuro']) await tap(...await mid('.spine[data-id="' + id + '"]'));
@@ -121,7 +123,7 @@ async function finger(w, h) {
 async function lost(w, h) {
   const b = await open({ w, h, touch: true }), N = w + 'x' + h + ' わすれもの：', is = f => b.run('__yoru.game.state.is("' + f + '")'), has = i => b.run('__yoru.game.state.has("' + i + '")'), floor = () => b.run('__yoru.floor');
   const t = (type, pts) => b.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) }), tap = async (x, y) => { await t('touchStart', [[x, y, 0]]); await b.wait(40); await t('touchEnd', []); await b.wait(120); };
-  const read = async () => { for (let i = 0; i < 40; i++) { if (!(await pos(b)).msg) { await b.wait(350); if (!(await pos(b)).msg) break; } await tap(w * 0.3, h * 0.4); } };
+  const read = async () => { await readAll(b, () => tap(w * 0.3, h * 0.4)); await b.wait(350); await readAll(b, () => tap(w * 0.3, h * 0.4)); };
   const on = async sel => { const r = await b.run(`(()=>{const q=document.querySelector('${sel}');if(!q)return null;const r=q.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return [x,y,r.x>=0&&r.y>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&(document.elementFromPoint(x,y)===q||q.contains(document.elementFromPoint(x,y)))]})()`); if (!r || !r[2]) ok(false, N + 'おせる ' + sel, String(r)); else await tap(r[0], r[1]); };
   const take = async (...v) => { await at(b, ...v); await b.wait(150); await tap(...await button(b, 'look')); await b.wait(400); await read(); await b.wait(200); };
   const walk = async (x, z, yaw, to) => { await put(b, x, z, yaw); await t('touchStart', [[w * 0.25, h * 0.7, 1]]); await t('touchMove', [[w * 0.25, h * 0.7 - 70, 1]]); for (let i = 0; i < 80 && (await floor()) !== to; i++) await b.wait(100); await t('touchEnd', []); await b.wait(1900); ok((await floor()) === to, N + to + '階へ 歩いて 出る'); await shot(b, w + '_L' + to); await read(); await b.run('__yoru.closeup.close();0'); };

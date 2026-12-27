@@ -36,8 +36,9 @@ export function createJintai(g, at) {
   let unseen = 0, checking = false;
   const put = (part, slot) => { s.use('part_' + part); v.placed.add(slot); v.fill[slot] = part; g.sound('snap'); };
   const out = slot => { s.give('part_' + v.fill[slot]); v.placed.delete(slot); delete v.fill[slot]; };
-  const done = () => { g.closeup.close(); v.yaw = at.yaw; for (const p of FAKES) s.use('part_' + p); s.set('jintai'); g.solved('jintai'); };
-  return {
+  const done = () => { g.closeup.close(); v.yaw = at.yaw; v.roam = null; for (const p of FAKES) s.use('part_' + p); api.happy(() => { s.set('jintai'); g.solved('jintai'); }); };
+  const api = {
+    happy: end => end(), // ぜんぶ そろった ときの 見せ場（floor3events が 入れる）
     v, isSolved: () => s.is('jintai'),
     hard, all, color: p => colorOf(p, tint), colorName: p => colorName(p, tint), held: () => all.filter(p => s.has('part_' + p)),
     got: p => s.has('part_' + p) || Object.values(v.fill).includes(p),
@@ -62,4 +63,5 @@ export function createJintai(g, at) {
       if (unseen > 1.2 && Math.abs(turn) > 0.35) { v.yaw = want; unseen = 0; g.sound('rattle', { pan: 0 }); }
     }
   };
+  return api;
 }
