@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import * as TX from './textures.js';
 
 // 階ごとの 立つ 場所と、ライトが 行き来する x
-const VIEW = { 3: [3.2, 1.75, 11, 21], 2: [3, 1.75, 11, 21], 1: [10.6, 1.75, 17, 27] };
+const VIEW = { 4: [3, 1.75, 11, 21], 3: [3.2, 1.75, 11, 21], 2: [3, 1.75, 11, 21], 1: [10.6, 1.75, 17, 27] };
 const LENS = [24.3, 1.32, 0.9], AIM = [26.62, 0.95, -1.5];
 
 export function createStage(scene) {

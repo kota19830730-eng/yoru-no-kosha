@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import * as TX from './textures.js';
 import { batch } from './builder.js';
-import { makeGirl, makeJintai, makeWatcher } from './figures.js';
-import { CROWD, WATCH, NEAR } from '../mysteries/kimi.js';
+import { makeGirl, makeJintai, makeWatcher, makeYotsuba } from './figures.js';
+import { CROWD, WATCH, NEAR, EIGHTH } from '../mysteries/kimi.js';
 
 // 記ねんしゃしんの ときの ならび
 const PHOTO = [[27.05, -1.5], [27.75, -1.05], [26.4, -0.85], [26.75, -1.75], [26.3, -1.95]];
@@ -37,6 +37,9 @@ export function createCrowd(game, keep, root) {
   light1.position.set(0.382, 0.93, 0.25); light1.rotation.y = Math.PI; for (const [r0, r1, l, z, col] of [[0.024, 0.024, 0.15, 0.03, 0xc79a2c], [0.024, 0.038, 0.05, -0.068, 0x2b2b2e]]) { const m = mesh(new THREE.CylinderGeometry(r0, r1, l, 16), keep(new THREE.MeshLambertMaterial({ color: col })), light1); m.rotation.x = Math.PI / 2; m.position.z = z; }
   const lit = light([TX.halo(), TX.halo()], 0.34, 0.34); lit.position.z = -0.12; light1.add(lit); let nod = 0; const spot = [...WATCH];
 
+  // 7 4階の 子（会った ときだけ）
+  const four = game.state.is('eighth') && makeYotsuba(keep); if (four) { four.root.position.set(EIGHTH[0], 0, EIGHTH[1]); all.add(four.root); } let jump = 0;
+
   // ---- 朝：とびらの むこうの けしきと、ゆかに さしこむ 光
   const sky = mesh(new THREE.CylinderGeometry(5, 5, 10, 40, 1, true, 0, Math.PI), keep(new THREE.MeshBasicMaterial({ map: keep(TX.dawn()), side: THREE.BackSide, fog: false })), root); sky.position.set(30.09, 1.8, 1.5); sky.visible = false;
   const flat = (geo, color, x, y, up) => { const m = mesh(geo, keep(new THREE.MeshBasicMaterial({ color, fog: false })), sky); m.rotation.x = up ? Math.PI / 2 : -Math.PI / 2; m.position.set(x, y - 1.8, 0); };
@@ -57,6 +60,7 @@ export function createCrowd(game, keep, root) {
     mouth.visible = v.calm; jin.faces[0].visible = !v.calm; jin.faces[1].visible = v.calm; jin.head.rotation.z = v.calm ? Math.sin(time * 1.6) * 0.1 : 0;
     orb.position.y = 1.62 + Math.sin(time * 1.5) * 0.07; frame.position.y = 1.22 + Math.sin(time * 1.1 + 2) * 0.05; frame.rotation.z = Math.sin(time * 0.9) * 0.04; girl.root.position.y = 0.08 + Math.sin(time * 1.2 + 1) * 0.04;
     { const talking = v.who === 6 || v.who === -1, aim = v.lens ? [27.8, -1.72] : v.near ? NEAR : WATCH, to = spot.map((q, i) => spot[i] += (aim[i] - q) * (v.lens ? 1 : Math.min(1, dt * 2.5))), yaw = Math.atan2(P.x - to[0], P.z - to[1]); nod += ((talking ? 1 : 0) - nod) * K; tall.position.set(to[0] + Math.sin(time * 27) * 0.006 * fear, Math.sin(time * 3.2) * 0.035 * nod, to[1]); tall.rotation.y += Math.atan2(Math.sin(yaw - tall.rotation.y), Math.cos(yaw - tall.rotation.y)) * Math.min(1, dt * 5); tall.rotation.z = Math.sin(time * 1.3) * 0.03 * (v.calm ? 1 : 0.3); watcher.set(1, time); light1.visible = v.torch || !!v.lens; }
+    if (four) { const at = v.lens ? [27.15, -0.1] : EIGHTH, o = four.root; jump += ((v.who === 7 || v.who === -1 ? 1 : 0) - jump) * K; o.position.set(at[0], Math.abs(Math.sin(time * 6 + 7)) * 0.1 * jump, at[1]); const yaw = Math.atan2(P.x - at[0], P.z - at[1]); o.rotation.y += Math.atan2(Math.sin(yaw - o.rotation.y), Math.cos(yaw - o.rotation.y)) * Math.min(1, dt * 5); four.stand(time, 1, v.calm); }
     const blink = Math.sin(time * 0.9) > 0.985 ? 0.1 : 1; for (const e of [...eyes, ...look]) e.scale.y = blink;
   };
 }

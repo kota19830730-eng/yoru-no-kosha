@@ -3,7 +3,7 @@ import { T } from '../text/ja.js';
 import { titleSvg } from './titleArt.js';
 import { make } from './closeup.js';
 import { zukanPage } from './zukan.js';
-import { loadSave, isClear, loadSetting, storeSetting, SETTING } from '../core/save.js';
+import { loadSave, isClear, isEighth, loadSetting, storeSetting, SETTING } from '../core/save.js';
 
 const $ = id => document.getElementById(id);
 // 行ごとの えらぶ物 と なかみの 値
@@ -55,7 +55,7 @@ export function createTitle({ touch, onStart, onChange, kept = () => false, zuka
       resting = paused;
       menu.hidden = false; menu.classList.toggle('paused', paused); sheet.hidden = true;
       if (paused) $('title').textContent = T.paused; else $('title').innerHTML = titleSvg(document.title);
-      const back = !paused && !!loadSave(); $('reading').textContent = paused ? '' : isClear() ? T.titleClear : T.titleReading;
+      const back = !paused && !!loadSave(); $('reading').textContent = paused ? '' : isEighth() ? T.titleEight : isClear() ? T.titleFour : T.titleReading;
       $('help').replaceChildren(...(touch ? T.helpTouch : T.helpPC).flatMap(([k, t]) => [make('dt', '', k), make('dd', '', t)]));
       go.textContent = paused ? T.resume : back ? T.goOn : T.start; again.hidden = !back; top.hidden = !paused; album.hidden = paused || !zukan.any();
     },

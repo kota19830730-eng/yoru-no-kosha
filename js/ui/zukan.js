@@ -1,7 +1,7 @@
 // おばけ図かんの ページ（ノートの つづき・題の 画面からも 開く）。左に 写真、右に くわしい こと。写真は tools/zukan.js で 撮った もの。
 import { T } from '../text/ja.js';
 import { write } from '../world/ink.js';
-import { GHOSTS, SCARES } from '../core/zukan.js';
+import { SCARES } from '../core/zukan.js';
 import { make, FLOWER } from './closeup.js';
 
 const photo = (id, name) => { const i = make('img'); i.src = 'img/zukan/' + id + '.jpg'; i.alt = name; i.draggable = false; return i; };
@@ -21,10 +21,10 @@ export function tabs(zukan, now, go, close, { note = true, more = [], only = fal
   }
   const back = make('button', 'slip', T.shut); back.addEventListener('click', close); foot.append(...more, back); return foot;
 }
-const title = (text, n, all) => { const h = make('h2', '', text), s = make('small', '', T.zukanCount.replace('#', n).replace('#', all)); if (n === all) h.insertAdjacentHTML('beforeend', FLOWER); h.append(s); return h; };
+const title = (text, n, all) => { const h = make('h2', '', text), s = make('small', '', T.zukanCount.replace('#', n).replace('#', all)); if (n >= all) h.insertAdjacentHTML('beforeend', FLOWER); h.append(s); return h; };
 
 export function zukanPage(el, { zukan, page, go, note = true, scare = true, sound = () => {} }, close) {
-  const book = make('div', 'zbook ' + page), leave = f => (...a) => { zukan.looked(page); f(...a); };
+  const GHOSTS = zukan.page(), book = make('div', 'zbook ' + page + (zukan.extra() ? ' nine' : '')), leave = f => (...a) => { zukan.looked(page); f(...a); };
   if (page === 'ghosts') {
     const left = make('div', 'zleft'), grid = make('div', 'zgrid'), right = make('div', 'zright');
     const show = (id, i) => {
@@ -37,7 +37,7 @@ export function zukanPage(el, { zukan, page, go, note = true, scare = true, soun
       const met = zukan.met(id), b = make('button', 'zcard' + (met ? '' : ' no')); b.dataset.id = id; b.append(met ? photo(id, '') : make('i', 'zq', '？'), make('b', '', met ? T.zukan[id].name : '？？？')); if (zukan.isFresh('g_' + id)) b.append(make('i', 'znew', T.zukanNew));
       b.addEventListener('click', () => { show(id, i); sound('page'); }); return b;
     });
-    grid.append(...cards); left.append(title(T.zukanTabs.ghosts, zukan.ghosts(), GHOSTS.length), grid); book.append(left, right);
+    grid.append(...cards); left.append(title(T.zukanTabs.ghosts, zukan.ghosts() + zukan.extra(), 8), grid); book.append(left, right);
     const first = Math.max(0, [GHOSTS.findIndex(id => zukan.isFresh('g_' + id)), GHOSTS.findIndex(id => zukan.met(id))].find(i => i >= 0) ?? 0); show(GHOSTS[first], first);
   } else {
     const grid = make('div', 'zgrid'); grid.append(...SCARES.map(id => {
@@ -48,6 +48,6 @@ export function zukanPage(el, { zukan, page, go, note = true, scare = true, soun
   el.replaceChildren(book, tabs(zukan, page, leave(go), leave(close), { note }));
   const cards = [...book.querySelectorAll('button.zcard')];
   return { key(code) {
-    if (code === 'KeyE') { leave(close)(); return; } const m = /^(?:Digit|Numpad)([1-8])$/.exec(code), at = cards.findIndex(c => c.getAttribute('aria-pressed') === 'true'), d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 4, ArrowUp: -4 }[code], to = m ? m[1] - 1 : d ? at + d : -1; if (cards[to]) cards[to].click();
+    if (code === 'KeyE') { leave(close)(); return; } const m = /^(?:Digit|Numpad)([1-9])$/.exec(code), at = cards.findIndex(c => c.getAttribute('aria-pressed') === 'true'), d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 4, ArrowUp: -4 }[code], to = m ? m[1] - 1 : d ? at + d : -1; if (cards[to]) cards[to].click();
   }, leave: () => zukan.looked(page) };
 }

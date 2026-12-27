@@ -5,7 +5,7 @@ import * as THREE from 'three'; import * as F0 from '../js/world/figures.js'; im
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15; document.body.append(r.domElement);
 window.__yoru = 1; window.figures = Object.keys(F);
 // show(名前, 向き, 見る高さ, きょり, 懐中電灯)
-window.show = (name, yaw = 0, y = 1, far = 2, torch = 10, arg) => { const day = name === 'kid';
+window.show = (name, yaw = 0, y = 1, far = 2, torch = 10, arg) => { const day = name === 'kid' && !arg?.night;
   const s = new THREE.Scene(); s.background = new THREE.Color(day ? 0x8a7a68 : 0x0b1222); s.add(day ? new THREE.HemisphereLight(0xffe2c4, 0x9a7f68, 2.1) : new THREE.HemisphereLight(0x5a78b8, 0x3a3c50, 0.95)); const t = new THREE.SpotLight(0xffe9c4, torch, 22, Math.PI / 6, 0.75, 0.85); t.position.set(0.16, y - 0.18, far); t.target.position.set(0, y, 0); const p = new THREE.PointLight(0xbfd0ff, 0.9, 5, 1.5); p.position.set(0, y, far); s.add(t, t.target, p);
   const o = F[name](x => x, arg), g = o.root || o.body || o; g.rotation.y = yaw; s.add(g); const c = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.05, 50); c.position.set(0, y, far); c.lookAt(0, y, 0); if (o.faces && arg && arg.smile) { o.faces[0].visible = false; o.faces[1].visible = true; } if (o.smile && arg) { o.smile.visible = true; o.stern.visible = false; for (const e of o.eyes) e.visible = false; } r.setSize(innerWidth, innerHeight); r.render(s, c); return r.info.render.triangles;
 };

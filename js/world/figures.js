@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import * as TX from './textures.js';
 import { partGeometry } from './builder.js';
 import { shape, skin, shadow } from './clay.js';
+import { makeKid } from './kid.js';
 import { PARTS, SHAPES, SLOTS } from '../mysteries/jintai.js';
 
 const kit = keep => ({
@@ -67,6 +68,17 @@ export function makeGirl(keep, { ghost = false, glow = 1 } = {}) {
 }
 
 // 見まわりの かげ（3階）。lamp＝手に さげた 明かり
+// 4階の 子「よつば」：きゅう食の 白い ふくと ぼうし、赤い ✕の マスク。形は 子どもと 同じ（kid.js）
+export function makeYotsuba(keep) {
+  const pale = new THREE.Color(0x8f9ba0), warm = new THREE.Color(0xc2987a), k = makeKid(keep, { body: 'kidCoat', hair: 'hairBob', cap: 0x9d9786, lunch: 1, mask: 1, hollow: 1, shape: {}, brows: [0.7, 0.002, 0.003], laugh: false, skin: 0x8f9ba0, hairColor: 0x0c0a0a, top: 0x9a9485, bottom: 0x9a9485, sock: 0x8b887d, toe: 0x59646a, iris: 0x2a2320, seed: 4 }), b = k.bones, m0 = b.mask.position.clone();
+  shadow(keep, k.root, 0.62, 0.62, 0.8); let wave = 0;
+  // k＝0 目が まっ黒、1 名前を よばれた 顔（マスクを 下ろす）
+  const soft = q => { const e = q * q * (3 - 2 * q); b.mask.position.set(m0.x, m0.y - 0.062 * e, m0.z + 0.004 * Math.sin(e * Math.PI)); k.u.uVoid.value = 1 - e; k.u.uSkin.value.lerpColors(pale, warm, e); k.u.uHappy.value = 0.35 * e; };
+  return { root: k.root, k, soft,
+    push(t) { for (const s of [0, 1]) { const a = Math.sin(t + s * Math.PI); k.arm(s, 0.92, 0.1, 0.42); k.leg(s, a * 0.42, Math.max(0, -Math.cos(t + s * Math.PI)) * 0.55); } b.chest.rotation.set(0.1, 0, 0); k.root.position.y = Math.abs(Math.sin(t)) * 0.012; },
+    // calm＝手を ふる
+    stand(t, q, calm) { soft(q); wave += ((calm && q > 0.9 ? 1 : 0) - wave) * 0.06; k.arm(1, 0.06, 0.1, 0.12); { const w = Math.sin(t * 8); k.arm(0, 0.06 + 0.22 * wave, 0.1 + (1.72 + w * 0.06) * wave, 0.12 * (1 - wave)); if (wave > 0.02) b.foreL.rotation.set(-0.2 * wave, 0, -wave * (0.95 + w * 0.36)); } b.chest.rotation.set(0, 0, Math.sin(t * 0.8) * 0.012); b.head.rotation.set(-0.06, 0, (0.2 - 0.1 * q) + Math.sin(t * 0.9) * 0.03); k.u.uBlink.value = q > 0.95 && Math.sin(t * 1.1) > 0.985 ? 1 : 0; } };
+}
 export function makeWatcher(keep) {
   const { mesh, group } = kit(keep), root = new THREE.Group(), robe = keep(skin('robe', { low: 1.9, sway: 0.1, fade: true, two: true })), bone = keep(skin('bone', { fade: true })), under = shadow(keep, root, 1.5, 1.2);
   mesh(shape('watBody'), robe, root); mesh(shape('watHand'), bone, root, 0.382, 0.9, 0.17).rotation.set(0.1, 0, 0.05); mesh(shape('watFist'), bone, root, -0.336, 1.1, 0.4);

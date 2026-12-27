@@ -33,6 +33,8 @@ export function floor2() {
   for (const [x, text, color] of [[13.6, T.posterQuiet, '#5f7f8a'], [3.2, T.posterEyes, '#a8573f']]) { decals.push({ kind: 'poster', w: 0.55, h: 0.75, at: [x, 1.6, TH + 0.006], n: '+z', text, color }); thing('poster', [x - 0.275, 1.225, TH, x + 0.275, 1.975, TH + 0.01]); }
   for (const [x, text] of [[8, T.signArt], [22, T.signLibrary]]) { box('plain', x - 0.02, 2.3, TH, x + 0.02, 2.52, 0.62, C.cream); for (const n of ['+x', '-x']) decals.push({ kind: 'sign', w: 0.5, h: 0.2, at: [x + (n === '+x' ? 0.026 : -0.026), 2.41, 0.345], n, text }); }
 
+  decals.push({ kind: 'clover', w: 0.26, h: 0.29, at: [19.4, 0.86, TH + 0.007], n: '+z', clear: true }); thing('clover', [19.259999999999998, 0.7, TH, 19.54, 1.02, TH + 0.012], { pad: 0.05 }); // だれかの らくがき（4階の 手がかり）
+
   // ---- 部屋の 外がわの 壁と まど
   for (const [r, offs] of [[P, [0.6, 3.05, 5.5]], [L, [0.6, 3.6, 6.6, 9.4]]]) {
     const wins = offs.map(o => ({ a: r.x + o, b: r.x + o + 1.9, y0: 0.95, y1: 2.35 })); wall('x', ZN, r.x, r.x + r.w, wins);

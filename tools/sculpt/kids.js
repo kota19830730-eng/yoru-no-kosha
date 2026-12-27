@@ -50,6 +50,16 @@ K.hood = (x, y, z) => { const m = abs(x); let d = foot(m, y, z); d = join(d, bar
   const Y = y - 1.0 - max(0, z) * 0.1; let h = join(ell(x, y, z, 0, 0.985, -0.092, 0.092, 0.075, 0.042), hypot((hypot(x, (z + 0.014) / 1.0) - 0.069) * 0.8, y - 1.018 + z * 0.22) - 0.0215, 0.04); h = cut(h, ell(x, y, z, 0, 1.05, -0.055, 0.046, 0.06, 0.04), 0.02) - 0.003 * crease(x, y, z, 3); d = join(d, h, 0.01);
   d = join(d, max(abs(round(x, y, z + 0.004, RT(0.012), 0.68)) - 0.0065, max(m - 0.075 + max(0, y - 0.68) * 0.55, abs(y - 0.69) - 0.05), -z), 0.003); for (const s of [-1, 1]) d = join(d, path(x, y, z, [[s * 0.024, 1.0, 0.075, 0.0032], [s * 0.028, 0.95, 0.0885, 0.003], [s * 0.029, 0.9, 0.0885, 0.0036]], 0.002), 0.002); return d; };
 
+// ④ きゅう食当番の 白い 上っぱり（長そで・ひざ下まで・えりは ひも・ポケット）
+K.coat = (x, y, z) => { const m = abs(x); let d = legs(m, y, z, 0.2); d = join(d, bareArm(m, y, z), 0.004);
+  const R = q => curve([[0.27, 0.196], [0.4, 0.174], [0.55, 0.15], [0.68, 0.134]], q), a = atan2(x, z), low = step(0.68, 0.34, y); let k = (hypot(x, (z + 0.004) / 0.78) - R(y) - 0.009 * low * sin(a * 9 + 1.3 * sin(y * 7)) - 0.006 * low * sin(a * 4 + 2) - 0.004 * crease(x, y, z, 21)) * 0.72; k = max(k, 0.285 + 0.007 * sin(a * 3 + 1) - y, y - 0.68); k = max(k, -(k + 0.011 + max(0, y - 0.4) * 3)); d = min(d, k);
+  const t = top(x, y, z, { hem: 0.62, long: 1, fat: 0.014, s: 15 }); d = join(d, t, 0.012); d = join(d, neck(x, y, z), 0.004); d = join(d, max(abs(hypot(x, (z + 0.006) / 0.9) - 0.055) - 0.0075, abs(y - 1.018 + z * 0.3) - 0.014), 0.005);
+  const w = hypot(x, (z + 0.004) / 0.78) - R(y); d = join(d, max(abs(w - 0.004) - 0.0055, abs(m - 0.082) - 0.04, abs(y - 0.55) - 0.045, -z), 0.004); return d; };
+// 当番の ぼうし：ふくらんで、ふちは ゴムで ちぢむ
+K.lunch = (x, y, z) => { const a = atan2(x, z + 0.014), Y = y - 0.066; let d = ell(x, y, z, 0, 0.082, -0.03, 0.123, 0.084, 0.133) - 0.0045 * step(0.09, 0.02, Y) * sin(a * 17) - 0.004 * crease(x, y, z, 5); const rim = 0.046 + (z < 0 ? z * 0.3 : z * 0.05); d = join(max(d, rim + 0.012 - y), max(ell(x, y, z, 0, 0.04, -0.013, 0.1, 0.115, 0.111) - 0.0014 * sin(a * 26), rim - y, y - rim - 0.02), 0.012); return max(d, -max(ell(x, y, z, 0, 0.044, -0.014, 0.0945, 0.095, 0.104), 0)); };
+// ガーゼの マスク（はなから あごまで）と 耳の ひも
+K.mask = (x, y, z) => { const m = abs(x), f = join(kidFace(false)(x, y, z), ell(x, y, z, 0, -0.045, 0.062, 0.03, 0.035, 0.03), 0.03) - 0.007, u = y + 0.047; let d = max(abs(f) - 0.0034 - 0.0012 * step(0.0018, 0, abs((u + 1) % 0.0165 - 0.008)), hypot(max(0, m - 0.041), max(0, abs(u) - 0.026)) - 0.008, 0.02 - z); for (const v of [-1, 1]) d = min(d, path(m, y, z, [[0.047, -0.047 + v * 0.026, 0.058, 0.0019], [0.075, -0.022 + v * 0.02, 0.025, 0.0018], [0.0885, -0.006 + v * 0.017, -0.004, 0.0018], [0.09, 0.0, -0.017, 0.0018]], 0.003)); return d; };
+
 // ランドセル。ひもは 体に そわせる
 K.bag = (x, y, z) => { const m = abs(x), Y = y - 0.815, cz = -0.163;
   let d = box(x, y, z, 0, 0.812, cz, 0.107, 0.122, 0.05, 0.016); d = join(d, box(x, y, z, 0, 0.745, cz - 0.046, 0.09, 0.05, 0.018, 0.012), 0.006);
@@ -119,6 +129,7 @@ const HB = [-0.13, -0.17, -0.14, 0.13, 0.17, 0.13], BB = [-0.47, -0.012, -0.17, 
 const withFace = f => (x, y, z) => min(f(x, y, z), K.smile(x, y, z)), withBody = f => (x, y, z) => min(f(x, y, z), K.smile(x / 1.06, (y - 1.18) / 1.06, z / 1.06) * 1.06);
 module.exports = {
   kidTee: { f: K.tee, b: BB, s: 0.0042, n: 7800, solid: withBody(K.tee) }, kidSkirt: { f: K.skirt, b: [-0.47, -0.012, -0.2, 0.47, 1.1, 0.2], s: 0.0042, n: 8800, solid: withBody(K.skirt) }, kidHood: { f: K.hood, b: BB, s: 0.0042, n: 7800, solid: withBody(K.hood) },
+  kidCoat: { f: K.coat, b: [-0.47, -0.012, -0.22, 0.47, 1.1, 0.22], s: 0.0042, n: 8600, solid: withBody(K.coat) }, kidLunch: { f: K.lunch, b: [-0.15, -0.03, -0.19, 0.15, 0.19, 0.13], s: 0.003, n: 2600, solid: withFace(K.lunch) }, kidMask: { f: K.mask, b: [-0.1, -0.1, -0.03, 0.1, 0.03, 0.12], s: 0.0019, n: 2600 },
   kidBag: { f: K.bag, b: [-0.15, 0.66, -0.26, 0.15, 1.06, 0.13], s: 0.0032, n: 3200 },
   kidSmile: { f: K.smile, b: HB, s: 0.0024, n: 4600 }, kidLaugh: { f: K.laugh, b: HB, s: 0.0024, n: 5200 },
   hairShort: { f: HAIR.short, b: HH, s: 0.0026, n: 6000, solid: withFace(HAIR.short) }, hairPart: { f: HAIR.part, b: HH, s: 0.0026, n: 6000, solid: withFace(HAIR.part) }, hairBob: { f: HAIR.bob, b: [-0.15, -0.16, -0.15, 0.15, 0.16, 0.13], s: 0.0026, n: 6000, solid: withFace(HAIR.bob) },

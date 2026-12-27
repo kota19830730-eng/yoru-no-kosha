@@ -78,6 +78,12 @@ export const floorShade = (data, bounds, px) => { const [x0, z0, x1, z1] = bound
   g.shadowColor = 'transparent'; g.globalCompositeOperation = 'destination-in'; const p = new Path2D(); for (const { b, m } of data.boxes) if ((m === 'hall' || m === 'room') && Math.abs(b[4]) < 0.02) p.rect(X(b[0]), Y(b[2]), (b[3] - b[0]) * px, (b[5] - b[2]) * px); g.fill(p);
 }); };
 
+// 子どもの かいた、はっぱが 4まいの 絵。まん中 x, y
+export function clover(g, x, y, k, color, seed = 3) {
+  const r = rng(seed * 13), j = n => (r() - 0.5) * n; g.save(); g.translate(x, y); g.scale(k, k); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = color;
+  for (let i = 0; i < 4; i++) { g.save(); g.rotate(i * Math.PI / 2 + 0.6 + j(0.16)); for (let n = 0; n < 2; n++) { g.lineWidth = 6 + r() * 3; g.beginPath(); g.moveTo(0, -6); g.bezierCurveTo(-18 + j(8), -26, -62 + j(10), -62 + j(8), -34 + j(6), -86 + j(8)); g.bezierCurveTo(-20, -98 + j(8), -4, -88, 0 + j(4), -72); g.bezierCurveTo(6, -90, 26, -98 + j(8), 38 + j(6), -84); g.bezierCurveTo(62 + j(10), -58, 16 + j(8), -24, 0, -6); g.stroke(); } g.globalAlpha = 0.35; g.lineWidth = 5; for (let n = 0; n < 5; n++) { g.beginPath(); g.moveTo(-34 + n * 14, -82 + j(8)); g.lineTo(-8 + n * 5, -26 + j(8)); g.stroke(); } g.globalAlpha = 1; g.restore(); }
+  g.lineWidth = 8; g.beginPath(); g.moveTo(0, 6); g.quadraticCurveTo(24, 70, 8 + j(8), 146); g.stroke(); g.restore();
+}
 export const decals = {
   record: () => make(1000, 780, P1.record), pole: () => make(400, 1200, P1.pole), eyechart: () => make(400, 612, P1.eyechart), plate: () => make(512, 256, P1.plate), kashi: () => make(600, 800, P1.kashi), cubby: d => make(1024, 492, (g, w, h) => P1.cubby(g, w, h, d.shoes)),
   board: d => make(1408, 384, g => drawBoard(g, d)),
@@ -101,6 +107,18 @@ export const decals = {
     g.fillStyle = ink; d.text.forEach((s, i) => write(g, s, w / 2, 58 + i * 82, 78, { seed: 11 + i, wild: 0.6, drip: 0.5 }));
     g.fillStyle = 'rgba(200,190,160,.55)'; g.fillRect(-10, 4, 70, 26); g.fillRect(w - 58, 6, 70, 26);
   }),
+  // かべの 下の ほうの、4まいの はっぱの らくがき（すける）
+  clover: () => make(256, 288, (g, w, h) => clover(g, w / 2, 118, 1, '#8fae86', 5)),
+  // 3階の 西の かべ：とびらの 形に、色が ちがう ところ
+  stain: () => make(384, 560, (g, w, h) => {
+    const r = rng(41); g.fillStyle = 'rgba(64,58,44,.3)'; g.beginPath(); for (let i = 0; i <= 40; i++) { const k = i / 40; g.lineTo(26 + r() * 5, h - k * (h - 24)); } for (let i = 0; i <= 28; i++) g.lineTo(26 + i / 28 * (w - 52), 22 + r() * 5); for (let i = 0; i <= 40; i++) g.lineTo(w - 26 - r() * 5, 24 + i / 40 * (h - 24)); g.fill();
+    g.strokeStyle = 'rgba(30,27,20,.5)'; g.lineWidth = 3; g.stroke(); for (let i = 0; i < 90; i++) { g.fillStyle = 'rgba(40,36,26,' + (0.03 + r() * 0.07) + ')'; g.fillRect(30 + r() * (w - 90), 30 + r() * (h - 60), 20 + r() * 50, 2 + r() * 6); }
+    clover(g, w / 2 + 34, 372, 0.72, '#8fae86', 9);
+  }),
+  // 4階：1字だけの 紙（番ごうと 字）
+  fuda: d => make(192, 192, (g, w, h) => { const r = rng(d.n * 31); g.fillStyle = '#e6dcbd'; g.beginPath(); for (const [x, y] of [[8, 12], [96, 6], [184, 10], [180, 98], [186, 184], [92, 180], [10, 186], [14, 90]]) g.lineTo(x + (r() - 0.5) * 8, y + (r() - 0.5) * 8); g.fill(); g.strokeStyle = 'rgba(90,70,36,.5)'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#8c3426'; write(g, String(d.n), 40, 44, 50, { seed: d.n, wild: 0.4 }); g.fillStyle = '#1c1b1e'; write(g, d.text, 104, 104, 120, { seed: d.n + 4, wild: 0.5, drip: 0.2, brush: true }); }),
+  // 4階の とびらの 名ふだ。name＝呼ばれた あと
+  nameplate: d => make(384, 192, (g, w, h) => { const r = rng(6); g.fillStyle = '#c9b98e'; g.fillRect(0, 0, w, h); for (let i = 0; i < 160; i++) { g.fillStyle = 'rgba(90,64,28,.1)'; g.fillRect(r() * w, r() * h, 30 + r() * 60, 2); } g.strokeStyle = '#4b3318'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10); clover(g, 322, 88, 0.4, '#5f7f55', 5); if (d.name) { g.fillStyle = '#1c1b1e'; write(g, d.name, 146, 98, 78, { seed: 4, wild: 0.35 }); return; } g.fillStyle = '#e4d9b6'; for (let i = 0; i < 3; i++) g.fillRect(30 + i * 80, 58, 66, 78); g.strokeStyle = 'rgba(60,40,16,.6)'; g.lineWidth = 3; for (let i = 0; i < 3; i++) g.strokeRect(30 + i * 80, 58, 66, 78); }),
   // 習字
   paper: d => make(256, 384, (g, w, h) => {
     g.fillStyle = '#d8ceb2'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(80,60,34,.5)'; g.lineWidth = 5; g.strokeRect(0, 0, w, h); speckle(g, w, h, 90, 29, ['rgba(120,96,60,.12)'], 5); g.fillStyle = '#161618';

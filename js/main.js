@@ -19,8 +19,11 @@ import { floor2Events } from './world/floor2events.js';
 import { createProps2 } from './world/props2.js';
 import { floor1 } from './world/floor1.js';
 import { floor1Events } from './world/floor1events.js';
+import { floor4 } from './world/floor4.js';
+import { floor4Events } from './world/floor4events.js';
+import { createProps4 } from './world/props4.js';
 import { createProps1 } from './world/props1.js';
-import { loadSave, storeSave, storeClear, isClear, isSeen, storeSeen, loadOdoroki, storeOdoroki } from './core/save.js';
+import { loadSave, storeSave, storeClear, isClear, storeEighth, isSeen, storeSeen, loadOdoroki, storeOdoroki } from './core/save.js';
 import { createZukan } from './core/zukan.js';
 import { buildFloor } from './world/builder.js';
 import { createProps3 } from './world/props3.js';
@@ -32,7 +35,7 @@ import { createCast } from './world/cast.js';
 const $ = id => document.getElementById(id);
 const canvas = $('view'), go = $('go'), pauseBtn = $('pause'), look = $('look'), prompt = $('prompt'), whisper = $('whisper'), veil = $('veil'), lids = $('lids'), caption = $('caption'), skip = $('skip');
 // 階ごとの 形・できごと・うごく物。1つずつ 作って、うつる ときに 前の 階を かたづける
-const FLOORS = { 3: [floor3, floor3Events, createProps3], 2: [floor2, floor2Events, createProps2], 1: [floor1, floor1Events, createProps1] };
+const FLOORS = { 4: [floor4, floor4Events, createProps4], 3: [floor3, floor3Events, createProps3], 2: [floor2, floor2Events, createProps2], 1: [floor1, floor1Events, createProps1] };
 const touch = matchMedia('(pointer: coarse)').matches;
 document.body.classList.toggle('touch', touch);
 
@@ -69,7 +72,7 @@ function boot() {
   // n 階を 作る。carry＝持ち物と 旗
   function loadFloor(n, carry, keepOld) {
     const old = floor && [floor, props], drop = () => { if (old) for (const o of old) o.dispose(); }; if (!keepOld) drop(); // keepOld＝同じ 階の 作り直し。あとで かたづけると はやい
-    const [make, events, createProps] = FLOORS[n]; floorNo = n; data = make(!!carry && carry.flags.includes('hard'), !!carry && carry.flags.includes('back')); floor = buildFloor(data, n); scene.add(floor.root); lights.place(data.lamp); player = createPlayer(data.start, data.colliders);
+    const [make, events, createProps] = FLOORS[n]; floorNo = n; const has = f => !!carry && carry.flags.includes(f); data = make(has('hard'), has('back'), (options.clear || has('again')) && !has('eighth')); floor = buildFloor(data, n); scene.add(floor.root); lights.place(data.lamp); player = createPlayer(data.start, data.colliders);
     game = createGame({ data, player, message, closeup, sound, onItems: bag => items.draw(bag), onWhisper, options, events, carry, onLeave: to => { next = to; }, onEnd: finish });
     props = createProps(data, game); scene.add(props.root); renderer.compile(scene, camera); items.draw(game.bag()); whisper.hidden = true; whisperLeft = 0; if (keepOld) drop();
   }
@@ -82,7 +85,7 @@ function boot() {
   let added = false, handed = false;
   function collect() {
     if (zukan.check(game.state)) added = true; const M = game.mysteries;
-    if (added && game.state.has('note') && !game.busy() && !game.hiding && whisper.hidden && !(M.patrol && M.patrol.v.mode) && !(M.odoroki && M.odoroki.v.kind) && !(M.kinjiro && M.kinjiro.v.mode === 'chase')) { added = false; onWhisper(T.zukanAdded); }
+    if (added && game.state.has('note') && !game.busy() && !game.hiding && whisper.hidden && !(M.patrol && M.patrol.v.mode) && !(M.odoroki && M.odoroki.v.kind) && !(M.wagon && M.wagon.v.mode) && !(M.kinjiro && M.kinjiro.v.mode === 'chase')) { added = false; onWhisper(T.zukanAdded); }
   }
   function stayAwake(on) {
     if (!on) { if (awake) awake.release().catch(() => {}); awake = null; return; } if (awake || asking || !navigator.wakeLock) return;
@@ -137,10 +140,10 @@ function boot() {
   function begin(e, fresh, hard) { if (touch) sideways(); if (!begun && !fresh) kept = true; if (fresh && !begun) first = true; if (first && !begun) { if (hard || saved) loadFloor(3, hard ? { items: [], flags: ['hard'], fresh: true } : undefined, floorNo === 3); } else if (ready && !begun) { ready.dispose(); ready = null; } setPlaying(true); go.blur(); if (!touch && e.pointerType !== 'touch') input.lock(); }
   // さいごの 画面：記ねんしゃしんを とってから、朝の 紙へ
   function finish() {
-    const hard = game.state.is('hard'), seen = isClear(); storeClear(); prompt.hidden = true;
+    const hard = game.state.is('hard'), seen = isClear(), eighth = game.state.is('eighth'); storeClear(); if (eighth) storeEighth(); prompt.hidden = true;
     const v = game.mysteries.kimi.v, k = game.mysteries.kinjiro.v, c = game.state.caught, all = c.kinjiro + c.other, rank = T.ranks[!options.scare ? 3 : !all ? 0 : all < 3 ? 1 : c.kinjiro > 2 ? 2 : 4]; k.yaw = 0.35; const photo = stage.photo(renderer, scene, v, () => { for (let i = 0; i < 40; i++) props.update(0.05); }, (cam) => { lights.set({ bright: true, hand: true }); lights.update(cam, 9, 0.8); }); resize();
     // みんなの 目で 見た はじまり → 朝の 教室 → しゃしんと 手紙
-    soon = () => { loadFloor(3); play(epilogue(), seen, () => { ended = true; playing = false; input.setActive(false); pauseBtn.hidden = true; $('hud').hidden = true; document.body.classList.add('ended'); ending.show(photo, rank, hard); }); };
+    soon = () => { loadFloor(3); play(epilogue({ eighth }), seen, () => { ended = true; playing = false; input.setActive(false); pauseBtn.hidden = true; $('hud').hidden = true; document.body.classList.add('ended'); ending.show(photo, eighth ? T.rankEighth + '\n' + rank : rank, hard); }); };
   }
   pauseBtn.addEventListener('click', () => setPlaying(false));
   look.addEventListener('pointerdown', e => { e.preventDefault(); if (playing) { if (movie) movie.tap(); else game.act(); } });
@@ -203,7 +206,7 @@ function boot() {
     else if (playing) {
       const x = player.x, z = player.z;
       message.update(dt); game.update(dt); closeup.update(dt); audio.update(dt);
-      if (next) { const c = { ...game.state.carry(), from: floorNo }; storeSave(next, c); kept = true; loadFloor(next, c); next = null; game.start(); }
+      if (next) { const c = game.carryTo(floorNo, next); storeSave(next, c); kept = true; loadFloor(next, c); next = null; game.start(); }
       if (whisperLeft > 0 && !message.isOpen() && (whisperLeft -= dt) <= 0) whisper.hidden = true;
       if (game.busy()) player.vx = player.vz = 0;
       else if (game.hiding) { player.vx = player.vz = 0; game.peek(turned(input.takeLook())); }

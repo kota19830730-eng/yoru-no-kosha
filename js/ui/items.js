@@ -10,6 +10,7 @@ export const ICONS = {
   efude: '<path d="M8 41l23-23 6 6-23 23z"/><path d="M31 18l5-5 6 6-5 5"/><path d="M36 13c4-5 8-8 14-9-1 6-4 11-8 15" fill="currentColor"/>',
   kami: '<path d="M9 13l31-5 4 30-31 4z"/><path d="M15 8l32 3-3 30" opacity=".55"/><path d="M20 20h10M20 20v8M30 28v7"/>',
   keyU: '<circle cx="17" cy="24" r="9"/><path d="M26 23h25v8m-7-8v6"/><path d="M12 28h4v-4h4v-4h3" stroke-width="1.800"/>',
+  fuda: '<path d="M12 7l34-2 2 36-35 2z"/><path d="M18 13h4M20 13v7" stroke-width="1.800"/><path d="M24 24h14M31 17v18c-6 2-9-3-3-5 4-1 8 2 10 4"/>',
   get parts() { return `<g transform="translate(18 18) scale(.34)" stroke-width="7"><path d="${pathOf(SHAPES.heart)}"/></g><g transform="translate(41 30) scale(.34)" stroke-width="7"><path d="${pathOf(SHAPES.lungs)}"/></g>`; }, // closeup5 が この 表を 使う（読みこみが 輪に なる）ので、使う ときに 作る
   card: '<path d="M13 4h31v40H13z"/><path d="M18 13h21M18 21h21M18 29h15M18 37h9" stroke-width="1.600"/>',
   books: '<path d="M10 14l30-7 5 24-30 7z"/><path d="M15 38c-6 0-7-6-3-8M15 38l30-7M19 18l15-3"/>',

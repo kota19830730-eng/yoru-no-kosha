@@ -6,7 +6,7 @@ import { rng } from './ink.js';
 
 const HAZE = '#16233f', INK = '#04070f', RIM = '#50688f';
 const canvas = (w, h, draw, wrap) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (wrap) t.wrapS = wrap; return t; };
-const GROUND = { 3: -7.6, 2: -4.1, 1: -0.45 }, R = 45, CX = 12, LAMPS = [[17.5, 11.5], [-9, 13]], SWING = [4.6, 10.6];
+const GROUND = { 4: -11.1, 3: -7.6, 2: -4.1, 1: -0.45 }, R = 45, CX = 12, LAMPS = [[17.5, 11.5], [-9, 13]], SWING = [4.6, 10.6];
 
 // 遠くの 空と 山と 町（半しゅう ぶん。のこりは うらがえし）。1m＝約14px、まん中が 目の 高さ
 function sky(g, w, h) {

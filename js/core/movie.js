@@ -45,7 +45,8 @@ export function opening({ scare = true, again = false } = {}) {
   ];
 }
 
-export function epilogue() {
+// eighth＝4階の 子に 会った
+export function epilogue({ eighth = false } = {}) {
   const L = T.epilogue, morning = { ...NIGHT, ...SEAT, day: 1, cast: 3, crowd: 2, door: 1, gaya: 0.6, lid: 0, white: 1, fade: 1 };
   return [
     { set: { ...NIGHT, ...HALL, fade: 1, white: 1, lamp: 1, cast: 1 }, to: { white: 0 }, over: 1.4, sec: 1.4, call: 'night' },
@@ -63,7 +64,7 @@ export function epilogue() {
     // つぎの 朝。はじまりと 同じ せき
     { sec: 1, set: morning, call: 'morning' },
     { sec: 2, to: { fade: 0 }, over: 2.2, sound: ['bird'] },
-    line(L.talk[0]), line(L.talk[1]), line(L.talk[2]),
+    line(L.talk[0]), line(L.talk[1]), line(L.talk[2]), ...(eighth ? L.four.map(q => line(q)) : []),
     line(L.desk, { set: { note: 1 }, to: { pitch: -0.5 }, over: 1.6, center: true, sound: ['page'] }), line(L.note),
     { sec: 1.7, to: { yaw: 2.58, pitch: 0.06, zoom: 0.5 }, over: 1.6, center: true, sound: ['hop'], set: { cast: 2 } },
     { sec: 2.4, to: { wave: 1 }, over: 0.8 },

@@ -5,7 +5,10 @@ const A = { type: 'sine', gain: 0.1, attack: 0.004, decay: 0.3 };
 export function createKit(ctx) {
   const master = ctx.createGain(), limit = ctx.createDynamicsCompressor(), wet = ctx.createGain(), hall = ctx.createConvolver();
   limit.threshold.value = -14; limit.ratio.value = 14; limit.attack.value = 0.002; limit.release.value = 0.2;
-  master.connect(limit); limit.connect(ctx.destination);
+  // さいごの ふた：音が かさなっても 0.5 を こえない（0.36 までは そのまま、上は なめらかに おさえる）
+  const lid = ctx.createWaveShaper(), curve = new Float32Array(2049);
+  for (let i = 0; i < 2049; i++) { const x = (i - 1024) / 1024, a = Math.abs(x); curve[i] = Math.sign(x) * (a < 0.36 ? a : 0.36 + 0.13 * Math.tanh((a - 0.36) / 0.13)); }
+  lid.curve = curve; master.connect(limit); limit.connect(lid); lid.connect(ctx.destination);
   const noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), n = noise.getChannelData(0);
   for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
   // からっぽの 廊下の ひびき
@@ -132,6 +135,8 @@ export const SOUNDS = {
   keys(k, t, { pan = 0, vol = 0.8 } = {}) { const o = k.out(0.8 * vol, pan, 1); for (let i = 0; i < 6; i++) { const f = r(2600, 4700); k.tone(o, t + i * r(0.025, 0.05), { type: 'triangle', f, gain: 0.11, attack: 0.002, decay: r(0.08, 0.26) }); } k.hiss(o, t, { f: 380, gain: 0.3, attack: 0.05, decay: 0.22 }); k.tone(o, t + 0.05, { f: 74, to: 48, gain: 0.3, decay: 0.16 }); },
   // のぞきこんで、すうっと いきを する
   breath(k, t) { const o = k.out(0.7, 0, 0.7); k.hiss(o, t, { f: 420, to: 1100, filter: 'bandpass', q: 1.6, gain: 0.3, attack: 0.5, decay: 0.35 }); k.hiss(o, t + 0.8, { f: 900, to: 300, filter: 'bandpass', q: 1.4, gain: 0.26, attack: 0.12, decay: 0.7 }); },
+  // きゅう食の ワゴン：ガラガラ…（車輪・食器・きしみ）
+  wagon(k, t, { pan = 0, vol = 0.8 } = {}) { const o = k.out(2 * vol, pan, 1); for (let i = 0; i < 13; i++) k.hiss(o, t + i * 0.074 + r(0, 0.012), { f: r(420, 760), filter: 'bandpass', q: 1.8, gain: 0.3 * r(0.6, 1), attack: 0.004, decay: 0.07 }); k.hiss(o, t, { f: 190, gain: 0.2, attack: 0.1, decay: 0.95 }); for (let i = 0; i < 4; i++) { const f = r(2100, 3600), d = r(0, 0.85); k.tone(o, t + d, { type: 'triangle', f, gain: 0.075, attack: 0.002, decay: 0.09 }); k.tone(o, t + d + 0.03, { f: f * 1.51, gain: 0.03, attack: 0.002, decay: 0.06 }); } k.tone(o, t + 0.3, { type: 'triangle', f: r(980, 1060), to: r(1240, 1330), glide: 0.24, gain: 0.05, attack: 0.05, decay: 0.24 }); },
   // 石こうが ゆかを こする
   grind(k, t, { pan = 0, vol = 0.8 } = {}) { const o = k.out(0.8 * vol, pan, 0.9); k.hiss(o, t, { f: 620, to: 900, filter: 'bandpass', q: 1.8, gain: 0.42, attack: 0.05, decay: 0.24 }); k.hiss(o, t + 0.04, { f: 2300, filter: 'bandpass', q: 3, gain: 0.16, attack: 0.04, decay: 0.16 }); k.tone(o, t, { type: 'triangle', f: 96, to: 82, gain: 0.16, decay: 0.24 }); },
   // びっくりの 音：ドンッ＋キィッ（ふきょう和音）。さいごは リミッターが おさえるので われない

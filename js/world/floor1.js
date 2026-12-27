@@ -43,6 +43,8 @@ export function floor1(hard = false) {
     decals.push({ kind: 'poster', w: 0.55, h: 0.75, at: [x, 1.6, TH + 0.006], n: '+z', text, color }); thing(id, [x - 0.275, 1.225, TH, x + 0.275, 1.975, TH + 0.01]);
   }
 
+  decals.push({ kind: 'clover', w: 0.26, h: 0.29, at: [19.3, 0.86, TH + 0.007], n: '+z', clear: true }); thing('clover', [19.16, 0.7, TH, 19.44, 1.02, TH + 0.012], { pad: 0.05 }); // だれかの らくがき（4階の 手がかり）
+
   // ---- 部屋の 外がわの 壁と まど
   for (const [r, offs] of [[P, [0.6, 3.05, 5.5]], [S, [0.8, 3.9, 7]]]) {
     const wins = offs.map(o => ({ a: r.x + o, b: r.x + o + 1.9, y0: 0.95, y1: 2.35 })); wall('x', ZN, r.x, r.x + r.w, wins);

@@ -7,7 +7,7 @@ import { isFree } from '../core/collision.js';
 // 人かげと 手形は 遊ぶたびに 3つの 場所の どれか
 export const GIRL = [[-9.8, 1.45], [-11.6, 1.45], [-14.2, 1.45]], HAND = [11.35, 13.8, 16.25], HAND_AT = [1.55, 2.982], CURTAIN = { x: 4.2, z: -4.42, n: 7, w: 0.26 };
 const on = g => g.options.scare && !g.busy();
-const facing = (p, x, z) => { const dx = x - p.x, dz = z - p.z, far = Math.hypot(dx, dz) || 1; return { far, dot: (-dx * Math.sin(p.yaw) - dz * Math.cos(p.yaw)) / far }; };
+export const facing = (p, x, z) => { const dx = x - p.x, dz = z - p.z, far = Math.hypot(dx, dz) || 1; return { far, dot: (-dx * Math.sin(p.yaw) - dz * Math.cos(p.yaw)) / far }; };
 
 // 3階：西の ろうかの おくに 立っている。近づくと ふっと きえる
 export function createGirl(g) {
@@ -67,8 +67,8 @@ export function createCurtain(g, data) {
 }
 
 // ---- こわい 相手（びっくり なしなら 出ない・つかまっても すこし もどるだけ）
-const pan = (p, x, z) => { const dx = x - p.x, dz = z - p.z, far = Math.hypot(dx, dz) || 1; return Math.max(-0.8, Math.min(0.8, (dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw)) / far)); };
-const sendBack = (g, to, first, again, flag) => { g.state.caught.other++; g.sound('jolt'); g.sound('caught'); g.veilOver(() => { Object.assign(g.player, { ...to, pitch: 0, vx: 0, vz: 0 }); g.after(0.5, () => { g.say(g.state.is(flag) ? again : first); g.state.set(flag); }); }); };
+export const pan = (p, x, z) => { const dx = x - p.x, dz = z - p.z, far = Math.hypot(dx, dz) || 1; return Math.max(-0.8, Math.min(0.8, (dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw)) / far)); };
+export const sendBack = (g, to, first, again, flag) => { g.state.caught.other++; g.sound('jolt'); g.sound('caught'); g.veilOver(() => { Object.assign(g.player, { ...to, pitch: 0, vx: 0, vz: 0 }); g.after(0.5, () => { g.say(g.state.is(flag) ? again : first); g.state.set(flag); }); }); };
 
 // 3階：見まわりの かげ。鈴の 音が したら 止まる（だるまさんが ころんだ）。へやに 入っても やりすごせる
 export function createPatrol(g, data, ready = () => true) {

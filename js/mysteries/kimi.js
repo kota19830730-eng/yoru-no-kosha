@@ -4,7 +4,8 @@
 import { T } from '../text/ja.js';
 
 export const CROWD = [[26.9, -0.45], [27.9, -1.1], [26, -0.7], [26.55, -1.4], [27.4, -1.75]];
-export const WATCH = [27.55, -2.45], NEAR = [27.15, 0.55]; // NEAR＝ライトを 返す とき、まえに 出てくる 所
+export const WATCH = [27.55, -2.45], NEAR = [27.15, 0.55], EIGHTH = [25.2, -1.15]; // EIGHTH＝4階の 子（会った ときだけ）
+// NEAR＝ライトを 返す とき、まえに 出てくる 所
 const MIDDLE = [26.8, -1.1];
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -32,7 +33,7 @@ export function createKimi(g, data, { kinjiro, note }) {
   }
   const closed = {
     nametag() { s.set('named'); g.say(T.named, () => g.after(0.4, () => { s.set('seven'); open('note', note()); })); },
-    note() { v.here = true; for (const [x, z] of [...CROWD, WATCH]) data.colliders.push([x - 0.2, z - 0.2, x + 0.2, z + 0.2]); g.after(0.9, () => { g.sound('rattle'); g.say(T.behind); }); }
+    note() { v.here = true; for (const [x, z] of [...CROWD, WATCH, ...(s.is('eighth') ? [EIGHTH] : [])]) data.colliders.push([x - 0.2, z - 0.2, x + 0.2, z + 0.2]); g.after(0.9, () => { g.sound('rattle'); g.say(T.behind); }); }
   };
   return {
     v, isSolved: () => s.is('friends'),

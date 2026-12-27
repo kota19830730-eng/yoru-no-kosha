@@ -9,7 +9,9 @@ const STAIRS = { x: 27.2, n: 13, fake: 7, run: 0.3, rise: 0.15, z0: 0.35, z1: 2.
 
 // hard＝むずかしい：黒板の ことば・がくふの きれはし・にせものの パーツ・階だんの 数字が ちがう
 // back＝1階から もどってきた とき（黒板・つくえの 向き・音楽室の 絵が かわる）
-export function floor3(hard = false, back = false) {
+// up＝2周目：西の はしに、4階への 階だんが ある（ない ときは かべの しみと らくがきだけ）
+export const UP = { x: -21.3, n: 7, run: 0.3, rise: 0.15, z0: 0.8, z1: 2.2, end: -23.9 };
+export function floor3(hard = false, back = false, up = false) {
   const stairs = hard ? { ...STAIRS, odd: 4 } : STAIRS;
   const { boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, thing, box, wall, slideDoor, doubleDoor, lockers } = createKit();
   const hides = lockers(-8.4, 1.9, 14.05, 22.3);
@@ -33,7 +35,14 @@ export function floor3(hard = false, back = false) {
     patches.push({ x0: x + 0.1, x1: x + 1.8, z0: 2.75, z1: 1.0, skew: -0.75, power: 1 });
   }
   wall('x', ZS, 0, X1, south); wall('x', ZS, X0, 0, southW);
-  wall('z', X0, 0, ZS);
+  wall('z', X0, 0, ZS, up ? [{ a: UP.z0, b: UP.z1, y0: 0, y1: 2.4 }] : []);
+  if (up) {
+    const U = UP, top = 4.6; box('hall', U.x, -0.1, U.z0, X0, 0, U.z1); box('ceil', U.end, top, U.z0 - 0.1, X0 - TH, top + 0.1, U.z1 + 0.1); box('wall', X0 - TH - 0.02, H - 0.02, U.z0, X0 - TH, top, U.z1);
+    for (const [a, b] of [[U.z0 - 0.15, U.z0], [U.z1, U.z1 + 0.15]]) { box('wall', U.end, 0, a, X0 - TH, top, b); colliders.push([U.end, a, X0 - TH, b]); }
+    for (let i = 0; i < U.n; i++) { const x = U.x - i * U.run, y = (i + 1) * U.rise; box('hall', x - U.run, 0, U.z0, x, y, U.z1); box('plain', x - 0.035, y, U.z0, x, y + 0.004, U.z1, C.steelDark); }
+    box('hall', U.end, 0, U.z0, U.x - U.n * U.run, U.n * U.rise, U.z1); box('plain', U.end, 0, U.z0, U.end + 0.05, top, U.z1, C.black); colliders.push([U.end - 0.2, U.z0, U.end + 0.15, U.z1]);
+    decals.push({ kind: 'sign', w: 0.7, h: 0.28, at: [X0 + TH + 0.02, 2.62, 1.5], n: '+x', text: T.signUp }); thing('stair4', [U.x - 0.9, 0, U.z0, U.x, 0.4, U.z1]);
+  } else { decals.push({ kind: 'stain', w: 1.5, h: 2.2, at: [X0 + TH + 0.012, 1.1, 1.5], n: '+x', clear: true }); thing('stain', [X0 + TH, 0.1, 0.8, X0 + TH + 0.02, 2.2, 2.2]); }
   wall('z', 0, 0, ZS, [{ a: 0.8, b: 2.2, y0: 0, y1: 2.05 }]);
   wall('z', X1, 0, ZS, [{ a: STAIRS.z0, b: STAIRS.z1, y0: 0, y1: 2.4 }]);
   const north = [], northW = [];
@@ -198,7 +207,7 @@ export function floor3(hard = false, back = false) {
 
   return {
     hides, boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, piano: PIANO, jintai: JINTAI, stairs, seals: [[X1 - TH - 0.06, 1.62, 1.1], [X1 - TH - 0.06, 1.62, 1.9]],
-    start: { x: A + 7.05, z: -3.45, yaw: 1.25 }, arrive: { 2: { x: 26.6, z: 1.5, yaw: Math.PI / 2 } },
+    start: { x: A + 7.05, z: -3.45, yaw: 1.25 }, arrive: { 2: { x: 26.6, z: 1.5, yaw: Math.PI / 2 }, 4: { x: -20.2, z: 1.5, yaw: -Math.PI / 2 } },
     lamp: { x: X1 - 0.8, y: 2.5, z: 1.5, color: 0x7dffb4, power: 0.8, distance: 7 },
     // 検査用：かならず 行ける場所
     places: { roomA: [A + 1.1, -0.8], roomABoard: [A + 0.5, -3.5], hallWest: [0.6, 1.5], musicRoom: [M + 1, -1.2], pianoSeat: [px + 0.75, pz + 0.95], scienceRoom: [R + 6.5, -1.2], jintaiFront: [R + 1.6, -5.4], farWest: [X0 + 0.7, 1.5], stairsTop: [26.7, 1.5], stairsEnd: [S.end - 1, 1.5], hallEast: [X1 - 0.8, 1.5], roomB: [B + 4.1, -2.6], roomBBack: [B + 6.0, -5] },

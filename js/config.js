@@ -19,6 +19,9 @@ export const CFG = {
   // 見まわりの かげ（3階）：はじめて 来るまで・つぎまでの 秒（ろうかに いる 時間）、鈴の 音から 来るまで、歩く 速さ、見つかる 動き（秒）
   patrol: { first: 16, again: 70, warn: 2.6, speed: 1.9, look: 1.3, from: 9, near: 1.7, slip: 0.4, times: 3 },
   patrolHard: { again: 45, slip: 0.2, times: 99 },
+  // きゅう食の ワゴン（4階）：はじめて・つぎの 秒、音だけの 秒、速さ、出てくる きょり。dot＝見ている 向き（大きいほど せまい）、slip＝見て よい 秒
+  wagon: { first: 9, again: 30, warn: 3.4, speed: 1.9, from: 8, dot: 0.75, slip: 0.8, times: 3 },
+  wagonHard: { again: 22, slip: 0.5, times: 99 },
   // ロッカーに かくれる：中の 立つ z・出る z・出られるまでの 秒・首を ふれる 角度。look＝かげが のぞきこむ 秒、wait＝きんじろうが 前で 待つ 秒
   hide: { z: 0.36, out: 0.88, min: 0.5, yaw: 34 * deg, pitch: 20 * deg, look: 3.4, wait: 2.6 },
   // 石こうの 人（2階）：目を はなすと 近づく。wait＝動きだすまで
