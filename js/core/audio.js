@@ -140,6 +140,12 @@ export const SOUNDS = {
     k.tone(o, t, { f: 118, to: 36, glide: 0.35, gain: 0.95, attack: 0.003, decay: 0.75 }); k.tone(o, t, { type: 'triangle', f: 196, to: 74, glide: 0.2, gain: 0.5, attack: 0.002, decay: 0.3 }); k.hiss(o, t, { f: 2600, gain: 0.9, attack: 0.002, decay: 0.09 });
     for (const [f, d] of [[932, 0], [987, 0.012], [1397, 0.004], [1480, 0.02], [1976, 0.008], [2093, 0.026]]) for (const [a, l] of [[0, 0.32], [0.19, 1.1]]) k.tone(low, t + d + a, { type: 'sawtooth', f: f * (a ? 1.06 : 0.94), to: f * (a ? 0.93 : 1.06), glide: l, gain: a ? 0.12 : 0.17, attack: 0.006, decay: l });
   },
+  // 心ぞう（ドッ・クン）。タブレットの 小さな スピーカーでも きこえる 高さを まぜる
+  heart(k, t, { vol = 1 } = {}) { const o = k.out(0.95 * vol, 0, 0.12); for (const [d, a] of [[0, 1], [0.17, 0.68]]) { k.tone(o, t + d, { f: 92, to: 44, glide: 0.09, gain: 0.5 * a, attack: 0.008, decay: 0.15 }); k.tone(o, t + d, { type: 'triangle', f: 175, to: 92, glide: 0.06, gain: 0.24 * a, attack: 0.006, decay: 0.09 }); k.hiss(o, t + d, { f: 260, gain: 0.14 * a, attack: 0.008, decay: 0.06 }); } },
+  // とおくで コン…コン…
+  knock(k, t, { pan = 0 } = {}) { const o = k.out(0.34, pan, 1.6); for (const d of [0, 0.42, 1.5]) { k.tone(o, t + d, { type: 'triangle', f: 330, to: 190, gain: 0.34, attack: 0.002, decay: 0.08 }); k.hiss(o, t + d, { f: 1000, filter: 'bandpass', q: 2, gain: 0.2, attack: 0.002, decay: 0.04 }); } },
+  // 風が まどを ゆらす（ヒュウ…ガタガタ）
+  gust(k, t) { const o = k.out(0.5, r(-0.5, 0.5), 0.8); k.hiss(o, t, { f: 260, to: 820, filter: 'bandpass', q: 3, gain: 0.5, attack: 0.9, decay: 1.3 }); for (let i = 0; i < 8; i++) k.hiss(o, t + 0.8 + i * r(0.07, 0.1), { f: r(500, 800), filter: 'bandpass', q: 3, gain: 0.22, attack: 0.003, decay: 0.05 }); },
   // ぬれた ガラスを ふく（キュッ）
   wipe(k, t, { pan = 0 } = {}) { const o = k.out(0.5, pan, 0.4); k.hiss(o, t, { f: 1300, to: 2300, filter: 'bandpass', q: 1.2, gain: 0.2, attack: 0.08, decay: 0.3 }); for (let i = 0; i < 5; i++) k.tone(o, t + 0.05 + i * 0.05, { type: 'triangle', f: 1050 + i * 70 + r(-25, 25), to: 1250 + i * 80, glide: 0.05, gain: 0.07, attack: 0.012, decay: 0.05 }); },
   // うしろに いた！（ヒュッ と 上がる ふきょう和音。大きさは おさえる）

@@ -3,6 +3,7 @@ import { T } from '../text/ja.js';
 import { createShelf } from '../mysteries/shelf.js';
 import { createPortraits } from '../mysteries/portraits.js';
 import { createHand, createEcho, createDim, createStatue, HAND } from '../mysteries/frights.js';
+import { createNerves, danger } from '../mysteries/nerves.js';
 import { createLost } from '../mysteries/lost.js';
 import { createKasane } from '../mysteries/kasane.js';
 import { noteOf } from '../core/note.js';
@@ -12,7 +13,7 @@ export function floor2Events(g, data) {
   const s = g.state, hard = s.is('hard'), back = s.is('back'); s.flags.delete('down2');
   if (back) { g.openNow('K'); for (const id of ['bookshelf', 'card', 'book_tanuki', 'book_tebukuro']) g.remove(id); if (g.from === 1) { data.statue = [20.6, 2.3]; data.statueYaw = -Math.PI / 2; } }
   const lost = createLost(g, 2), kasane = createKasane(g), statue = createStatue(g, data), shelf = createShelf(g), portraits = createPortraits(g), both = () => s.is('shelf') && s.is('portrait');
-  const hand = createHand(g), echo = createEcho(g, 'echo2', () => hand.v.shown), dim = createDim(g, { shelf: [11.8, -3.5, 4.5], portrait: [2.1, -3.5, 5] }); let quiet = 13;
+  const hand = createHand(g), echo = createEcho(g, 'echo2', () => hand.v.shown), dim = createDim(g, { shelf: [11.8, -3.5, 4.5], portrait: [2.1, -3.5, 5] }), nerves = createNerves(g, () => danger.statue(g, statue.v), () => !g.dim); let quiet = 13;
   const special = {
     moon: t => g.say(hand.v.shown && t.b[0] < HAND[0] && t.b[3] > HAND[0] ? T.handLook : T.look.moon),
     card: t => { g.take(t); g.say(T.gotCard, () => g.closeup.open('card', { hard })); },
@@ -49,7 +50,7 @@ export function floor2Events(g, data) {
       return shelf.missing() ? 'books' : 'shelf';
     },
     update(dt) {
-      statue.update(dt); hand.update(dt); echo.update(dt); dim.update(dt); shelf.update(dt); portraits.update(dt);
+      nerves.update(dt); statue.update(dt); hand.update(dt); echo.update(dt); dim.update(dt); shelf.update(dt); portraits.update(dt);
       const p = g.player;
       // だれも いない たなの むこうで、本が 1さつ おちる 音（びっくり演出・1回だけ）
       if (g.options.scare && !s.is('thud') && !s.is('shelf') && p.x > 13 && p.z < -1.5 && !g.busy() && (quiet -= dt) < 0) { s.set('thud'); g.sound('thud', { pan: p.x > 18 ? -0.6 : 0.6 }); }

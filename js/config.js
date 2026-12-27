@@ -21,6 +21,8 @@ export const CFG = {
   patrolHard: { again: 45, slip: 0.2, times: 99 },
   // 石こうの 人（2階）：目を はなすと 近づく。wait＝動きだすまで
   statue: { speed: 1.35, wait: 0.7, touch: 0.62, times: 3 }, statueHard: { speed: 1.75, wait: 0.35, times: 99 },
+  // 心ぞうの 音：ゆっくり・はやい とき の 間かく（秒）。何も 起きない「ふり」：はじめて・つぎ・本物の あと の 秒と、1つの 階での 回数
+  heart: { slow: 1.05, fast: 0.46 }, feint: { first: [28, 50], again: [45, 85], after: 22, times: 5 },
   fog: { color: 0x070b17, density: 0.085 },
   light: {
     sky: 0x5a78b8, ground: 0x3a3c50, ambient: 1.2,

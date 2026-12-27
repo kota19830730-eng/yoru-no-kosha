@@ -4,6 +4,7 @@ import { createPiano, SHEETS } from '../mysteries/piano.js';
 import { createJintai, PARTS, FAKES } from '../mysteries/jintai.js';
 import { createKaidan, stairLabel } from '../mysteries/kaidan.js';
 import { createGirl, createEcho, createDim, createPatrol, createBehind, createLocker, lookMirror } from '../mysteries/frights.js';
+import { createNerves, danger } from '../mysteries/nerves.js';
 import { createLost } from '../mysteries/lost.js';
 import { createKasane } from '../mysteries/kasane.js';
 import { noteOf } from '../core/note.js';
@@ -16,7 +17,7 @@ export function floor3Events(g, data) {
   const lost = createLost(g, 3, who => { if (who === 'girl') piano.v.ghost = 1; }), kasane = createKasane(g);
   const both = () => s.is('piano') && s.is('jintai');
   const girl = createGirl(g), echo = createEcho(g, 'echo3', () => s.is('chime') && !girl.v.here), dim = createDim(g, { piano: [data.piano.x, data.piano.z, 5], jintai: [data.jintai.x, data.jintai.z, 5] }); let dripIn = 2, mirror = false;
-  const patrol = createPatrol(g, data, () => s.has('note') && !girl.v.here && (back || !s.is('kaidan'))), behind = createBehind(g, data, jintai), locker = createLocker(g);
+  const patrol = createPatrol(g, data, () => s.has('note') && !girl.v.here && (back || !s.is('kaidan'))), behind = createBehind(g, data, jintai), locker = createLocker(g), nerves = createNerves(g, () => danger.patrol(g, patrol.v), () => s.is('chime') && !girl.v.here && !jintai.v.roam && !g.dim && g.player.y > -0.2);
   const LOCK = {
     B: () => {
       if (s.is('openB')) return true;
@@ -95,7 +96,7 @@ export function floor3Events(g, data) {
     },
     update(dt) {
       if (g.player.x < 0) s.set('west');
-      girl.update(dt); echo.update(dt); patrol.update(dt); behind.update(dt); locker.update(dt); if (s.is('chime')) dim.update(dt); if (mirror && !g.closeup.isOpen()) { mirror = false; g.say(T.mirrorAfter); }
+      nerves.update(dt); girl.update(dt); echo.update(dt); patrol.update(dt); behind.update(dt); locker.update(dt); if (s.is('chime')) dim.update(dt); if (mirror && !g.closeup.isOpen()) { mirror = false; g.say(T.mirrorAfter); }
       piano.update(dt); jintai.update(dt); kaidan.update(dt);
       // 手あらい場の パーツが のこっていれば、近くで 水の 音がする
       const w = data.things.find(t => t.id === 'part_lungs');
