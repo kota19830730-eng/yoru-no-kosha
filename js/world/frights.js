@@ -1,17 +1,17 @@
 // びっくり演出の 見せ方（mysteries/frights.js の v を 見る だけ）。
 import * as THREE from 'three';
 import * as TX from './textures.js';
-import { makeGirl, makeStatue, makeWatcher } from './figures.js';
+import { makeGirl, makeStatue, makeWatcher, wavingArm } from './figures.js';
 import { batch } from './builder.js';
 import { HAND_AT, CURTAIN } from '../mysteries/frights.js';
 
 // 3階：ろうかの おくの 人かげ。かみで 顔が 見えない。2周目は 手を ふる
 export function girlView(game, keep, root) {
-  const v = game.mysteries.girl.v, m = makeGirl(keep, { glow: 2.4 }), g = m.root; g.position.set(v.at[0], 0, v.at[1]); root.add(g); let k = 0, time = 0;
+  const v = game.mysteries.girl.v, m = makeGirl(keep, { glow: 2.4 }), g = m.root; g.position.set(v.at[0], 0, v.at[1]); root.add(g); const bye = wavingArm(keep, m); let k = 0, time = 0, up = 0;
   return dt => {
     time += dt; k += ((v.here ? 1 : 0) - k) * Math.min(1, dt * (v.here ? 1.5 : 7)); m.set(k, time); if (!g.visible) return; if (!v.here) g.position.x -= dt * k * 2;
     g.rotation.y = Math.atan2(game.player.x - g.position.x, game.player.z - g.position.z); m.head.rotation.set(0.2, 0, v.wave ? 0.1 : 0.16 + Math.sin(time * 0.7) * 0.03);
-    if (v.wave) m.arms[1].rotation.z = 2.5 + Math.sin(time * 7) * 0.28;
+    up = v.wave ? Math.min(1, up + dt / 0.6) : 0; bye(up, time * 8);
   };
 }
 // 2階：まどの 白い 手形

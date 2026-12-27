@@ -2,6 +2,7 @@
 // 立ちすがたは うでを ななめ下に ひらいた 形。動かす ときは pose() の かずで（ほねを じかに 回さない）。
 import * as THREE from 'three';
 import { shape, NOISE, grid } from './clay.js';
+import { limb, bend } from './wavearm.js';
 
 const HEAD = 1.18, HS = 1.13, A = 0.68, SA = Math.sin(A), CA = Math.cos(A), SH = [0.104, 0.988], EL = 0.18, clamp = v => v < 0 ? 0 : v > 1 ? 1 : v, step = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); };
 const B = { hips: 0, chest: 1, head: 2, armL: 3, foreL: 4, armR: 5, foreR: 6, thighL: 7, shinL: 8, thighR: 9, shinR: 10, tailL: 11, tailR: 12, mask: 13 };
@@ -59,9 +60,9 @@ const BASE = `
   }`, `{ // 顔
     skin=1.; gloss=.17; h=fine*.00007; c=uSkin*(.95+.1*g); float cheek=exp(-pow(length((vec2(m-.047,p.y+.036))/vec2(.021,.0155)),2.))*step(.02,p.z),nose=exp(-pow(length((p.xy-vec2(0.,-.028))/vec2(.0105,.008)),2.))*step(.06,p.z); c=mix(c,red,.62*cheek+.32*nose+.55*smoothstep(.07,.084,m)*step(-.04,p.y)*step(p.y,.03)); c=mix(dark,c,smoothstep(.0,.62,ao));
     if(p.z>.03){ float s=sign(p.x),ex=(m-.0355)/.0195,X=p.x-s*.0355,Y=p.y+.009,up=.0126*(1.-ex*ex)+.0011*ex,lo=-.0088*(1.-pow(abs(ex),2.4))+.0008*ex; up=mix(up,lo+.0003,uBlink); lo=mix(lo,up-.0004,uHappy); float in1=smoothstep(.0,.0009,up-Y)*smoothstep(.0,.0009,Y-lo)*step(abs(ex),1.);
-      vec2 e=vec2(X-uLook.x,Y-uLook.y-.0008); float r=length(e); vec3 w=vec3(.70,.66,.61)*(.62+.38*smoothstep(.0,-.0065,Y-up)); w=mix(w,vec3(.62,.36,.31),.4*smoothstep(.75,1.,-ex)); vec3 iris=mix(uIris,uIris*.22,smoothstep(-.006,.005,e.y)); iris*=.8+.5*noise3(vec3(atan(e.y,e.x)*5.,r*300.,uSeed)); iris=mix(vec3(.012,.008,.007),iris,smoothstep(.0037,.0046,r)); iris*=1.-.75*smoothstep(.0080,.0098,r); w=mix(iris,w,smoothstep(.0094,.0104,r));
-      w=mix(w,vec3(1.6),smoothstep(.0023,.0016,length(e-vec2(-.0029,.0036)))*(1.-uVoid)); w=mix(w,w+.35,smoothstep(.0015,.0006,length(e-vec2(.0034,-.0037)))); w=mix(w,vec3(.002,.002,.004),uVoid); c=mix(c,w,in1); c=mix(c,c*.12,uVoid*(1.-in1)*smoothstep(1.9,.9,length(vec2(ex,Y/.0135)))); gloss=mix(gloss,.12*(1.-uVoid),in1); h*=1.-in1; skin*=1.-in1;
-      float lw=uFit>.5&&uFit<1.5?1.:.72,lash=smoothstep((.0021+.0007*max(ex,0.))*lw,.0011*lw,abs(Y-up-.0009))*smoothstep(1.13,1.02,abs(ex)); c=mix(c,vec3(.020,.012,.010),lash*.94); float under=smoothstep(.0009,.0002,abs(Y-lo+.0003))*smoothstep(1.,.8,abs(ex)); c=mix(c,c*vec3(.45,.33,.3),under*.75); float fold=smoothstep(.0009,.0002,abs(Y-(.0126*(1.-ex*ex)+.0011*ex)-.0046))*smoothstep(.95,.6,abs(ex)); c=mix(c,c*vec3(.66,.5,.45),fold*.9*uEye.x); c=mix(c,vec3(.02,.012,.01),smoothstep(.0011,.0004,abs(Y-up-.0012-(ex-.92)*.018))*step(.78,ex)*step(ex,1.22)*uEye.y);
+      vec2 e=vec2(X-uLook.x,Y-uLook.y-.0008); float r=length(e); vec3 w=vec3(.66,.61,.56)*(.40+.60*smoothstep(.0005,-.0075,Y-up))*(1.-.42*ex*ex); w=mix(w,vec3(.60,.32,.27),.55*smoothstep(.66,.98,-ex)); w=mix(w,uSkin*.7,.35*smoothstep(.0022,.0,Y-lo)); vec3 iris=mix(uIris,uIris*.22,smoothstep(-.006,.005,e.y)); iris*=.8+.5*noise3(vec3(atan(e.y,e.x)*5.,r*300.,uSeed)); iris=mix(vec3(.012,.008,.007),iris,smoothstep(.0037,.0046,r)); iris*=1.-.7*smoothstep(.0070,.0092,r); iris*=.55+.45*smoothstep(.0005,-.0060,Y-up); w=mix(iris,w,smoothstep(.0084,.0099,r));
+      w=mix(w,vec3(1.6),smoothstep(.0019,.0011,length(e-vec2(-.0025,.0027)))*(1.-uVoid)); w+=.16*uIris/(max(uIris.r,.05))*smoothstep(.0060,.0010,length(e-vec2(.0020,-.0040)))*smoothstep(.0084,.0060,r)*(1.-uVoid); w=mix(w,vec3(.002,.002,.004),uVoid); c=mix(c,w,in1); c=mix(c,c*.12,uVoid*(1.-in1)*smoothstep(1.9,.9,length(vec2(ex,Y/.0135)))); gloss=mix(gloss,.12*(1.-uVoid),in1); h*=1.-in1; skin*=1.-in1;
+      float lw=uFit>.5&&uFit<1.5?1.:.72,lt=mix(.0008,.0023,smoothstep(-1.,.7,ex))*lw,lash=smoothstep(lt,lt*.45,abs(Y-up-.0006))*smoothstep(1.10,.98,abs(ex)); c=mix(c,vec3(.032,.018,.014),lash*.9); float under=smoothstep(.0009,.0002,abs(Y-lo+.0003))*smoothstep(1.,.8,abs(ex)); c=mix(c,c*vec3(.55,.40,.36),under*.55*smoothstep(-.9,.6,ex)); { float wide=smoothstep(1.15,.55,abs(ex)),sq=clamp(uHappy*1.6,0.,1.); c*=1.-.30*sq*wide*smoothstep(.0016,.0002,abs(Y-lo+.0052+.0012*ex*ex)); c=mix(c,c*1.09,sq*wide*smoothstep(.0024,.0006,abs(Y-lo+.0028))); } float fold=smoothstep(.0009,.0002,abs(Y-(.0126*(1.-ex*ex)+.0011*ex)-.0046))*smoothstep(.95,.6,abs(ex)); c=mix(c,c*vec3(.66,.5,.45),fold*.7*uEye.x*(1.-.8*smoothstep(.45,.9,uBlink))); c*=1.-.13*smoothstep(1.2,.3,abs(ex))*smoothstep(.0085,.0,Y-up)*step(up,Y); c=mix(c,vec3(.02,.012,.01),smoothstep(.0011,.0004,abs(Y-up-.0012-(ex-.92)*.018))*step(.80,ex)*step(ex,1.12)*uEye.y*.7);
       float bx=(m-.034)/.020,by=.0168+uBrows.y+uRaise*.0045+uBrow*(.5-.5*bx)*.007-(.0042+uBrows.z)*bx*bx+.0012*bx,bw=.0027*uBrows.x*(1.-.55*max(bx,0.))*smoothstep(1.05,.75,abs(bx)); float hairs=noise3(vec3(p.x*900.+p.y*500.,p.y*260.,1.)); c=mix(c,uHair*.8,smoothstep(bw,bw*.35,abs(p.y-by)-.0006*hairs)*step(.0003,bw)*(.62+.3*hairs));
       float mc=-.0565+p.x*p.x*(uOpenMesh>.5?9.:8.); vec3 lip=uSkin*vec3(.86,.44,.39); if(uOpenMesh<.5){ float l=smoothstep(1.1,.55,length(vec2(p.x/.0195,(p.y-mc+.0006)/.0072))); c=mix(c,lip,.62*l); c=mix(c,vec3(.10,.028,.022),smoothstep(.0011,.0004,abs(p.y-mc))*smoothstep(.0225,.0195,m)); }
       else { float hole=length(vec2(p.x/.0205,max(0.,mc-.001-p.y)/.0165)); float l=smoothstep(1.42,1.05,length(vec2(p.x/.0215,(p.y-mc+.0065)/.0112))); c=mix(c,lip,.62*l); if(hole<1.0&&p.y<mc+.0006&&p.z<.0835-p.x*p.x*10.){ skin=0.; float tooth=(1.-uMark.w*step(.0004,p.x)*step(p.x,.0062))*step(mc-.0062,p.y)*step(m,.0172)*step(.0735-p.x*p.x*15.,p.z); vec3 tongue=mix(vec3(.10,.018,.016),vec3(.40,.12,.11),smoothstep(-.064,-.0715,p.y)); c=mix(tongue*(.4+.6*ao),vec3(.74,.70,.62)*(1.-.35*smoothstep(.0007,.0,abs(fract(p.x/.0064+.5)-.5)*.0064)),tooth); gloss=.4; } }
@@ -99,9 +100,7 @@ function materials(o) {
 }
 
 const X = new THREE.Vector3(-1, 0, 0), bends = [-1, 1].map(s => new THREE.Vector3(-CA, -SA * s, 0));
-// うでの むき：ほねの もとの むき（a ひじへ・n 手のひら）を、dir の むき・手のひら palm に あわせる 回し方
-const frame = (a, n) => { const x = a.clone().normalize(), y = n.clone().addScaledVector(x, -n.dot(x)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y))); };
-const LIMB = [-1, 1].map(s => { const a = new THREE.Vector3(s * SA, -CA, 0); return { a, back: frame(a, new THREE.Vector3(-s * CA, -SA, 0)).invert() }; });
+const LIMB = [-1, 1].map(s => limb(s, new THREE.Vector3(s * SA, -CA, 0), new THREE.Vector3(-s * CA, -SA, 0)));
 // o：{ body kidTee・kidSkirt・kidHood, hair, laugh, bag, cap, tie, 色… }。mat を わたすと その 質感で（かがみの かげ）
 export function makeKid(keep, o, mat) {
   const bones = Object.keys(B).map(() => new THREE.Bone()), root = new THREE.Group(), tie = o.hair === 'hairTwin' ? [0.1 * HS, HEAD - 0.036 * HS, -0.046] : [0, HEAD + 0.052 * HS, -0.125];
@@ -112,13 +111,8 @@ export function makeKid(keep, o, mat) {
   return { root, mesh: m, bones: b, u: m.material[0]?.u,
     // side 0＝左（-x）1＝右。swing まえへ ふる・open よこへ ひらく・bend ひじ
     arm(side, swing, open, bend, twist = 0) { const s = side ? 1 : -1, a = side ? b.armR : b.armL; a.rotation.set(-swing, twist * s, s * (open - A)); (side ? b.foreR : b.foreL).quaternion.setFromAxisAngle(bends[side], bend); },
-    // 手のひらを 前に 見せて 手を ふる。いまの うでの 形から u（0〜1）だけ うつる。elbow・hand＝かたから ひじ・ひじから 手への むき（x は 外がわが ＋）、turn 手のひらの むき（0 前・－ 体の がわ）
-    // ねじれは かたと ひじで 半分ずつ うけもつ（ひじだけだと 細く つぶれる）
-    wave(side, u, elbow, hand, turn = 0) {
-      const s = side ? 1 : -1, { a, back } = LIMB[side], up = new THREE.Vector3(elbow[0] * s, elbow[1], elbow[2]).normalize(), top = side ? b.armR : b.armL, low = side ? b.foreR : b.foreL;
-      const fore = frame(new THREE.Vector3(hand[0] * s, hand[1], hand[2]), new THREE.Vector3(Math.sin(turn) * s, 0, Math.cos(turn))).multiply(back), q = new THREE.Quaternion().setFromUnitVectors(a, up), rel = q.clone().invert().multiply(fore);
-      let k = 2 * Math.atan2(rel.x * a.x + rel.y * a.y + rel.z * a.z, rel.w); k = Math.atan2(Math.sin(k), Math.cos(k)) / 2; q.multiply(new THREE.Quaternion().setFromAxisAngle(a, k)); rel.copy(q).invert().multiply(fore); top.quaternion.slerp(q, u); low.quaternion.slerp(rel, u);
-    },
+    // バイバイの うで（wavearm.js の byePose）。いまの うでの 形から u だけ うつる
+    wave(side, u, pose) { const [q, r] = bend(LIMB[side], pose); (side ? b.armR : b.armL).quaternion.slerp(q, u); (side ? b.foreR : b.foreL).quaternion.slerp(r, u); },
     // lift ももを まえへ・bend ひざ
     leg(side, lift, bend, open = 0) { const t = side ? b.thighR : b.thighL; t.rotation.set(-lift, 0, open * (side ? 1 : -1)); (side ? b.shinR : b.shinL).quaternion.setFromAxisAngle(X, -bend); }
   };

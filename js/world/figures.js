@@ -4,6 +4,7 @@ import * as TX from './textures.js';
 import { partGeometry } from './builder.js';
 import { shape, skin, shadow } from './clay.js';
 import { makeKid } from './kid.js';
+import { limb, bend, byePose, smooth } from './wavearm.js';
 import { PARTS, SHAPES, SLOTS } from '../mysteries/jintai.js';
 
 const kit = keep => ({
@@ -67,8 +68,22 @@ export function makeGirl(keep, { ghost = false, glow = 1 } = {}) {
   return { root, head, arms, faces, set(k, time) { root.visible = k > 0.01; for (const m of mats) { m.u.uK.value = k; m.u.uTime.value = time; } if (root.shade) root.shade.material.opacity = 0.8 * Math.min(1, k); } };
 }
 
+// 女の子の うでに ひじを つけて、手を ふれるように する（ふる 場面だけ）。もどり値(u, beat) で ふる。うでは 右（+x）の 1本
+const GHOST = { elbow: [0.62, -0.5, 0.5], hand: [0.2, 1, -0.2], big: 0.36 }, ARM = limb(1, new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, -1)), ELB = 0.225;
+export function wavingArm(keep, girl) {
+  const old = girl.arms[1].children[0], g = keep(old.geometry.clone()), p = g.attributes.position, n = p.count, si = new Uint8Array(n * 4), sw = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) { const k = smooth((-p.getY(i) - ELB + 0.035) / 0.07); si[i * 4 + 1] = 1; sw[i * 4] = 1 - k; sw[i * 4 + 1] = k; }
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+  const top = new THREE.Bone(), low = new THREE.Bone(); low.position.y = -ELB; top.add(low); let bones;
+  const swap = o => { const m = new THREE.SkinnedMesh(g, o.material); m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.set(1, 1, 1); /* 右左 さかさに しない：親ゆびが 顔の がわに くる */ m.renderOrder = o.renderOrder; m.frustumCulled = false; return m; };
+  const m = swap(old), hide = old.children[0] && swap(old.children[0]); m.add(top); if (hide) m.add(hide); girl.arms[1].remove(old); girl.arms[1].add(m); m.updateMatrixWorld(true);
+  bones = keep(new THREE.Skeleton([top, low], [new THREE.Matrix4(), new THREE.Matrix4().makeTranslation(0, ELB, 0)])); m.bind(bones, new THREE.Matrix4()); if (hide) hide.bind(bones, new THREE.Matrix4());
+  return (u, beat) => { u = smooth(u); const [q, r] = bend(ARM, byePose(GHOST, u, beat)), k = Math.min(1, u * 5); girl.arms[1].rotation.z = 0.07 * (1 - k); top.quaternion.identity().slerp(q, k); low.quaternion.identity().slerp(r, k); };
+}
+
 // 見まわりの かげ（3階）。lamp＝手に さげた 明かり
 // 4階の 子「よつば」：きゅう食の 白い ふくと ぼうし、赤い ✕の マスク。形は 子どもと 同じ（kid.js）
+const SMALL = { elbow: [0.6, -0.66, 0.5], hand: [0.2, 1, -0.32], big: 0.32 };
 export function makeYotsuba(keep) {
   const pale = new THREE.Color(0x8f9ba0), warm = new THREE.Color(0xc2987a), k = makeKid(keep, { body: 'kidCoat', hair: 'hairBob', cap: 0x9d9786, lunch: 1, mask: 1, hollow: 1, shape: {}, brows: [0.7, 0.002, 0.003], laugh: false, skin: 0x8f9ba0, hairColor: 0x0c0a0a, top: 0x9a9485, bottom: 0x9a9485, sock: 0x8b887d, toe: 0x59646a, iris: 0x2a2320, seed: 4 }), b = k.bones, m0 = b.mask.position.clone();
   shadow(keep, k.root, 0.62, 0.62, 0.8); let wave = 0;
@@ -77,7 +92,7 @@ export function makeYotsuba(keep) {
   return { root: k.root, k, soft,
     push(t) { for (const s of [0, 1]) { const a = Math.sin(t + s * Math.PI); k.arm(s, 0.92, 0.1, 0.42); k.leg(s, a * 0.42, Math.max(0, -Math.cos(t + s * Math.PI)) * 0.55); } b.chest.rotation.set(0.1, 0, 0); k.root.position.y = Math.abs(Math.sin(t)) * 0.012; },
     // calm＝手を ふる
-    stand(t, q, calm) { soft(q); wave += ((calm && q > 0.9 ? 1 : 0) - wave) * 0.06; k.arm(1, 0.06, 0.1, 0.12); { const w = Math.sin(t * 8); k.arm(0, 0.06 + 0.22 * wave, 0.1 + (1.72 + w * 0.06) * wave, 0.12 * (1 - wave)); if (wave > 0.02) b.foreL.rotation.set(-0.2 * wave, 0, -wave * (0.95 + w * 0.36)); } b.chest.rotation.set(0, 0, Math.sin(t * 0.8) * 0.012); b.head.rotation.set(-0.06, 0, (0.2 - 0.1 * q) + Math.sin(t * 0.9) * 0.03); k.u.uBlink.value = q > 0.95 && Math.sin(t * 1.1) > 0.985 ? 1 : 0; } };
+    stand(t, q, calm) { soft(q); wave += ((calm && q > 0.9 ? 1 : 0) - wave) * 0.06; k.arm(1, 0.06, 0.1, 0.12); k.arm(0, 0.06, 0.1, 0.12); if (wave > 0.01) k.wave(0, Math.min(1, wave * 5), byePose(SMALL, smooth(wave), t * 9)); b.chest.rotation.set(0, 0, Math.sin(t * 0.8) * 0.012); b.head.rotation.set(-0.06, 0, (0.2 - 0.1 * q) + Math.sin(t * 0.9) * 0.03); k.u.uBlink.value = q > 0.95 && Math.sin(t * 1.1) > 0.985 ? 1 : 0; } };
 }
 export function makeWatcher(keep) {
   const { mesh, group } = kit(keep), root = new THREE.Group(), robe = keep(skin('robe', { low: 1.9, sway: 0.1, fade: true, two: true })), bone = keep(skin('bone', { fade: true })), under = shadow(keep, root, 1.5, 1.2);

@@ -2,6 +2,7 @@
 // どこで なにを して、どの 道で 帰るかは CLASS。うごきは core/movie.js の v（crowd・chase・leave・bye）を 見るだけ。
 import * as THREE from 'three';
 import { makeKid } from './kid.js';
+import { byePose, smooth } from './wavearm.js';
 
 const OUT = [[3.82, -1.5], [3.12, -0.65], [3.1, 1.05], [7.6, 1.25], [12, 1.3]];
 // at 立つ 所・face むき・act しぐさ・go どの あいずで 帰るか・late おくれ・path 帰り道（とびらまでは OUT）
@@ -30,7 +31,10 @@ export const CLASS = [
     shape: { eyeW: 0.04, eyeH: 0.08, tilt: -0.2, w: 0.02, jaw: 0.1, puff: 0.004, nose: -0.05, mouth: -0.1 }, brows: [0.8, 0.002, 0.003], lash: 0.7, mark: [0, 1, 0, 0], mood: 'scared' }
 ];
 // 表情：[まゆ（＋こまる・－いたずら）, まゆを 上げる, 目を ほそめて わらう, まぶた]。calm は いつもの 顔
-const MOOD = { calm: [0, 0, 0, 0], bright: [0.1, 0.7, 0, 0], scared: [1, 0.5, 0, -0.1], naughty: [-1, -0.2, 0.15, 0.08], giggle: [0.2, 0.4, 1, 0], cool: [-0.35, 0, 0, 0.1], sleepy: [0.3, 0.5, 0, 0.15] };
+const MOOD = { calm: [0, 0, 0, 0], bright: [0.1, 0.7, 0, 0], scared: [1, 0.5, 0, -0.1], naughty: [-1, -0.2, 0.15, 0.08], giggle: [0.2, 0.4, 0.8, 0], cool: [-0.35, 0, 0, 0.1], sleepy: [0.3, 0.5, 0, 0.15] };
+// 話の すすみぐあいで かわる、2人（a・b）の 気もち。だれかが 話すたびに 1つ すすむ。[a, b]。MOOD と 同じ ならび
+const FEEL = { ask: [0.3, 0.85, 0.06, -0.03], tell: [0.55, 0.65, 0.16, -0.05], secret: [-0.3, 0.05, 0.2, 0.1], fear: [1, 0.75, 0, -0.1], fun: [0.1, 0.35, 0.34, 0], hear: [0.25, 0.45, 0.08, 0], bye: [0.15, 0.55, 0.46, 0], rest: [0.05, 0.1, 0.12, 0.02] };
+const STORY = [['rest', 'rest'], ['ask', 'hear'], ['fun', 'tell'], ['secret', 'hear'], ['fun', 'fear'], ['bye', 'bye']], MORNING = [['rest', 'rest'], ['bye', 'fun'], ['hear', 'ask'], ['secret', 'fun']];
 const { sin, cos, max, min, abs, PI } = Math, mix = (a, b, t) => a + (b - a) * t;
 
 export function createPupils(root, keep) {
@@ -44,31 +48,46 @@ export function createPupils(root, keep) {
     return { o, k, g, pts, len, sum: len.reduce((a, b) => a + b, 0), turn: o.face ?? -PI / 2, seed: i * 2.4, live: 0, up: 0, mood: [0, 0, 0, 0] };
   });
   let time = 0;
+  // 目と 顔：見る 相手を きめる → 目が 先に うごき、頭が おくれて ついて いく。まばたきは ふぞろいに
+  let part = 0, said = '', scene = 0, dice = 5; const rnd = () => (dice = dice * 16807 % 2147483647) / 2147483647, clip = (x, m) => max(-m, min(m, x));
+  const near = kids.map((q, i) => i < 2 ? 1 - i : kids.reduce((best, r, j) => j === i || r.o.run || r.o.act !== 'talk' ? best : best < 0 || Math.hypot(r.o.at[0] - q.o.at[0], r.o.at[1] - q.o.at[1]) < Math.hypot(kids[best].o.at[0] - q.o.at[0], kids[best].o.at[1] - q.o.at[1]) ? j : best, -1));
+  function face(me, i, v, dt, still) {
+    const { o, k, g } = me, b = k.bones, u = k.u, e = me.eye ||= { yaw: 0, nod: 0, x: 0, y: 0, hold: 0, at: 'you', jx: 0, jy: 0, blink: 1 + rnd() * 3, shut: 9 }, speaks = v.who === 'ab'[i], chat = still && (i < 2 || o.act === 'talk');
+    // だれを 見るか。話す 子は「きみ」と 友だちを かわるがわる、聞く 子は 話す 子を 見る
+    if (e.who !== v.who) { e.who = v.who; e.hold = min(e.hold, i < 2 ? 0.12 + rnd() * 0.25 : 9); }
+    if ((e.hold -= dt) < 0) { const before = e.at, other = v.who === 'ab'[1 - i]; e.at = i < 2 ? v.hand > 0 ? 'you' : other ? rnd() < 0.72 ? 'pal' : 'you' : before === 'you' && rnd() < 0.5 ? 'pal' : 'you' : rnd() < 0.75 ? 'pal' : 'off'; e.hold = e.at === 'pal' && !other ? 0.7 + rnd() * 0.8 : 1.3 + rnd() * 1.6; e.jx = (rnd() - 0.5) * 0.5; if (before !== e.at && rnd() < 0.7) e.shut = min(e.shut, 0); }
+    if ((e.tick = (e.tick || 0) - dt) < 0) { e.tick = 0.25 + rnd() * 0.9; e.sx = (rnd() - 0.5) * 0.09; e.sy = (rnd() - 0.5) * 0.06; } // 目は じっと して いない
+    let yaw = 0, nod = 0; const pal = kids[near[i]];
+    if (chat && (e.at === 'you' ? v.px !== undefined && i < 2 : e.at === 'pal' && pal)) { const x = e.at === 'you' ? v.px : pal.g.position.x, y = e.at === 'you' ? v.py : 1.2, z = e.at === 'you' ? v.pz : pal.g.position.z, dx = x - g.position.x, dz = z - g.position.z, w = Math.atan2(dx, dz) - me.turn; yaw = clip(Math.atan2(sin(w), cos(w)), 1.25); nod = -Math.atan2(y - 1.2 * g.scale.y, Math.hypot(dx, dz)); } else if (chat) { yaw = e.jx; nod = 0.12; }
+    const headYaw = clip(yaw * 0.72, 0.85); if (chat) { e.yaw += (headYaw - e.yaw) * min(1, dt * 4.2); e.nod += (nod * 0.5 - e.nod) * min(1, dt * 4.2); b.head.rotation.y = b.head.rotation.y * 0.35 + e.yaw; b.head.rotation.x += e.nod; b.chest.rotation.y += e.yaw * 0.14; }
+    const ax = chat ? yaw - b.head.rotation.y - b.chest.rotation.y : 0, ay = chat ? -(nod - b.head.rotation.x - b.chest.rotation.x) : 0, snap = min(1, dt * 28); e.x += (clip(sin(clip(ax + (e.sx || 0), 1.2)) * 0.0125, 0.0066) - e.x) * snap; e.y += (clip(sin(clip(ay + (e.sy || 0), 1)) * 0.011, 0.0034) - e.y) * snap; u.uLook.value.set(e.x, e.y);
+    // まばたき：すばやく とじて ゆっくり ひらく。ときどき 2回
+    if ((e.blink -= dt) < 0) { e.shut = 0; e.blink = rnd() < 0.16 ? 0.3 : 1.6 + rnd() * 3.4; } e.shut += dt; const c = e.shut, shut = c < 0.07 ? c / 0.07 : c < 0.1 ? 1 : max(0, 1 - (c - 0.1) / 0.16);
+    // 気もち
+    const table = v.crowd > 1 ? MORNING : STORY, on = i < 2 ? 1 : o.run || sin(time * 0.55 + me.seed) + 0.5 * sin(time * 1.27 + me.seed) > 0 ? 1 : 0.25, want = i < 2 ? FEEL[v.hand > 0 || !still && v.crowd < 2 ? 'bye' : table[min(part, table.length - 1)][i]] : MOOD[o.mood]; me.mood = me.mood.map((q, n) => q + (want[n] * on - q) * min(1, dt * 5.5));
+    const [brow, raise, smile, lid] = me.mood, beat = speaks ? max(0, sin(time * 3.3 + me.seed)) * 0.35 : 0; u.uBrow.value = brow; u.uRaise.value = raise + beat; u.uHappy.value = smile; u.uBlink.value = max(shut, min(0.9, (o.lids ?? 0.2) + lid - beat * 0.08 + max(0, -e.y) * 45 - smile * 0.1));
+  }
   // 「じゃあね」：ひじを まげて 手のひらを 見せ、ひじから 先を ふる。a は 大きく、b は 小さく はやく。帰りはじめても 少し ふりながら おろす
   const BYE = [{ side: 0, elbow: [0.78, -0.3, 0.5], hand: [0.2, 1, -0.38], big: 0.4, pace: 10.5, late: 0 }, { side: 1, elbow: [0.6, -0.72, 0.5], hand: [0.22, 1, -0.32], big: 0.3, pace: 12.5, late: 0.25 }];
   function bye(me, i, v, dt, still) {
     const y = BYE[i]; if (!y) return; me.wait = v.hand > 0 ? (me.wait || 0) + dt : 0; const want = me.wait > y.late ? 1 : 0; me.up = max(0, min(1, me.up + max(-dt / 0.9, min(dt / 0.45, want - me.up)))); if (!me.up) { me.beat = 0; return; }
-    const { k } = me, b = k.bones, u = me.up * me.up * (3 - 2 * me.up), on = max(0, u * 1.4 - 0.4); me.beat = (me.beat || 0) + dt * y.pace; const w = sin(me.beat) * on, lag = sin(me.beat - 0.7) * on, s = y.side ? 1 : -1;
-    // 手は 体の 前を とおって 上がる（下 → 前 → 上）
-    const a = PI * u, front = sin(a); k.wave(y.side, min(1, me.up * 5), [mix(0.14, y.elbow[0], u) + w * 0.07, mix(-1, y.elbow[1], u) + abs(w) * 0.03, mix(0, y.elbow[2], u)], [mix(0.1, y.hand[0], u) + w * y.big, -cos(a) * y.hand[1], y.hand[2] * u + front * 0.9], lag * 0.3 - (1 - u) * PI / 2);
+    const { k } = me, b = k.bones, u = smooth(me.up); me.beat = (me.beat || 0) + dt * y.pace; const pose = byePose(y, u, me.beat), { w, lag } = pose, s = y.side ? 1 : -1; k.wave(y.side, min(1, me.up * 5), pose);
     b.chest.rotation.z -= s * (0.05 * u + 0.018 * w) * still; b.head.rotation.z += s * (0.07 * u - 0.02 * lag) * still; if (still) { b.head.rotation.x *= 1 - u; k.arm(1 - y.side, 0.06, 0.15, 0.25 + 0.05 * u); k.u.uOpen.value = 0.75 + 0.25 * u; }
   }
   return {
     update(dt, v) {
       time += dt; all.visible = v.crowd > 0; if (!all.visible) return;
+      if (scene !== v.crowd) { scene = v.crowd; part = 0; said = ''; } if (v.who !== said) { said = v.who; if (said === 'a' || said === 'b') part++; }
       kids.forEach((me, i) => {
         const { o, k, g, pts, len, sum, seed } = me, b = k.bones, raw = v.crowd > 1 ? 0 : (v[o.go] || 0) * 1.32 - (o.late || 0), f = max(0, min(1, raw)); let d = f * sum, n = 0;
         g.visible = f < 1 && !(v.crowd > 1 && (o.run || o.notMorning)); if (!g.visible) return; while (n < len.length - 1 && d > len[n]) d -= len[n++];
         const [p, q] = [pts[n], pts[n + 1]], r = d / len[n], go = f > 0, t = time + seed; g.position.set(p[0] + (q[0] - p[0]) * r, 0, p[1] + (q[1] - p[1]) * r);
         const want = go ? Math.atan2(q[0] - p[0], q[1] - p[1]) : o.face ?? me.turn, turn = Math.atan2(sin(want - me.turn), cos(want - me.turn)); me.turn += turn * min(1, dt * 7); g.rotation.y = me.turn;
-        // まばたき・目の 向き
-        const wink = (t * 0.31 + i * 0.37) % 1; { // ときどき その 子らしい 表情に なる（話して いる ときは ずっと）
-          const on = o.run || (i < 2 && v.who === 'ab'[i]) || sin(t * 0.55) + 0.5 * sin(t * 1.27) > (i < 2 ? 0.5 : 0) ? 1 : 0.15, want = MOOD[v.hand > 0.5 && i < 2 ? 'bright' : o.mood]; me.mood = me.mood.map((q, c) => q + (want[c] * on - q) * min(1, dt * 5)); k.u.uBrow.value = me.mood[0]; k.u.uRaise.value = me.mood[1]; k.u.uHappy.value = me.mood[2]; k.u.uBlink.value = max((o.lids ?? 0.08) + me.mood[3], 1 - abs(wink - 0.5) / 0.022); } k.u.uLook.value.set(sin(Math.floor(t * 0.9) * 2.3) * 0.0017, sin(Math.floor(t * 0.7) * 1.7) * 0.0008);
         k.u.uOpen.value = o.laugh ? 0.75 : 1; const sway = go ? sin(f * sum * 11) * 0.12 : sin(t * 1.3) * 0.03; b.tailL.rotation.set(go ? -0.18 : 0, 0, sway); b.tailR.rotation.set(go ? -0.18 : 0, 0, sway);
         if (go) { // 歩く・走る
           const w = f * sum * (o.run ? 4.3 : 5.8), big = o.run ? 0.85 : 0.46; b.hips.position.y = 0.6 - (o.run ? 0.035 : 0.012) + abs(cos(w)) * (o.run ? 0.06 : 0.016); b.hips.rotation.set(o.run ? 0.14 : 0.03, sin(w) * 0.1, 0); b.chest.rotation.set(o.run ? 0.12 : 0.02, -sin(w) * 0.22, 0); b.head.rotation.set(o.run ? -0.2 : -0.03, sin(w) * 0.1, sin(t * 1.1) * 0.03);
           for (const s of [0, 1]) { const a = w + (s ? PI : 0); k.leg(s, sin(a) * big + (o.run ? 0.18 : 0.06), max(0, cos(a)) * (o.run ? 1.35 : 0.75) + 0.1); k.arm(s, -sin(a) * (o.run ? 0.85 : 0.4), 0.16, o.run ? 1.5 : 0.3); }
-          bye(me, i, v, dt, 0); return;
+          bye(me, i, v, dt, 0); face(me, i, v, dt, 0); return;
         }
         // 立って いる：かた足に 体重・いき
         const lean = sin(t * 0.45), breath = sin(t * 1.7); b.hips.position.set(lean * 0.014, 0.6 - 0.004, 0); b.hips.rotation.set(0, 0, lean * 0.035); b.chest.rotation.set(0.02 + breath * 0.012, sin(t * 0.33) * 0.06, -lean * 0.05); b.head.rotation.set(0.02, sin(t * 0.8) * 0.12, sin(t * 1.1) * 0.05 + lean * 0.03);
@@ -80,7 +99,7 @@ export function createPupils(root, keep) {
         }
         if (o.act === 'write' && v.crowd < 2) { k.arm(1, 2.15 + sin(t * 9) * 0.05, 0.1 - sin(t * 2.3) * 0.16, 0.5 + sin(t * 7) * 0.08); b.head.rotation.x = -0.2; }
         if (o.act === 'look') { b.head.rotation.y = sin(t * 0.6) * 0.5; b.chest.rotation.y = sin(t * 0.6 - 0.3) * 0.15; for (const s of [0, 1]) k.arm(s, 0.42, 0.2, 1.75, 0.5); } // ひもを にぎって 待つ
-        bye(me, i, v, dt, 1);
+        bye(me, i, v, dt, 1); face(me, i, v, dt, 1);
       });
     }
   };

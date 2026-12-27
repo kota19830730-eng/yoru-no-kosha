@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import * as TX from './textures.js';
 import { write } from './ink.js';
 import { batch } from './builder.js';
-import { makeGirl, makeJintai, makeWatcher } from './figures.js';
+import { makeGirl, makeJintai, makeWatcher, wavingArm } from './figures.js';
 import { createPupils } from './pupils.js';
 import { makeKid } from './kid.js';
 import { wear } from './clay.js';
@@ -62,14 +62,14 @@ export function createCast(scene) {
   let ghosts = null; const inkMat = () => keep(new THREE.MeshBasicMaterial({ color: 0x14100e }));
   function build() {
     const all = group(), who = [[5.55, 0.42], [6.95, 0.5], [6.2, 0.95], [5.14, 0.7]].map(([x, z]) => { const g = group(all, x, 0, z); g.home = [x, z]; return g; });
-    const girl = makeGirl(keep, { ghost: true }), jin = makeJintai(keep); who[0].add(girl.root); who[1].add(jin.body); who[2].scale.setScalar(0.66);
+    const girl = makeGirl(keep, { ghost: true }), jin = makeJintai(keep), bye = wavingArm(keep, girl); who[0].add(girl.root); who[1].add(jin.body); who[2].scale.setScalar(0.66);
     const tall = group(all, 7.62, 0, 0.36), watcher = makeWatcher(keep); tall.home = 7.62; tall.scale.setScalar(0.88); tall.rotation.y = Math.PI; tall.add(watcher.root); // ライトを かして くれた 見まわりの かげ
     const step = batch().box([-0.42, 0.2, -0.16, 0.42, 0.5, 0.16], 0x6b767e).box([-0.42, 0.5, -0.16, 0.42, 0.506, 0.16], 0x87939b); for (const s of [-1, 1]) step.box([s * 0.2 - 0.035, 0.03, -0.04, s * 0.2 + 0.035, 0.2, 0.03], 0x4e5558).box([s * 0.2 - 0.05, 0, -0.05, s * 0.2 + 0.05, 0.05, 0.12], 0x3a4145); mesh(step.build(), paint, who[2]);
     const white = keep(new THREE.MeshBasicMaterial({ color: 0xd9d4c2 })), ink = inkMat(); for (const s of [-1, 1]) { mesh(new THREE.CircleGeometry(0.062, 20), white, who[2], s * 0.12, 0.37, 0.168); mesh(new THREE.CircleGeometry(0.026, 14), ink, who[2], s * 0.12, 0.37, 0.171); }
     const orb = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: keep(TX.spirit()), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }))); orb.scale.setScalar(0.42); who[3].add(orb);
     // 朝の ろうか（うすぐらい かべ）。まえに 立つ 子が 見えるように。まどの うしろ だけ（ひろげると、あいた 戸の むこうに はしが 見える）
     const dim = mesh(new THREE.PlaneGeometry(3.3, 3), keep(new THREE.MeshBasicMaterial({ color: 0x39434a, fog: false })), root, 5.05, 1.5, 1.6); dim.rotation.y = Math.PI;
-    ghosts = { dim, all, who, girl, jin, orb, tall, watcher };
+    ghosts = { dim, all, who, girl, bye, jin, orb, tall, watcher };
   }
 
   let time = 0; const tone = new THREE.Color();
@@ -104,7 +104,7 @@ export function createCast(scene) {
         orb.position.y = 1.62 + Math.sin(time * 1.5) * 0.05; girl.root.position.y = 0.06 + Math.sin(time * 1.2) * 0.03; girl.head.rotation.z = Math.sin(time * 1.1) * 0.05; jin.head.rotation.y = Math.sin(time * 0.8) * 0.12;
       } else { // 朝：1人だけ 手を ふりに 来て、ころぶ
         const g = who[0], w = v.wave, f = v.fall; who.forEach((o, i) => { o.visible = i === 0 && f < 0.9; }); g.position.set(7.4 - w * 1.05 + f * 0.25, 0.3 - f * 1.3, 0.5); g.rotation.set(0, 2.65, -f * 0.7);
-        const arm = girl.arms[1]; arm.rotation.z = 0.07 + w * (2.45 + Math.sin(time * 9) * 0.32); girl.head.rotation.z = Math.sin(time * 4) * 0.08 * w;
+        ghosts.bye(w, time * 9.5); girl.head.rotation.z = (0.08 + Math.sin(time * 9.5 - 0.7) * 0.025) * w;
       }
     },
     dispose() { wear.value = 1; for (const s of swaps) s.m.map = s.night; if (hour) hour.m.map = hour.night; root.removeFromParent(); for (const o of trash) o.dispose(); fog.color.copy(before); scene.background.copy(back); fog.density = density; }
