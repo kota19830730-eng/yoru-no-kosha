@@ -2,7 +2,7 @@
 //   open＝ブラウザも 開く／ lan＝同じ Wi-Fi の タブレットからも 見られるようにする
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 const root = path.resolve(__dirname, '..');
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.txt': 'text/plain', '.jpg': 'image/jpeg' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.txt': 'text/plain', '.jpg': 'image/jpeg', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 function create() {
   return http.createServer((req, res) => {
     let p; try { p = decodeURIComponent(req.url.split('?')[0]); } catch (e) { res.writeHead(400); return res.end(); }

@@ -13,7 +13,8 @@ const KANJI = '一右雨円王音下火花貝学気九休玉金空月犬見五�
     let e = ''; try { execFileSync(process.execPath, ['--check', path.join(root, f)], { stdio: 'pipe' }); } catch (x) { e = String(x.stderr).slice(0, 300); }
     if (e) ok(false, '書きまちがい ' + f, e);
   }
-  const { T } = await load('js/text/ja.js'), texts = JSON.stringify(T).replace(/<ruby>.*?<\/ruby>/g, '');
+  { const { make } = require('./pack.js'), m = make(); ok(m.old === m.text, '電波なしの 一覧（sw.js）が 新しい', m.old === m.text ? m.version : 'node tools/pack.js を 動かす'); }
+  const { T } = await load('js/text/ja.js'), texts = JSON.stringify(T).replace(/<ruby>.*?<\/ruby>/g, '').replace(/「(ホーム画面に追加|共有)」/g, '') /* 端末の ボタンの 名前は そのまま 書く */;
   const hard = [...new Set(texts.match(/\p{Script=Han}/gu) || [])].filter(c => !KANJI.includes(c));
   ok(!hard.length, 'ことば：小3までの漢字だけ', hard.join(''));
 

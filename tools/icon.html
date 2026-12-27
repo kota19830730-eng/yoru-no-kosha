@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8"><title>ホーム画面の アイコンを かく（tools/icon.js が つかう）</title>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three'; import * as F from '../js/world/figures.js'; import { write } from '../js/world/ink.js';
+const N = 512, paper = f => { const c = document.createElement('canvas'); c.width = c.height = N; f(c.getContext('2d')); return c; };
+let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+// Android は まるや しずくの 形に 切りぬくので、大事な ものは まん中の 8わり（はしから 51）の 中に 入れる
+const poly = (g, c, p) => { g.fillStyle = c; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.fill(); };
+window.ICONS = {
+  // 月と 校舎。1つだけ 明るい まどに だれか いる
+  school: () => paper(g => {
+    g.fillStyle = '#16264f'; g.fillRect(0, 0, N, N);
+    g.fillStyle = '#e6dcb4'; g.beginPath(); g.arc(330, 178, 116, 0, 7); g.fill();
+    g.fillStyle = 'rgba(150,140,110,.28)'; for (const [x, y, r] of [[366, 140, 24], [392, 200, 15], [345, 110, 11], [300, 118, 16]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+    // すこし ゆがんだ 校舎（まん中に 時計の とう）
+    poly(g, '#070b17', [[0, 292], [150, 280], [152, 176], [214, 122], [278, 172], [280, 276], [512, 262], [512, 512], [0, 512]]);
+    g.fillStyle = '#cfc7a6'; g.beginPath(); g.arc(215, 206, 32, 0, 7); g.fill(); g.strokeStyle = '#070b17'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(215, 206); g.lineTo(233, 212); g.moveTo(215, 206); g.lineTo(203, 228); g.stroke();
+    const win = (x, y, w, h, c) => { poly(g, c, [[x, y + 2], [x + w, y], [x + w - 1, y + h], [x + 1, y + h + 2]]); };
+    for (const x of [22, 98, 358, 434]) win(x, x < 200 ? 318 : 306, 54, 66, '#1d2f5c'); for (const x of [22, 98, 358, 434]) win(x, 420, 54, 66, '#182850');
+    win(174, 288, 128, 150, '#ffcf5c');
+    // まどの 人かげ：こちらを 見て いる
+    g.fillStyle = '#070b17'; g.beginPath(); g.ellipse(240, 360, 29, 34, 0.12, 0, 7); g.fill(); g.beginPath(); g.moveTo(190, 440); g.quadraticCurveTo(196, 392, 240, 390); g.quadraticCurveTo(284, 392, 290, 440); g.fill();
+    g.fillStyle = '#ffcf5c'; for (const x of [230, 251]) { g.beginPath(); g.arc(x, 360, 4.6, 0, 7); g.fill(); }
+    g.fillStyle = '#070b17'; g.fillRect(170, 436, 136, 9);
+  }),
+  // 黒板の「夜」を ライトが てらす
+  board: () => paper(g => {
+    g.fillStyle = '#0a1512'; g.fillRect(0, 0, N, N); g.save(); g.beginPath(); g.ellipse(262, 252, 214, 206, 0.2, 0, 7); g.clip(); g.fillStyle = '#3c6350'; g.fillRect(0, 0, N, N);
+    for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(225,235,220,${0.02 + rnd() * 0.05})`; g.lineWidth = 4 + rnd() * 16; const x = rnd() * N, y = rnd() * N; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 90 + rnd() * 90, y - 20 - rnd() * 30); g.stroke(); } g.restore();
+    g.fillStyle = '#f6f1dc'; write(g, '夜', 256, 256, 330, { seed: 4, wild: 0.7 });
+  }),
+  // 見まわりの かげ（ゲームの 中の 3D そのまま）
+  shadow: () => paper(g => {
+    const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.5; r.setSize(N * 2, N * 2, false);
+    const s = new THREE.Scene(); s.background = new THREE.Color(0x22386e); s.add(new THREE.HemisphereLight(0x7f9be0, 0x3a3c50, 1.6)); const t = new THREE.PointLight(0xffe0a8, 5, 9, 1.2); t.position.set(-1, 1.6, 1.4); s.add(t);
+    const o = F.makeWatcher(q => q, 0), b = new THREE.Group(); b.add(o.root || o.body); b.rotation.y = 0.2; s.add(b); o.set(1, 1);
+    const c = new THREE.PerspectiveCamera(22, 1, 0.05, 50); c.position.set(0, 1.8, 2.1); c.lookAt(0, 1.8, 0); r.render(s, c); g.drawImage(r.domElement, 0, 0, N, N);
+  })
+};
+window.__yoru = 1;
+</script>

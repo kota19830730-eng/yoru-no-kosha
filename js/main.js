@@ -24,6 +24,7 @@ import { floor4Events } from './world/floor4events.js';
 import { createProps4 } from './world/props4.js';
 import { createProps1 } from './world/props1.js';
 import { loadSave, storeSave, storeClear, isClear, storeEighth, isSeen, storeSeen, loadOdoroki, storeOdoroki } from './core/save.js';
+import { startOffline } from './core/offline.js';
 import { createZukan } from './core/zukan.js';
 import { buildFloor } from './world/builder.js';
 import { createProps3 } from './world/props3.js';
@@ -228,7 +229,7 @@ function boot() {
     watch(raw);
   }
 
-  title.show(false); apply(); $('lookVerb').textContent = T.inspect; go.disabled = false; setTimeout(prepare, 400);
+  title.show(false); apply(); $('lookVerb').textContent = T.inspect; go.disabled = false; setTimeout(prepare, 400); startOffline(() => !begun && $('sheet').hidden);
   renderer.setAnimationLoop(frame);
 
   // 検査用（#debug のときだけ）

@@ -77,8 +77,8 @@ body:not(.touch) .tag::after { counter-increment: n; content: counter(n); positi
 #go:active { translate: 0 2px; }
 #go:focus-visible { background: #fff6da; text-decoration: underline 3px var(--pencil); text-underline-offset: 6px; }
 #go:disabled { opacity: .5; }
-#setting, #again, #top { min-height: 48px; padding: 0 4px; font-size: 19px; font-weight: 700; color: var(--bone); border-bottom: 2px solid var(--pencil); }
-#setting:focus-visible, #again:focus-visible, #top:focus-visible { outline: 2px solid var(--bone); outline-offset: 4px; }
+#setting, #again, #top, #install { min-height: 48px; padding: 0 4px; font-size: 19px; font-weight: 700; color: var(--bone); border-bottom: 2px solid var(--pencil); }
+#setting:focus-visible, #again:focus-visible, #top:focus-visible, #install:focus-visible { outline: 2px solid var(--bone); outline-offset: 4px; }
 #help { display: grid; grid-template-columns: auto 1fr; gap: 5px 20px; font-size: 18px; line-height: 1.5; text-shadow: 0 0 6px #000; }
 #help dt { font-weight: 700; color: var(--bone); }
 #help dd { color: #d5dbea; }
@@ -276,3 +276,7 @@ html:has(.ended), .ended { background: #f6e6c4; } .ended #view { visibility: hid
 .book .eight::before { color: #5f7f45; } .book .eight .word { margin-left: 0; }
 .zbook.nine .zgrid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px 9px; } .zbook.nine .zcard { padding: 4px 4px 0; } .zbook.nine .zcard > b { font-size: 11px; letter-spacing: -.06em; } .zbook.nine .zcard .zq { font-size: 30px; }
 @media (max-height: 460px) { .zbook.nine .zgrid { gap: 9px 6px; } .zbook.nine .zcard > b { font-size: 8.2px; letter-spacing: -.09em; } }
+/* ホーム画面に 入れる */
+#install { white-space: nowrap; } #sheet.how .step { color: var(--ink); font-size: 20px; font-weight: 700; }
+@media (max-height: 460px) { #sheet.how .step { font-size: 17px; } }
+@media (max-width: 800px) { #buttons { gap: 16px; } #menu #go { min-width: 0; padding-left: 18px; padding-right: 18px; letter-spacing: .04em; white-space: nowrap; } #menu #buttons button:not(#go) { padding: 0; font-size: 16px; white-space: nowrap; } }
