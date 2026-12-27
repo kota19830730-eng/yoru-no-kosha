@@ -25,7 +25,7 @@ function reshape(p, f) {
   if (front) { const cx = s * 0.0355, g = bell((x - cx) / 0.027, (y + 0.004) / 0.027) * front, a = s * (f.tilt || 0) * g, dx = (x - cx) * (1 + (f.eyeW || 0) * g), dy = (y + 0.009) * (1 + (f.eyeH || 0) * g); x = cx + dx * Math.cos(a) - dy * Math.sin(a) + s * (f.gap || 0) * g; y = -0.009 + dx * Math.sin(a) + dy * Math.cos(a);
     const m = bell(x / 0.034, (y + 0.061) / 0.017) * front; x *= 1 + (f.mouth || 0) * m; y += m * ((f.up || 0) * x * x * 9 + (f.smirk || 0) * x * 0.3);
     const n = bell(x / 0.016, (y + 0.026) / 0.017) * step(0.07, 0.088, z), k = f.nose || 0; x *= 1 + k * n; y += (y + 0.022) * k * n; z += 0.008 * k * n; }
-  const low = step(0.03, -0.045, y), chin = step(-0.03, -0.092, y) * step(-0.03, 0.02, z), c = bell((Math.abs(x) - 0.05) / 0.045, (y + 0.046) / 0.042, (z - 0.03) / 0.06) * (f.puff || 0) * 0.8; x *= (1 + (f.w || 0) * low) * (1 - (f.jaw || 0) * chin); y -= (f.len || 0) * chin; return [x + s * c, y, z + c * 0.7];
+  const low = step(0.03, -0.045, y), chin = step(-0.03, -0.092, y) * step(-0.03, 0.02, z), c = bell((Math.abs(x) - 0.05) / 0.045, (y + 0.046) / 0.042, (z - 0.03) / 0.06) * (f.puff || 0) * 0.8; x *= (1 + (f.w || 0) * (f.w > 0 ? 0.55 : 0.8) * low) * (1 - (f.jaw || 0) * (f.jaw > 0 ? 0.6 : 0.8) * chin); y -= (f.len || 0) * chin; return [x + s * c, y, z + c * 0.7];
 }
 function merge(o) {
   const list = [[0, o.body], [1, o.laugh ? 'kidLaugh' : 'kidSmile'], [2, o.hair]]; if (o.bag) list.push([3, 'kidBag']); if (o.glasses) list.push([6, 'kidGlasses']); if (o.cap) list.push([4, o.lunch ? 'kidLunch' : 'kidCap']); if (o.mask) list.push([7, 'kidMask']); if (o.hair === 'hairTail') list.push([5, 'tieTail']); if (o.hair === 'hairTwin') list.push([5, 'tieTwin']);
