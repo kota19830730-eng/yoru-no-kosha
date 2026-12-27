@@ -6,6 +6,7 @@ import { makeGirl, makeJintai } from './figures.js';
 import { stairLabel } from '../mysteries/kaidan.js';
 import { createSeals } from './seals.js';
 import { girlView, patrolView } from './frights.js';
+import { createMirrorView } from './mirrorview.js';
 import { T } from '../text/ja.js';
 
 const ease = k => k * k * (3 - 2 * k), black = n => [0, 1, 3, 4, 5].includes(n % 7); // ド から 数えて 右に 黒い けんが ある音
@@ -59,7 +60,7 @@ export function createProps3(data, game) {
 
   const girl = girlView(game, keep, root), patrol = patrolView(game, keep, root);
   let time = 0;
-  return { root,
+  return { root, reflect: createMirrorView(root, keep),
     update(dt) {
       time += dt;
       keys.forEach((m, i) => { const k = piano.v.keys[i]; m.position.y = -0.012 * Math.min(1, k * 3); m.material.emissiveIntensity = k * 0.9; });

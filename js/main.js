@@ -46,7 +46,7 @@ function boot() {
   let data, player, floor, game, props, floorNo = 0, next = null;
   const lights = createLights(scene, { x: 0, y: 0, z: 0, color: 0x7dffb4, power: 0.8, distance: 7 });
 
-  const audio = createAudio(), sound = (n, o) => audio.play(n, o);
+  const audio = createAudio(), sound = (n, o) => { audio.play(n, o); if (n === 'jolt' && options.sound && navigator.vibrate) navigator.vibrate(140); }; // びっくりは 手にも つたわる（できる 端末だけ）
   let playing = false, begun = false, first = false; // first＝はじまりの 場面から
   const input = createInput(canvas, $('stick'), {
     onUnlock: () => setPlaying(false),
@@ -196,6 +196,7 @@ function boot() {
     stage.update(dt, camera, floorNo, !begun);
     camera.updateMatrixWorld();
     lights.update(camera, dt, movie ? movie.v.day || movie.v.moon : game.dawn, movie ? 0 : game.dim);
+    if (game.mirror && game.mirror.g && closeup.isOpen()) { props.reflect(renderer, scene, lights, game.mirror, dt); lights.update(camera, 0, game.dawn, game.dim); }
     renderer.render(scene, camera);
     watch(raw);
   }

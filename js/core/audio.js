@@ -134,6 +134,14 @@ export const SOUNDS = {
   breath(k, t) { const o = k.out(0.7, 0, 0.7); k.hiss(o, t, { f: 420, to: 1100, filter: 'bandpass', q: 1.6, gain: 0.3, attack: 0.5, decay: 0.35 }); k.hiss(o, t + 0.8, { f: 900, to: 300, filter: 'bandpass', q: 1.4, gain: 0.26, attack: 0.12, decay: 0.7 }); },
   // 石こうが ゆかを こする
   grind(k, t, { pan = 0, vol = 0.8 } = {}) { const o = k.out(0.8 * vol, pan, 0.9); k.hiss(o, t, { f: 620, to: 900, filter: 'bandpass', q: 1.8, gain: 0.42, attack: 0.05, decay: 0.24 }); k.hiss(o, t + 0.04, { f: 2300, filter: 'bandpass', q: 3, gain: 0.16, attack: 0.04, decay: 0.16 }); k.tone(o, t, { type: 'triangle', f: 96, to: 82, gain: 0.16, decay: 0.24 }); },
+  // びっくりの 音：ドンッ＋キィッ（ふきょう和音）。さいごは リミッターが おさえるので われない
+  jolt(k, t, { pan = 0, vol = 1 } = {}) {
+    const o = k.out(0.62 * vol, pan, 0.8), low = k.ctx.createBiquadFilter(); low.type = 'lowpass'; low.frequency.setValueAtTime(6500, t); low.frequency.exponentialRampToValueAtTime(900, t + 1.3); low.connect(o);
+    k.tone(o, t, { f: 118, to: 36, glide: 0.35, gain: 0.95, attack: 0.003, decay: 0.75 }); k.tone(o, t, { type: 'triangle', f: 196, to: 74, glide: 0.2, gain: 0.5, attack: 0.002, decay: 0.3 }); k.hiss(o, t, { f: 2600, gain: 0.9, attack: 0.002, decay: 0.09 });
+    for (const [f, d] of [[932, 0], [987, 0.012], [1397, 0.004], [1480, 0.02], [1976, 0.008], [2093, 0.026]]) for (const [a, l] of [[0, 0.32], [0.19, 1.1]]) k.tone(low, t + d + a, { type: 'sawtooth', f: f * (a ? 1.06 : 0.94), to: f * (a ? 0.93 : 1.06), glide: l, gain: a ? 0.12 : 0.17, attack: 0.006, decay: l });
+  },
+  // ぬれた ガラスを ふく（キュッ）
+  wipe(k, t, { pan = 0 } = {}) { const o = k.out(0.5, pan, 0.4); k.hiss(o, t, { f: 1300, to: 2300, filter: 'bandpass', q: 1.2, gain: 0.2, attack: 0.08, decay: 0.3 }); for (let i = 0; i < 5; i++) k.tone(o, t + 0.05 + i * 0.05, { type: 'triangle', f: 1050 + i * 70 + r(-25, 25), to: 1250 + i * 80, glide: 0.05, gain: 0.07, attack: 0.012, decay: 0.05 }); },
   // うしろに いた！（ヒュッ と 上がる ふきょう和音。大きさは おさえる）
   sting(k, t) { const o = k.out(0.62, 0, 1.1); for (const [f, to] of [[392, 523], [415, 554], [587, 831], [622, 880]]) k.tone(o, t, { type: 'triangle', f, to, glide: 0.09, gain: 0.13, attack: 0.012, decay: 0.75 }); k.tone(o, t, { f: 82, to: 46, gain: 0.4, decay: 0.4 }); k.hiss(o, t, { f: 900, to: 3600, filter: 'bandpass', q: 1, gain: 0.22, attack: 0.02, decay: 0.3 }); },
   locker(k, t, { pan = 0 } = {}) { const o = k.out(0.85, pan, 0.8); for (const [d, v] of [[0, 1], [0.17, 0.5], [0.3, 0.28]]) { k.tone(o, t + d, { type: 'triangle', f: 210, to: 120, gain: 0.4 * v, decay: 0.14 }); k.hiss(o, t + d, { f: 1300, filter: 'bandpass', q: 2.2, gain: 0.6 * v, decay: 0.12 }); k.tone(o, t + d, { f: 740, gain: 0.08 * v, decay: 0.3 }); } },
@@ -179,10 +187,10 @@ export const SOUNDS = {
 };
 
 export function createAudio() {
-  let kit = null, on = true, wind = null, wait = 12;
+  let kit = null, on = true, wind = null, still = null, wait = 12;
   const AC = window.AudioContext || window.webkitAudioContext;
   function ambience() {
-    const { ctx, noise } = kit, master = ctx.createGain(), s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain(); master.connect(kit.master);
+    const { ctx, noise } = kit, master = ctx.createGain(); still = ctx.createGain(); const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain(); master.connect(still); still.connect(kit.master);
     s.buffer = noise; s.loop = true; f.type = 'bandpass'; f.frequency.value = 320; f.Q.value = 1.1; g.gain.value = 0.045;
     l.frequency.value = 0.07; lg.gain.value = 150; l.connect(lg); lg.connect(f.frequency); // 風が 強くなったり 弱くなったり
     s.connect(f); f.connect(g); g.connect(master); s.start(); l.start();
@@ -198,7 +206,9 @@ export function createAudio() {
       kit.ctx.resume().catch(() => {}); level();
     },
     pause() { if (kit && kit.ctx.state === 'running') kit.ctx.suspend().catch(() => {}); },
-    play(name, opt) { if (kit && on && kit.ctx.state === 'running') SOUNDS[name](kit, kit.ctx.currentTime + 0.01, opt); },
+    // しーん と させる（びっくりの まえ・あと）。sec 秒で もどる
+    hush(sec = 3) { if (!still) return; const g = still.gain, t = kit.ctx.currentTime; wait = Math.max(wait, sec + 3); g.cancelScheduledValues(t); g.setTargetAtTime(0, t, 0.08); g.setTargetAtTime(1, t + sec, 0.9); },
+    play(name, opt) { if (name === 'hush') { this.hush(opt && opt.sec); return; } if (name === 'jolt') this.hush(2.5); if (kit && on && kit.ctx.state === 'running') SOUNDS[name](kit, kit.ctx.currentTime + 0.01, opt); },
     night(on) { if (wind) wind.gain.setTargetAtTime(on ? 1 : 0.12, kit.ctx.currentTime, 0.4); }, // 夜の 風と ひくい 音。ひるまは ほとんど けす
     update(dt) { if (wind && (wait -= dt) < 0) { wait = r(15, 32); this.play(Math.random() < 0.6 ? 'creak' : 'drip'); } },
     get on() { return on; },

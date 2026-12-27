@@ -16,7 +16,7 @@ export function floor1Events(g, data) {
   g.met = () => { g.sound('stomp', { vol: 0.8 }); g.say(g.options.scare ? T.kinjiroMeet : T.kinjiroMeetSoft); };
   // つかまった：暗く なって、ほけん室で 目が さめる。持ち物は なくならない
   g.caught = () => {
-    g.sound('caught');
+    g.sound('jolt', { vol: 0.8 }); g.sound('caught');
     g.veilOver(() => { Object.assign(g.player, { ...data.safe, pitch: 0, vx: 0, vz: 0 }); kinjiro.reset(); g.after(0.5, () => { g.say(s.is('caughtOnce') ? T.caughtAgain : T.caughtFirst); s.set('caughtOnce'); }); });
   };
   const kinjiro = createKinjiro(g, data);

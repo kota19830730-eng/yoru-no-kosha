@@ -69,6 +69,12 @@ const CLASS = [
   { at: [3.9, -5.35], face: -0.9, act: 'talk', go: 'leave', late: 0.22, path: [[3.84, -4], ...OUT], skin: S2, hair: 0x211917, cut: 'twin', tie: 0xd98a9c, top: 0xb9a2cf, bottom: 0x3f4f5c, skirt: true, bag: 0x9b6a4a, bag2: 0x7d5238 }
 ];
 
+// 1人だけ（かがみに うつる 自分）。くらい かげに して、顔は 見せない
+export function makeKid(keep, o) {
+  const mat = keep(new THREE.MeshLambertMaterial({ color: 0x0c1018 })), root = new THREE.Group(), part = (geo, x, y) => { const m = new THREE.Mesh(keep(geo), mat); m.position.set(x, y, 0); root.add(m); return m; };
+  part(body(o), 0, 0); part(head(o), 0, HEAD - 0.01).scale.set(0.8, 0.93, 0.86); for (const q of [-1, 1]) part(leg(o), q * 0.062, HIP); return { root, arms: [-1, 1].map(q => part(arm(o), q * 0.128, SHOULDER - 0.045)) };
+}
+
 export function createPupils(root, keep) {
   const mat = keep(new THREE.MeshLambertMaterial({ vertexColors: true })), all = new THREE.Group(); root.add(all);
   const cv = document.createElement('canvas'); cv.width = cv.height = 64; { const g = cv.getContext('2d'), f = g.createRadialGradient(32, 32, 4, 32, 32, 32); f.addColorStop(0, 'rgba(20,8,4,.7)'); f.addColorStop(1, 'rgba(20,8,4,0)'); g.fillStyle = f; g.fillRect(0, 0, 64, 64); }

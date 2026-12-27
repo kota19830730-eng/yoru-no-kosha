@@ -21,10 +21,12 @@ export function createLights(scene, lamp) {
     // みどりの 明かり（ひじょうぐち）を その階の 場所へ
     place(l) { green.position.set(l.x, l.y, l.z); green.color.set(l.color); green.intensity = l.power; green.distance = l.distance; },
     // bright＝ライト明るめ、hand＝懐中電灯を もっている
-    set(o) { bright = o.bright; hand = o.hand; scene.fog.density = CFG.fog.density * (bright ? CFG.bright.fog : 1); base = hand ? L.torch * (bright ? CFG.bright.torch : 1) : 0; near.intensity = hand ? L.near * (bright ? CFG.bright.near : 1) : 0; },
+    set(o) { bright = o.bright; hand = o.hand; scene.fog.density = CFG.fog.density * (bright ? CFG.bright.fog : 1); base = hand ? L.torch * (bright ? CFG.bright.torch : 1) : 0; },
+    // かがみの けしきを うつす あいだだけ。つぎの update で もとに もどる
+    mirror(cam, dim) { torch.intensity = base * 0.42 * (1 - dim * 0.97); near.intensity = 0; all.intensity = L.ambient * (bright ? CFG.bright.ambient : 1) * (1 - dim * 0.6); torch.position.copy(cam.position); cam.getWorldDirection(torch.target.position).multiplyScalar(6).add(cam.position); near.position.copy(cam.position); torch.target.updateMatrixWorld(); },
     // 手に持っているように、ほんの少し おくれて ついてくる
     update(camera, dt, dawn = 0, dim = 0) {
-      torch.intensity = base * (1 - dim * 0.8); dust(camera, dt, hand ? (1 - dim) * (1 - dawn) : 0);
+      near.intensity = hand ? L.near * (bright ? CFG.bright.near : 1) : 0; torch.intensity = base * (1 - dim * 0.8); dust(camera, dt, hand ? (1 - dim) * (1 - dawn) : 0);
       all.intensity = L.ambient * (bright ? CFG.bright.ambient : 1) + dawn * 1.5; all.color.copy(night[0]).lerp(day[0], dawn * 0.8); all.groundColor.copy(night[1]).lerp(day[1], dawn * 0.8);
       camera.getWorldDirection(aim);
       if (first) { dir.copy(aim); first = false; }
