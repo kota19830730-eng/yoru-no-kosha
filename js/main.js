@@ -59,7 +59,7 @@ function boot() {
   const items = createItems($('items'), { onPick: i => { if (playing) game.showItem(i); } });
   const closeup = createCloseup($('closeup'), { sound, onChange: open => { input.setModal(open); document.body.classList.toggle('closeup', open); if (!open && playing && !touch) input.lock(); } });
   const peek = createPeek($('peek')), ending = createEnding($('ending'), { sound }); let ended = false;
-  const title = createTitle({ touch, onStart: begin, onChange: apply }), options = Object.assign(title.options, { clear: isClear(), last: loadOdoroki(), onOdoroki: storeOdoroki }), stage = createStage(scene);
+  const title = createTitle({ touch, onStart: begin, onChange: apply, kept: () => kept }), options = Object.assign(title.options, { clear: isClear(), last: loadOdoroki(), onOdoroki: storeOdoroki }), stage = createStage(scene);
   function apply() { audio.setOn(options.sound); lights.set({ bright: options.bright, hand: begun }); }
   // ひとりごと（ヒント）。読まなくても じゃまに ならない
   let whisperLeft = 0;
@@ -70,6 +70,15 @@ function boot() {
     const [make, events, createProps] = FLOORS[n]; floorNo = n; data = make(!!carry && carry.flags.includes('hard'), !!carry && carry.flags.includes('back')); floor = buildFloor(data, n); scene.add(floor.root); lights.place(data.lamp); player = createPlayer(data.start, data.colliders);
     game = createGame({ data, player, message, closeup, sound, onItems: bag => items.draw(bag), onWhisper, options, events, carry, onLeave: to => { next = to; }, onEnd: finish });
     props = createProps(data, game); scene.add(props.root); renderer.compile(scene, camera); items.draw(game.bag()); whisper.hidden = true; whisperLeft = 0; if (keepOld) drop();
+  }
+  // とちゅうの きろく：1秒ごとに 見て、かわって いたら のこす。kept＝いま 遊んでいる ぶんが のこっている
+  let kept = false, stamp = '', tick = 0;
+  function keep() { const c = game.snapshot(); if (!c) return; const now = JSON.stringify([floorNo, c.items, c.flags, c.caught, c.mid]); if (now === stamp) return; stamp = now; storeSave(floorNo, c); kept = true; }
+  // はじまりと おわりの 場面は さわらずに 見るので、そのあいだ だけ 画面が ひとりでに 消えない ように する
+  let awake = null, asking = false;
+  function stayAwake(on) {
+    if (!on) { if (awake) awake.release().catch(() => {}); awake = null; return; } if (awake || asking || !navigator.wakeLock) return;
+    asking = true; navigator.wakeLock.request('screen').then(l => { awake = l; l.addEventListener('release', () => { if (awake === l) awake = null; }); }).catch(() => {}).finally(() => { asking = false; });
   }
   const saved = loadSave(); loadFloor(saved ? saved.floor : 3, saved || undefined);
 
@@ -102,23 +111,26 @@ function boot() {
     if (on === playing) return;
     playing = on; input.setActive(on);
     if (on) title.hide(); pauseBtn.hidden = !on || !touch; $('hud').hidden = !on;
-    if (on) audio.resume(); else { audio.pause(); title.show(true); go.focus(); }
+    if (on) audio.resume(); else { if (begun && !movie && !ended && !next && !soon) keep(); stayAwake(false); audio.pause(); title.show(true); go.focus(); }
     if (on && !begun) { begun = true; apply(); if (first) play(opening({ scare: options.scare, again: options.clear }), isSeen(), () => { storeSeen(); game.start(); }); else game.start(); }
   }
   // スマホ・タブレットは 横むきで 遊ぶ。できる 端末（Android）では 全画面にして 横に 固定。できない とき（iPhone）は「横むきに してね」
   const upright = matchMedia('(orientation: portrait)'), turn = $('turn');
   turn.querySelector('p').textContent = T.turnTitle; turn.querySelector('small').textContent = T.turnNote;
+  // Android は 画面の 向きの ロックが かかっていても、おせば 横に できる
+  const turnGo = $('turnGo'), note = turn.querySelector('small'); turnGo.textContent = T.turnGo; turnGo.hidden = !(document.documentElement.requestFullscreen && screen.orientation && screen.orientation.lock); note.hidden = !turnGo.hidden;
+  turnGo.addEventListener('click', async () => { if (!await sideways()) { turnGo.hidden = true; note.hidden = false; } });
   function turned90() { turn.hidden = !(touch && upright.matches); if (!turn.hidden) setPlaying(false); }
   upright.addEventListener('change', turned90); turned90();
   async function sideways() {
-    try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch (e) { /* 固定できない 端末は 案内だけ */ }
+    try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); return true; } catch (e) { return false; /* 固定できない 端末は 案内だけ */ }
   }
   // はじめる・つづける。fresh＝はじめから。hard＝むずかしい（はじめから の ときだけ えらべる）
-  function begin(e, fresh, hard) { if (touch) sideways(); if (fresh && !begun) first = true; if (first && !begun) { if (hard || saved) loadFloor(3, hard ? { items: [], flags: ['hard'], fresh: true } : undefined, floorNo === 3); } else if (ready && !begun) { ready.dispose(); ready = null; } setPlaying(true); go.blur(); if (!touch && e.pointerType !== 'touch') input.lock(); }
+  function begin(e, fresh, hard) { if (touch) sideways(); if (!begun && !fresh) kept = true; if (fresh && !begun) first = true; if (first && !begun) { if (hard || saved) loadFloor(3, hard ? { items: [], flags: ['hard'], fresh: true } : undefined, floorNo === 3); } else if (ready && !begun) { ready.dispose(); ready = null; } setPlaying(true); go.blur(); if (!touch && e.pointerType !== 'touch') input.lock(); }
   // さいごの 画面：記ねんしゃしんを とってから、朝の 紙へ
   function finish() {
     const hard = game.state.is('hard'), seen = isClear(); storeClear(); prompt.hidden = true;
-    const v = game.mysteries.kimi.v, k = game.mysteries.kinjiro.v, rank = !options.scare ? T.ranks[3] : T.ranks[k.caught ? k.caught < 3 ? 1 : 2 : 0]; k.yaw = 0.35; const photo = stage.photo(renderer, scene, v, () => { for (let i = 0; i < 40; i++) props.update(0.05); }, (cam) => { lights.set({ bright: true, hand: true }); lights.update(cam, 9, 0.8); }); resize();
+    const v = game.mysteries.kimi.v, k = game.mysteries.kinjiro.v, c = game.state.caught, all = c.kinjiro + c.other, rank = T.ranks[!options.scare ? 3 : !all ? 0 : all < 3 ? 1 : c.kinjiro > 2 ? 2 : 4]; k.yaw = 0.35; const photo = stage.photo(renderer, scene, v, () => { for (let i = 0; i < 40; i++) props.update(0.05); }, (cam) => { lights.set({ bright: true, hand: true }); lights.update(cam, 9, 0.8); }); resize();
     // みんなの 目で 見た はじまり → 朝の 教室 → しゃしんと 手紙
     soon = () => { loadFloor(3); play(epilogue(), seen, () => { ended = true; playing = false; input.setActive(false); pauseBtn.hidden = true; $('hud').hidden = true; document.body.classList.add('ended'); ending.show(photo, rank, hard); }); };
   }
@@ -178,11 +190,12 @@ function boot() {
   function frame(now) {
     const raw = Math.max(0, (now - last) / 1000), dt = Math.min(raw, CFG.player.maxStep); last = now;
     if (soon) { const f = soon; soon = null; f(); }
+    if ((tick += raw) > 1) { tick = 0; stayAwake(playing && !!movie && !movie.waiting()); if (playing && !movie && !next) keep(); }
     if (playing && movie) { const l = turned(input.takeLook()); movie.turn(l.x, l.y); movie.update(dt); audio.night(!movie.v.day); if (!movie.v.day) lights.place(cast.lamp(movie.v) || data.lamp); else lights.place(cast.lamp(movie.v)); }
     else if (playing) {
       const x = player.x, z = player.z;
       message.update(dt); game.update(dt); closeup.update(dt); audio.update(dt);
-      if (next) { const c = { ...game.state.carry(), from: floorNo }; storeSave(next, c); loadFloor(next, c); next = null; game.start(); }
+      if (next) { const c = { ...game.state.carry(), from: floorNo }; storeSave(next, c); kept = true; loadFloor(next, c); next = null; game.start(); }
       if (whisperLeft > 0 && !message.isOpen() && (whisperLeft -= dt) <= 0) whisper.hidden = true;
       if (game.busy()) player.vx = player.vz = 0;
       else if (game.hiding) { player.vx = player.vz = 0; game.peek(turned(input.takeLook())); }

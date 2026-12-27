@@ -77,8 +77,8 @@ body:not(.touch) .tag::after { counter-increment: n; content: counter(n); positi
 #go:active { translate: 0 2px; }
 #go:focus-visible { background: #fff6da; text-decoration: underline 3px var(--pencil); text-underline-offset: 6px; }
 #go:disabled { opacity: .5; }
-#setting, #again { min-height: 48px; padding: 0 4px; font-size: 19px; font-weight: 700; color: var(--bone); border-bottom: 2px solid var(--pencil); }
-#setting:focus-visible, #again:focus-visible { outline: 2px solid var(--bone); outline-offset: 4px; }
+#setting, #again, #top { min-height: 48px; padding: 0 4px; font-size: 19px; font-weight: 700; color: var(--bone); border-bottom: 2px solid var(--pencil); }
+#setting:focus-visible, #again:focus-visible, #top:focus-visible { outline: 2px solid var(--bone); outline-offset: 4px; }
 #help { display: grid; grid-template-columns: auto 1fr; gap: 5px 20px; font-size: 18px; line-height: 1.5; text-shadow: 0 0 6px #000; }
 #help dt { font-weight: 700; color: var(--bone); }
 #help dd { color: #d5dbea; }
@@ -192,7 +192,7 @@ body:not(.touch) .tag::after { counter-increment: n; content: counter(n); positi
 .page button:focus-visible { outline: 2px dashed var(--ink); outline-offset: 2px; } .page .slip { display: block; margin: 18px 0 0 auto; color: var(--paper); background: #33363c; } .page .slip:hover { background: #474b53; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; } .way { padding: 20px 14px 22px; text-align: left; border: solid #6f6a5b; border-width: 2px 3px 3px 2px; } .way b { display: block; margin-bottom: 8px; font-size: 23px; } .way span { display: block; font-size: 18px; line-height: 1.55; word-break: keep-all; }
 .way:hover, .way:focus-visible { background: #fff6da; border-color: var(--pencil); } #mild b { color: #2f5f86; } #normal b { color: #8c3426; }
-#again { white-space: nowrap; } #setting { white-space: nowrap; }
+#again, #setting, #top { white-space: nowrap; }
 
 /* ---- おわり：朝の 色の つくえに、しゃしんと 手紙 */
 #veil.morning { background: #f6e6c4; }
@@ -220,6 +220,7 @@ html:has(.ended), .ended { background: #f6e6c4; } .ended #view { visibility: hid
 
 /* ---- 横むきに してね */
 #turn { position: fixed; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 24px; text-align: center; background: var(--night); color: var(--bone); }
+#turn .slip { min-height: 72px; padding: 16px 40px 19px; font-size: 27px; }
 #turn svg { width: min(58vw, 270px); } #turn p { font-size: clamp(26px, 7vw, 40px); font-weight: 700; } #turn small { font-size: clamp(16px, 4.2vw, 21px); line-height: 1.7; white-space: pre-line; color: var(--moon); }
 
 /* ---- むずかしい：3まいに やぶれた がくふ・7つの パーツ */

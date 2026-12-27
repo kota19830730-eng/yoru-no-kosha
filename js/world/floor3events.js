@@ -14,6 +14,7 @@ export function floor3Events(g, data) {
   // back＝1階から もどってきた：シャッターも 階だんも 開いた まま
   const s = g.state, hard = s.is('hard'), back = s.is('back'); s.flags.delete('down');
   if (back) { g.openNow('S'); for (const id of ['shutter', 'step', 'keyB', 'sheet']) g.remove(id); }
+  if (g.mid && s.is('shutter')) g.openNow('S');
   const piano = createPiano(g, data.piano), jintai = createJintai(g, data.jintai), kaidan = createKaidan(g, data.stairs);
   const lost = createLost(g, 3, who => { if (who === 'girl') piano.v.ghost = 1; }), kasane = createKasane(g);
   const both = () => s.is('piano') && s.is('jintai');
@@ -67,6 +68,8 @@ export function floor3Events(g, data) {
 
   return {
     mysteries: { piano, jintai, kaidan, girl, patrol, odoroki, lost, kasane }, height: x => kaidan.height(x),
+    // チャイムの まえは みじかいので のこさない（「始めから」を うっかり おしても、まえの きろくが すぐには 消えない）
+    canSave: () => (back || s.is('chime')) && !s.is('down') && !(kaidan.v.running && !s.is('kaidan')), pocket: () => s.is('jintai') ? [] : Object.values(jintai.v.fill).map(p => 'part_' + p),
     start() { if (!back) g.say(T.intro); else if (!s.is('back3')) { s.set('back3'); g.after(1, () => g.say(T.floor3Back)); } },
     inspect(t) {
       if (t.door) door(t.door);

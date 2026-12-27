@@ -9,8 +9,8 @@ const $ = id => document.getElementById(id);
 const VALUES = { scare: [true, false], bright: [false, true], speed: [0, 1, 2], sound: [true, false] };
 
 // onStart(e, again)＝はじめる・つづける。onChange＝せっていが かわった
-export function createTitle({ touch, onStart, onChange }) {
-  const menu = $('menu'), go = $('go'), again = $('again'), setting = $('setting'), sheet = $('sheet');
+export function createTitle({ touch, onStart, onChange, kept = () => false }) {
+  const menu = $('menu'), go = $('go'), again = $('again'), setting = $('setting'), top = $('top'), sheet = $('sheet');
   const saved = loadSetting(), options = saved || { ...SETTING }; let known = !!saved, from = null, resting = false;
   const changed = () => { known = true; storeSetting(options); onChange(options); };
   const shut = () => { sheet.hidden = true; if (from) from.focus({ preventScroll: true }); from = null; };
@@ -40,6 +40,8 @@ export function createTitle({ touch, onStart, onChange }) {
   };
   go.addEventListener('click', begin(false)); again.addEventListener('click', begin(true)); again.textContent = T.again;
   setting.textContent = T.setting; setting.addEventListener('click', settings);
+  // ひとやすみ から はじめの ページへ。kept()＝いま 遊んだ ぶんが のこっているか
+  top.textContent = T.toTop; top.addEventListener('click', () => pickOne(top, T.topTitle, [[T.topWays[0][0], kept() ? T.topWays[0][1] : T.topLose], T.topWays[1]], ['topYes', 'topNo'], T.topFoot, (e, i) => i ? onStart(e, false) : location.reload()));
   sheet.addEventListener('click', e => { if (e.target === sheet) shut(); });
   addEventListener('keydown', e => { if (e.code === 'Escape' && !sheet.hidden) shut(); });
 
@@ -51,7 +53,7 @@ export function createTitle({ touch, onStart, onChange }) {
       if (paused) $('title').textContent = T.paused; else $('title').innerHTML = titleSvg(document.title);
       const back = !paused && !!loadSave(); $('reading').textContent = paused ? '' : isClear() ? T.titleClear : T.titleReading;
       $('help').replaceChildren(...(touch ? T.helpTouch : T.helpPC).flatMap(([k, t]) => [make('dt', '', k), make('dd', '', t)]));
-      go.textContent = paused ? T.resume : back ? T.goOn : T.start; again.hidden = !back;
+      go.textContent = paused ? T.resume : back ? T.goOn : T.start; again.hidden = !back; top.hidden = !paused;
     },
     hide() { menu.hidden = true; sheet.hidden = true; }
   };

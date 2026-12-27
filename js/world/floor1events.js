@@ -51,8 +51,10 @@ export function floor1Events(g, data) {
       }));
     }
   };
+  if (g.mid && s.has('page') && !s.is('kinjiro')) { Object.assign(g.player, data.safe); kinjiro.reset(); } // 追われている とちゅう：ほけん室から
   return {
     mysteries: { keybox, kinjiro, kimi, curtain, odoroki, lost, kasane }, height: () => 0,
+    canSave: () => !s.is('out'), // げんかんが あいたら さいごまで ひとつづき
     start() { if (!s.has('note')) s.give('note'); if (s.is('back')) { g.after(1, () => g.say(lost.all() ? T.floor1BackAll : T.floor1Back)); return; } g.after(1, () => g.say(T.floor1Intro, () => g.closeup.open('note', note()))); },
     inspect(t) {
       if (t.door === 'X') {

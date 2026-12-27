@@ -11,6 +11,9 @@ const AWAY = [999, 999, 999, 999], AXIS = { x: 0, y: 1, z: 2 };
 export function createGame({ data, player, message, closeup, sound, onItems, onWhisper = () => {}, events, options = { scare: true }, carry, onLeave = () => {}, onEnd = () => {} }) {
   const later = [], doors = {}, walls = data.boxes.filter(o => o.m === 'wall').map(o => o.b);
   { const at = carry && data.arrive && data.arrive[carry.from]; if (at) { Object.assign(player, at); data.respawn = at; } } // ほかの 階から もどってきた とき
+  // mid＝階の とちゅうからの つづき。とった 物は 消し、出てきた 物は 出しておく
+  const mid = carry && carry.mid, gone = new Set(mid ? mid.gone : []), shown = new Set(mid ? mid.shown : []);
+  for (const t of data.things) { if (gone.has(t.id)) t.gone = true; if (shown.has(t.id)) t.hidden = false; }
   let idle = 0, level = 0, goal = '', veil = carry && !carry.fresh ? { t: 1, run: null } : null; // 階を うつった ときは くらい ところから
   // もちものの ならび。もけいの パーツは 1まいの 荷札に まとめる
   const bag = () => { const out = []; for (const id of state.items) { const k = id.startsWith('part_') ? 'parts' : id.startsWith('sheet') ? 'sheet' : id.startsWith('book_') ? 'books' : id.startsWith('kami') ? 'kami' : id, o = out.find(q => q.id === k); if (o) o.count++; else out.push({ id: k, count: 1 }); } return out; };
@@ -25,7 +28,7 @@ export function createGame({ data, player, message, closeup, sound, onItems, onW
 
   const hideK = CFG.hide;
   const game = {
-    state, doors, player, closeup, options, bag, busy, random: options.random || Math.random, veil: veil ? 1 : 0,
+    state, doors, player, closeup, options, bag, busy, mid: !!mid, random: options.random || Math.random, veil: veil ? 1 : 0,
     leave: floor => onLeave(floor), from: carry && carry.from,
     // はじめから 開いた ままに する（もどってきた 階）
     openNow(id) { const d = doors[id]; d.open = true; d.moving = false; d.t = 1; block(d, false); },
@@ -50,9 +53,11 @@ export function createGame({ data, player, message, closeup, sound, onItems, onW
       d.open = !d.open; d.moving = true; if (!d.open) block(d, true);
       sound(d.sound || 'door'); return true;
     },
-    take(thing) { thing.gone = true; state.give(thing.id); sound('pickup'); },
-    show(id) { for (const t of data.things) if (t.id === id) t.hidden = false; },
-    remove(id) { for (const t of data.things) if (t.id === id) t.gone = true; },
+    take(thing) { thing.gone = true; gone.add(thing.id); state.give(thing.id); sound('pickup'); },
+    show(id) { shown.add(id); for (const t of data.things) if (t.id === id) t.hidden = false; },
+    remove(id) { gone.add(id); for (const t of data.things) if (t.id === id) t.gone = true; },
+    // とちゅうの きろく。なにかが 起きている さいちゅう（ことば・まく・あとで 起きる こと）は null
+    snapshot() { if (busy() || later.length || !story.canSave()) return null; const c = state.carry(); c.items.push(...(story.pocket ? story.pocket() : [])); return { ...c, from: game.from, mid: { gone: [...gone], shown: [...shown] } }; },
     // いま 見ている物
     target(dir) { return busy() || game.hiding ? null : pick([player.x, player.y + CFG.player.eye, player.z], dir || direction(player.yaw, player.pitch), data.things, walls, CFG.reach); },
     prompt(t) {
@@ -96,7 +101,7 @@ export function createGame({ data, player, message, closeup, sound, onItems, onW
     }
   };
   const story = events(game, data);
-  Object.assign(game, { start: story.start, mysteries: story.mysteries, solved: story.solved, arrived: story.arrived, looped: story.looped, goal: story.goal });
+  Object.assign(game, { start: () => mid ? onWhisper(T.midStart) : story.start(), mysteries: story.mysteries, solved: story.solved, arrived: story.arrived, looped: story.looped, goal: story.goal });
   data.heightAt = story.height; player.y = 0;
   return game;
 }

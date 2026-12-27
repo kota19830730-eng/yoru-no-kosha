@@ -194,6 +194,43 @@ const KANJI = '一右雨円王音下火花貝学気九休玉金空月犬見五�
     ok(['card', 'books', 'shelf', 'portrait', 'door2'].every(k => T.hints[k]?.length), N + 'ヒントの 文が ある');
   }
 
+  // ---- とちゅうの きろく：1つ すすむたびに きろくから やりなおしても、さいごまで とけるか
+  {
+    const store = {}; globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } };
+    const { loadSave, storeSave } = await load('js/core/save.js'), { PIECES, LONG } = await load('js/mysteries/piano.js'), { FAKES } = await load('js/mysteries/jintai.js'), { HARD_CODE } = await load('js/mysteries/keybox.js'), pl = F.places;
+    for (const hard of [false, true]) {
+      const N = 'つづき（' + (hard ? 'むずかしい' : 'ふつう') + '）：'; let P, G, S, floor = 3, times = 0; const lost = [];
+      const set = Q => { P = Q; G = P.game; S = G.state; };
+      // きろくして、とじて、ひらく。inHand＝のこる はずの 持ち物
+      const reopen = (what, inHand = [...S.items]) => {
+        if (P.closeup.kind) P.closeup.close(); let c = null; for (let i = 0; i < 300 && !(c = G.snapshot()); i++) P.run(0.1); if (!c) { lost.push(what + ' のこせない'); return; }
+        storeSave(floor, c); const q = loadSave(), flags = [...S.flags]; if (!q || q.floor !== floor) { lost.push(what + ' よめない'); return; }
+        set(play({ scare: false, hard, floor, carry: q })); G.start(); times++; P.run(2);
+        if (P.log.length || P.closeup.kind) lost.push(what + ' ことばが 出る'); if ([...S.items].sort().join() !== inHand.sort().join()) lost.push(what + ' 持ち物 ' + S.items); if (!flags.every(f => S.is(f))) lost.push(what + ' 旗'); if (!isFree(P.player.x, P.player.z, r, P.data.colliders)) lost.push(what + ' めりこみ');
+      };
+      const doors = (...list) => { for (const k of list) if (!G.doors[k].open) { G.toggleDoor(k); P.run(1.2); } }, grab = (id, x, z) => { if (!P.use(id, x, z) || !S.has(id)) lost.push('拾えない ' + id); P.read(); if (P.closeup.kind) P.closeup.close(); };
+      set(play({ scare: false, hard })); G.start(); P.read(); P.use('A2', 8.9, -0.7); P.run(1); grab('keyB', 3.9, -3.2); P.run(1); ok(G.snapshot() === null, N + 'チャイムの まえは のこさない'); P.use('B1', 15.1, 0.9); P.read(); P.run(1); grab('sheet', 18.7, -3.5); P.run(3); ok(G.snapshot() === null, N + 'チャイムを 待っている とちゅうは のこさない'); P.run(12);
+      reopen('チャイム'); grab('note', 2.6, 1.5); reopen('ノート');
+      if (hard) for (const q of [['sheet_b', 8.7, -4.05], ['sheet_c', -14.0, -1.4]]) { grab(...q); reopen(q[0]); }
+      const parts = [['part_gut', -13.6, -2.4], ['part_stomach', -3.9, -3.8], ['part_heart', 18.7, -3.5], ['part_lungs', 12.4, 1.3], ...(hard ? [['part_heart2', -16.75, -4.2], ['part_lungs2', -16.7, -1.3], ['part_stomach2', -14.45, -4.2]] : [])]; for (const q of parts) { grab(...q); reopen(q[0]); }
+      { const all = [...S.items]; G.mysteries.jintai.place('heart', 'heart'); G.mysteries.jintai.place('gut', 'gut'); reopen('もけいの とちゅう', all); ok(G.mysteries.jintai.held().length === parts.length, N + 'はめかけの パーツは 手もとに もどる'); }
+      for (const k of PARTS) G.mysteries.jintai.place(k, k); P.run(6); ok(S.is('jintai'), N + 'もけい'); reopen('もけい'); (hard ? LONG : LAST).forEach(i => G.mysteries.piano.press(i)); P.run(16); ok(S.is('piano'), N + 'ピアノ'); reopen('ピアノ');
+      ok(P.use('shutter', 25, 1.5), N + 'シャッターを ねらえる'); P.read(); P.run(4); reopen('シャッター'); ok(G.doors.S.open && flood(P.data.colliders, [26.6, 1.5]).has(...pl.hallEast), N + 'シャッターは 開いた まま');
+      G.remove('step'); G.mysteries.kaidan.find(P.data.stairs.fake); P.run(0.5); ok(G.snapshot() === null, N + 'だんが きえている とちゅうは のこさない'); P.run(5); reopen('階だん'); ok(Math.abs(G.mysteries.kaidan.height(33) + 1.8) < 0.02, N + '階だんは 12だんの まま');
+      const next = to => { const c = { ...S.carry(), from: floor }; floor = to; set(play({ scare: false, hard, floor, carry: c })); G.start(); P.run(4); if (P.closeup.kind) P.closeup.close(); };
+      next(2); reopen('2階'); doors('L1'); grab('card', 20.5, -2.2); reopen('カード'); for (const q of [['book_tanuki', 15.8, -4.6], ['book_tebukuro', 21.4, -4.7]]) { grab(...q); reopen(q[0]); } P.use('bookshelf', 13.2, -3.5); P.read(); reopen('本を もどす'); ok(!G.mysteries.shelf.missing(), N + 'もどした 本は たなに ある');
+      ORDER.forEach(G.mysteries.shelf.pull); P.run(1); ok(G.snapshot() === null, N + '本だなが うごく まえは のこさない'); P.run(20); reopen('本だな'); ok(S.is('freed') && G.doors.K.open, N + '本だなは 開いた まま'); for (let i = 0; i < 4; i++) while (G.mysteries.portraits.v.dirs[i] !== TARGET[i]) G.mysteries.portraits.turn(i); P.run(8); reopen('絵'); ok(P.use('W', 1.4, 1.2) && (P.run(1.5), G.doors.W.open), N + '1階への とびら');
+      next(1); reopen('1階'); const box = G.mysteries.keybox; (hard ? HARD_CODE : CODE).forEach((n, i) => box.set(i, n)); box.pull(); P.run(3); reopen('かぎばこ');
+      if (hard) { ok(S.has('keyU') && S.is('box1'), N + '1つ目の ふた'); P.use('curtain', 5.1, -3.2); P.read(); reopen('カーテン'); grab('hankachi', 5.0, -4.2); reopen('ハンカチ'); grab('makura', 3.8, -4.6); reopen('まくら'); P.use('upstairs', 1.2, 1.5); P.read(); P.run(1); next(2); reopen('2階へ もどる'); ok(P.player.x < 2 && G.from === 1, N + '西の とびらの 前から'); next(3); reopen('3階へ もどる'); ok(P.player.x > 26 && G.doors.S.open, N + '階だんの 上から'); grab('efude', -16.8, -4.2); G.mysteries.lost.give('girl', 'hankachi'); P.run(3); reopen('ハンカチを わたす'); ok(!G.mysteries.lost.waits('girl') && S.has('kami1'), N + 'わたした 物は わたした まま'); G.mysteries.lost.give('jintai', 'makura'); P.run(3); next(2); G.mysteries.lost.give('hat', 'efude'); P.run(3); reopen('絵筆を わたす'); next(1); const K = G.mysteries.kasane; for (let i = 0; i < 3; i++) for (let n = 0; n < 9 && !(K.v.at[i][0] === 1 && K.v.at[i][3] === 1); n++) n === 4 ? K.flip(i) : K.turn(i); reopen('紙'); const { INNER } = await load('js/mysteries/kasane.js'), b2 = G.mysteries.keybox; INNER.forEach((n, i) => b2.set(i, n)); b2.pull(); P.run(3); reopen('2つ目の ふた'); }
+      ok(S.has('page') && S.has('keyX') && G.mysteries.keybox.v.open, N + 'かぎと ページ'); { const k = G.mysteries.kinjiro.v; ok(Math.hypot(k.x - P.player.x, k.z - P.player.z) > 2.5 && P.player.z < -0.5, N + 'ページを もった つづきは ほけん室から'); }
+      G.mysteries.kinjiro.still(); ok(P.use('pedestal', 26, -0.6), N + '石の 台'); P.run(6); ok(S.is('kinjiro'), N + 'ページを かえす'); reopen('ページ'); { const d = P.data.things.find(t => t.door === 'X').b; P.use('X', d[0] - 1, (d[2] + d[5]) / 2); } P.read(); ok(S.is('out') && (P.run(3), G.snapshot() === null), N + 'げんかんが あいたら ひとつづき');
+      ok(!lost.length, N + times + '回 とじて ひらいても 同じ', lost.join(' / ')); }
+    // こわい 相手に 追われている つづき・つかまった 回数
+    for (const hard of [false, true]) { const Q = play({ hard, floor: 1, carry: { items: ['note', 'keyX', 'page'], flags: ['metKinjiro', 'box', 'box1'], from: 2, mid: { gone: [], shown: [] } } }); Q.game.start(); Q.run(20); ok(!Q.sounds.includes('caught'), 'つづき：ひらいて すぐ つかまらない' + (hard ? '（むずかしい）' : '')); }
+    { let Q = play({ floor: 1, carry: { items: ['note'], flags: ['metKinjiro'] } }), k = Q.game.mysteries.kinjiro.v; Object.assign(Q.player, { x: k.x + 0.3, z: 1.5 }); Q.run(3); const n = Q.game.state.caught.kinjiro; ok(n === 1, '称号：きんじろうに つかまった 回数', String(n)); Q = play({ floor: 2, carry: { ...Q.game.state.carry(), from: 1 } }); const v = Q.game.mysteries.statue.v; v.awake = true; Object.assign(Q.player, { x: v.x - 0.4, z: v.z, yaw: Math.PI / 2 }); Q.run(3); const c = Q.game.state.caught; ok(c.kinjiro === 1 && c.other === 1, '称号：ほかの 階の 分も 数える', JSON.stringify(c)); Q = play({ floor: 1, carry: { ...Q.game.state.carry(), from: 2 } }); ok(Q.game.mysteries.kinjiro.v.caught === 1, '称号：階を うつっても 0に もどらない'); }
+    storeSave(2, { items: ['note'], flags: [] }); ok(loadSave().floor === 2 && !loadSave().mid, 'つづき：まえの 版の きろくも よめる'); storeSave(3, { items: [], flags: [] }); ok(loadSave() === null, 'つづき：こわれた きろくは つかわない'); delete globalThis.localStorage;
+  }
+
   // ---- びっくり演出：あり なら 1回だけ 出る。なし なら 出ない
   for (const scare of [true, false]) {
     const N = 'びっくり' + (scare ? 'あり' : 'なし') + '：'; let P = play({ scare }), G = P.game, S = G.state; const put = (x, z, yaw = 0) => Object.assign(P.player, { x, z, yaw });

@@ -1,6 +1,6 @@
-// 階の はじめだけ おぼえる。この 端末の 中だけに のこる（どこにも 送らない）。
-const KEY = 'yoru-save';
-export function loadSave() { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && Array.isArray(s.items) && Array.isArray(s.flags) && ([2, 1].includes(s.floor) || (s.floor === 3 && s.flags.includes('back'))) ? s : null; } catch (e) { return null; } }
+// 階の はじめと、階の とちゅう（mid＝とった 物・出てきた 物。game.js の snapshot）を おぼえる。この 端末の 中だけに のこる（どこにも 送らない）。
+const KEY = 'yoru-save', midOf = s => s.mid && Array.isArray(s.mid.gone) && Array.isArray(s.mid.shown) ? s.mid : undefined;
+export function loadSave() { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && Array.isArray(s.items) && Array.isArray(s.flags) && ([2, 1].includes(s.floor) || (s.floor === 3 && (s.flags.includes('back') || midOf(s)))) ? { ...s, mid: midOf(s) } : null; } catch (e) { return null; } }
 // クリアした しるし と「こわさ」の せってい
 const CLEAR = 'yoru-clear', SET = 'yoru-set';
 export function storeClear() { try { localStorage.removeItem(KEY); localStorage.setItem(CLEAR, '1'); } catch (e) { /* なくても よい */ } }

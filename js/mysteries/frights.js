@@ -68,7 +68,7 @@ export function createCurtain(g, data) {
 
 // ---- こわい 相手（びっくり なしなら 出ない・つかまっても すこし もどるだけ）
 const pan = (p, x, z) => { const dx = x - p.x, dz = z - p.z, far = Math.hypot(dx, dz) || 1; return Math.max(-0.8, Math.min(0.8, (dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw)) / far)); };
-const sendBack = (g, to, first, again, flag) => { g.sound('jolt'); g.sound('caught'); g.veilOver(() => { Object.assign(g.player, { ...to, pitch: 0, vx: 0, vz: 0 }); g.after(0.5, () => { g.say(g.state.is(flag) ? again : first); g.state.set(flag); }); }); };
+const sendBack = (g, to, first, again, flag) => { g.state.caught.other++; g.sound('jolt'); g.sound('caught'); g.veilOver(() => { Object.assign(g.player, { ...to, pitch: 0, vx: 0, vz: 0 }); g.after(0.5, () => { g.say(g.state.is(flag) ? again : first); g.state.set(flag); }); }); };
 
 // 3階：見まわりの かげ。鈴の 音が したら 止まる（だるまさんが ころんだ）。へやに 入っても やりすごせる
 export function createPatrol(g, data, ready = () => true) {

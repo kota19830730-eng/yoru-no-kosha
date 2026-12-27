@@ -13,6 +13,7 @@ export function floor2Events(g, data) {
   // back＝1階から もどってきた：とけた なぞは とけた まま。石こうの 人は 東の おくで 待っている
   const s = g.state, hard = s.is('hard'), back = s.is('back'); s.flags.delete('down2');
   if (back) { g.openNow('K'); for (const id of ['bookshelf', 'card', 'book_tanuki', 'book_tebukuro']) g.remove(id); if (g.from === 1) { data.statue = [20.6, 2.3]; data.statueYaw = -Math.PI / 2; } }
+  if (g.mid && s.is('shelf')) { g.openNow('K'); s.set('freed'); }
   const lost = createLost(g, 2), kasane = createKasane(g), statue = createStatue(g, data), shelf = createShelf(g), portraits = createPortraits(g), both = () => s.is('shelf') && s.is('portrait');
   const hand = createHand(g), echo = createEcho(g, 'echo2', () => hand.v.shown), dim = createDim(g, { shelf: [11.8, -3.5, 4.5], portrait: [2.1, -3.5, 5] }), nerves = createNerves(g, () => danger.statue(g, statue.v), () => !g.dim && !odoroki.v.kind), odoroki = createOdoroki(g, 2, data, () => nerves.v.k < 0.06 && !s.is('down2') && g.player.x > 0.6); let quiet = 13;
   const special = {
@@ -30,6 +31,7 @@ export function floor2Events(g, data) {
 
   return {
     mysteries: { shelf, portraits, hand, statue, odoroki, lost, kasane }, height: () => 0,
+    canSave: () => !s.is('down2'),
     start() { if (!s.has('note')) s.give('note'); if (back) { if (g.from === 1 && !s.is('back2')) { s.set('back2'); g.after(1, () => g.say(T.floor2Back)); } return; } g.after(1, () => g.say(T.floor2Intro, () => g.closeup.open('note', noteOf(s, 5)))); },
     inspect(t) {
       if (t.door === 'W') {

@@ -10,7 +10,7 @@ const turnTo = (a, b, k) => a + Math.max(-k, Math.min(k, wrap(b - a)));
 export function createKinjiro(g, data) {
   const s = g.state, K = { ...CFG.kinjiro, ...(g.state.is('hard') ? CFG.kinjiroHard : {}) }, P = g.player, area = data.kinjiro;
   // yaw 0＝南（+z）むき。mode：walk 歩く・chase 追う・still 台の 上。glow＝目の 明るさ（顔を 上げる）
-  const v = { x: area.from, z: area.z, yaw: Math.PI / 2, mode: 'walk', stride: 0, glow: 0, caught: 0 };
+  const v = { x: area.from, z: area.z, yaw: Math.PI / 2, mode: 'walk', stride: 0, glow: 0, caught: s.caught.kinjiro }; // ほかの 階へ 行っても 回数は のこる
   let to = area.to, rest = 0, step = 0, wait = 0;
   const outside = () => !g.hiding && (P.z > 0.1 || P.x > area.hall); // ろうかか げんかんに いる
   function still() { v.mode = 'still'; v.x = data.pedestal[0]; v.z = data.pedestal[2]; v.yaw = 0; v.glow = 0; }
@@ -46,7 +46,7 @@ export function createKinjiro(g, data) {
       if (out && far < 9 && !s.is('metKinjiro')) { s.set('metKinjiro'); g.met(); return; }
       const front = (dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw)) / (far || 1) > 0.55;
       if (scare) {
-        if (out && far < K.touch) { v.caught++; g.caught(); return; }
+        if (out && far < K.touch) { s.caught.kinjiro = ++v.caught; g.caught(); return; }
         if (v.mode !== 'chase' && out && (hunt || (far < K.see && front))) { v.mode = 'chase'; if (!hunt) g.sound('notice'); }
         if (v.mode === 'chase' && (!out || (!hunt && far > K.lose))) { v.mode = 'walk'; rest = hunt ? 0 : 1.2; to = P.x > v.x ? area.from : area.to; }
       } else v.mode = hunt && out ? 'chase' : 'walk';
