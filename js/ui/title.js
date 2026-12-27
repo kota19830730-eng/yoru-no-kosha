@@ -58,8 +58,8 @@ export function createTitle({ touch, onStart, onChange, kept = () => false, zuka
     show(paused) {
       resting = paused;
       menu.hidden = false; menu.classList.toggle('paused', paused); sheet.hidden = true;
-      if (paused) $('title').textContent = T.paused; else $('title').innerHTML = titleSvg(document.title);
-      const back = !paused && !!loadSave(); $('reading').textContent = paused ? '' : isEighth() ? T.titleEight : isClear() ? T.titleFour : T.titleReading;
+      if (paused) $('title').textContent = T.paused; else $('title').innerHTML = titleSvg(document.title, true);
+      const back = !paused && !!loadSave(); $('reading').textContent = paused ? '' : isEighth() ? T.titleEight : isClear() ? T.titleFour : '';
       $('help').replaceChildren(...(touch ? T.helpTouch : T.helpPC).flatMap(([k, t]) => [make('dt', '', k), make('dd', '', t)]));
       go.textContent = paused ? T.resume : back ? T.goOn : T.start; again.hidden = !back; top.hidden = !paused; album.hidden = paused || !zukan.any(); put.hidden = paused || !install.can();
     },
