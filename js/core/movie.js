@@ -36,7 +36,8 @@ export function opening({ scare = true, again = false } = {}) {
     { sec: 1.8, to: { lid: 0, pitch: 0.12 }, over: 1.9 },
     { sec: 1.1, sound: scare ? ['rattle', { pan: -0.7 }] : ['hop'] }, { sec: 1.8, sound: ['patter', { pan: -0.7 }] },
     line(L.wake), line(L.dark),
-    { ...line(L.lamp), to: { pitch: -0.34 }, over: 1.4, wait: true, center: true },
+    line(L.lamp, { to: { pitch: -0.34 }, over: 1.4, center: true }),
+    { ...line(L.seal), to: { pitch: -0.42, zoom: 0.5 }, over: 1.3, wait: true, center: true },
     // ライトを むけると、黒板に さっきは なかった 1行
     { sec: 2.2, call: 'torch', set: { lamp: 2 }, to: { ...STAND, yaw: W, pitch: 0.05, zoom: 0.68 }, over: 2, sound: ['snap'] },
     line(L.board, { sec: 3.6 }),
@@ -49,7 +50,7 @@ export function epilogue() {
   return [
     { set: { ...NIGHT, ...HALL, fade: 1, white: 1, lamp: 1, cast: 1 }, to: { white: 0 }, over: 1.4, sec: 1.4, call: 'night' },
     line(L.before, { to: { fade: 0 }, over: 2.4, sec: 3.4 }),
-    line(L.hush), line(L.lamp), line(L.board),
+    line(L.hush), line(L.lamp), line(L.lend), line(L.board),
     { sec: 1.3, to: { kid: 1 }, over: 1.6 },
     line(L.wakes),
     { sec: 1, sound: ['rattle', { pan: 0.2 }] },

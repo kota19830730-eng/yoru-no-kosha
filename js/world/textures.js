@@ -79,7 +79,7 @@ export const floorShade = (data, bounds, px) => { const [x0, z0, x1, z1] = bound
 }); };
 
 export const decals = {
-  record: () => make(1000, 780, P1.record), pole: () => make(400, 1200, P1.pole), eyechart: () => make(400, 612, P1.eyechart), plate: () => make(512, 256, P1.plate), cubby: d => make(1024, 492, (g, w, h) => P1.cubby(g, w, h, d.shoes)),
+  record: () => make(1000, 780, P1.record), pole: () => make(400, 1200, P1.pole), eyechart: () => make(400, 612, P1.eyechart), plate: () => make(512, 256, P1.plate), kashi: () => make(600, 800, P1.kashi), cubby: d => make(1024, 492, (g, w, h) => P1.cubby(g, w, h, d.shoes)),
   board: d => make(1408, 384, g => drawBoard(g, d)),
   clock: d => make(256, 256, g => {
     g.fillStyle = '#4a4f57'; g.beginPath(); g.arc(128, 128, 126, 0, 7); g.fill();

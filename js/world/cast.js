@@ -2,8 +2,9 @@
 // 3階の 上に 重ねて、場面が おわったら かたづける。うごきは core/movie.js の v を 見て 描くだけ。
 import * as THREE from 'three';
 import * as TX from './textures.js';
+import { write } from './ink.js';
 import { batch } from './builder.js';
-import { makeGirl, makeJintai } from './figures.js';
+import { makeGirl, makeJintai, makeWatcher } from './figures.js';
 import { createPupils } from './pupils.js';
 import { makeKid } from './kid.js';
 import { wear } from './clay.js';
@@ -46,6 +47,9 @@ export function createCast(scene) {
   const torch = group(root, DESK[0] - 0.02, DESK[1] + 0.034, DESK[2] + 0.05); torch.rotation.y = 0.5;
   const tube = (r0, r1, l, z, c) => { const m = mesh(new THREE.CylinderGeometry(r0, r1, l, 18), keep(new THREE.MeshPhongMaterial({ color: c, specular: 0x554a30, shininess: 30 })), torch, 0, 0, z); m.rotation.x = Math.PI / 2; return m; };
   tube(0.022, 0.022, 0.13, 0.03, 0xc79a2c); tube(0.022, 0.034, 0.045, -0.057, 0x2b2b2e); mesh(new THREE.CircleGeometry(0.029, 18), keep(new THREE.MeshBasicMaterial({ color: 0xfff0c4, fog: false })), torch, 0, 0, -0.081).rotation.y = Math.PI; mesh(new THREE.BoxGeometry(0.014, 0.008, 0.024), keep(new THREE.MeshLambertMaterial({ color: 0xb9472f })), torch, 0, 0.024, 0.01);
+  // はがれた 名前シール。「見」しか のこっていない（持ち主は 見まわりの かげ）
+  { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 256; c.height = 150; g.fillStyle = '#e9e1c6'; g.beginPath(); g.moveTo(6, 8); g.lineTo(150, 5); for (const [x, y] of [[138, 28], [160, 46], [140, 66], [163, 88], [146, 108], [156, 143]]) g.lineTo(x, y); g.lineTo(8, 145); g.fill(); g.strokeStyle = '#b9472f'; g.lineWidth = 5; g.beginPath(); g.moveTo(16, 130); g.lineTo(140, 128); g.moveTo(16, 20); g.lineTo(134, 18); g.stroke(); g.fillStyle = '#23262b'; write(g, '見', 72, 74, 96, { seed: 5, wild: 0.35 });
+    const seal = mesh(new THREE.PlaneGeometry(0.085, 0.05), keep(new THREE.MeshBasicMaterial({ map: keep(new THREE.CanvasTexture(c)), transparent: true, color: 0xc9b48c, fog: false })), torch, 0.004, 0.0245, 0.062); seal.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 1, 0))); }
   const shine = glow(torch, 0.3); shine.position.z = -0.1; const spill = mesh(new THREE.PlaneGeometry(0.5, 0.36), keep(new THREE.MeshBasicMaterial({ map: halo, color: 0xc98f3a, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })), root, DESK[0] - 0.09, DESK[1] + 0.003, DESK[2] - 0.13); spill.rotation.x = -Math.PI / 2;
   // ノート
   const note = mesh(batch().box([-0.09, 0, -0.125, 0.09, 0.018, 0.125], 0x3f6f8c).box([-0.05, 0.018, -0.07, 0.05, 0.02, 0.07], 0xeee6cc).box([-0.09, 0, -0.125, -0.07, 0.02, 0.125], 0x22303c).build(), paint, root, DESK[0], DESK[1] + 0.001, DESK[2]); note.rotation.y = -Math.PI / 2 + 0.12;
@@ -59,12 +63,13 @@ export function createCast(scene) {
   function build() {
     const all = group(), who = [[5.55, 0.42], [6.95, 0.5], [6.2, 0.95], [5.14, 0.7]].map(([x, z]) => { const g = group(all, x, 0, z); g.home = [x, z]; return g; });
     const girl = makeGirl(keep, { ghost: true }), jin = makeJintai(keep); who[0].add(girl.root); who[1].add(jin.body); who[2].scale.setScalar(0.66);
+    const tall = group(all, 7.62, 0, 0.36), watcher = makeWatcher(keep); tall.home = 7.62; tall.scale.setScalar(0.88); tall.rotation.y = Math.PI; tall.add(watcher.root); // ライトを かして くれた 見まわりの かげ
     const step = batch().box([-0.42, 0.2, -0.16, 0.42, 0.5, 0.16], 0x6b767e).box([-0.42, 0.5, -0.16, 0.42, 0.506, 0.16], 0x87939b); for (const s of [-1, 1]) step.box([s * 0.2 - 0.035, 0.03, -0.04, s * 0.2 + 0.035, 0.2, 0.03], 0x4e5558).box([s * 0.2 - 0.05, 0, -0.05, s * 0.2 + 0.05, 0.05, 0.12], 0x3a4145); mesh(step.build(), paint, who[2]);
     const white = keep(new THREE.MeshBasicMaterial({ color: 0xd9d4c2 })), ink = inkMat(); for (const s of [-1, 1]) { mesh(new THREE.CircleGeometry(0.062, 20), white, who[2], s * 0.12, 0.37, 0.168); mesh(new THREE.CircleGeometry(0.026, 14), ink, who[2], s * 0.12, 0.37, 0.171); }
     const orb = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: keep(TX.spirit()), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }))); orb.scale.setScalar(0.42); who[3].add(orb);
     // 朝の ろうか（うすぐらい かべ）。まえに 立つ 子が 見えるように。まどの うしろ だけ（ひろげると、あいた 戸の むこうに はしが 見える）
     const dim = mesh(new THREE.PlaneGeometry(3.3, 3), keep(new THREE.MeshBasicMaterial({ color: 0x39434a, fog: false })), root, 5.05, 1.5, 1.6); dim.rotation.y = Math.PI;
-    ghosts = { dim, all, who, girl, jin, orb };
+    ghosts = { dim, all, who, girl, jin, orb, tall, watcher };
   }
 
   let time = 0; const tone = new THREE.Color();
@@ -87,8 +92,9 @@ export function createCast(scene) {
         for (const s of [0, 1]) { you.leg(s, (1.4 + 0.42 * sleep) * sit + 0.03, 1.45 * sit + 0.08, 0.05); you.arm(s, (0.75 + 0.75 * sleep) * sit + (s ? 0.85 * st : 0.05), 0.16 + 0.12 * sleep, (0.95 + 0.6 * sleep) * sit + (s ? 0.7 : 0.25) * st, -0.5 * sleep); }
       }
       held.visible = v.cast === 1 && v.lamp === 2; held.position.set(8.05, 0.98 + 0.12 * Math.max(0, v.kid - 1), -3.86); held.scale.setScalar(0.3 + 0.9 * Math.max(0, v.kid - 1));
-      if (!ghosts) return; const { dim, all, who, girl, jin, orb } = ghosts; dim.visible = v.cast > 1; all.visible = v.cast === 1 || v.cast === 2; if (!all.visible) return;
+      if (!ghosts) return; const { dim, all, who, girl, jin, orb, tall, watcher } = ghosts; dim.visible = v.cast > 1; all.visible = v.cast === 1 || v.cast === 2; if (!all.visible) return;
       girl.set(0.9, time); girl.faces[0].visible = v.cast === 1; girl.faces[1].visible = v.cast === 2;
+      { const k = Math.min(1, v.run * 1.2), want = k > 0 ? Math.PI / 2 : Math.PI + (v.who === 'w' ? 1.5 : 0.35); tall.visible = v.cast === 1 && k < 1; if (tall.visible) { watcher.set(1 - k * 0.4, time); tall.position.x = tall.home + k * k * 6; tall.position.y = v.who === 'w' ? Math.sin(time * 3) * 0.02 : 0; tall.rotation.y += (want - tall.rotation.y) * Math.min(1, dt * 5); } }
       if (v.cast === 1) {
         who.forEach((g, i) => {
           const k = i ? Math.max(0, Math.min(1, v.run * 1.35 - [0, 0, 0.3, 0.14][i])) : v.last, go = k * k * 7.5, quick = k > 0 && k < 1; g.visible = k < 1;

@@ -79,7 +79,7 @@ function boot() {
   // はじまりと おわりの 場面は さわらずに 見るので、そのあいだ だけ 画面が ひとりでに 消えない ように する
   let awake = null, asking = false;
   // 図かんに 1まい ふえたら、おちついた ときに 小さく 知らせる
-  let added = false;
+  let added = false, handed = false;
   function collect() {
     if (zukan.check(game.state)) added = true; const M = game.mysteries;
     if (added && game.state.has('note') && !game.busy() && !game.hiding && whisper.hidden && !(M.patrol && M.patrol.v.mode) && !(M.odoroki && M.odoroki.v.kind) && !(M.kinjiro && M.kinjiro.v.mode === 'chase')) { added = false; onWhisper(T.zukanAdded); }
@@ -105,7 +105,7 @@ function boot() {
     cast = ready || createCast(scene); ready = null; cast.attach(); if (steps.some(s => s.set && s.set.cast)) cast.build(); for (const t of items) t.hidden = true;
     lights.set({ bright: options.bright, hand: false }); document.body.classList.add('movie'); skip.hidden = !canSkip; skip.textContent = touch ? T.skip : 'Q ' + T.skip;
     movie = createMovie(steps, {
-      sound, onCaption: (text, who) => { caption.hidden = !text; caption.textContent = text; caption.className = 'gjs'.includes(who) ? 'ghost' : who === 'me' ? 'me' : ''; },
+      sound, onCaption: (text, who) => { caption.hidden = !text; caption.textContent = text; caption.className = 'gjsw'.includes(who) ? 'ghost' : who === 'me' ? 'me' : ''; },
       onCall: name => { if (name === 'torch') { lights.set({ bright: options.bright, hand: true }); if (!touch) input.lock(); } },
       onEnd: v => { soon = () => { const l = movie.look; Object.assign(player, { yaw: v.yaw + l.x, pitch: v.pitch + l.y }); movie = null; audio.night(true); if (frontDoor()) frontDoor().t = 0; cast.dispose(); cast = null; for (const t of items) t.hidden = false; lights.place(data.lamp); apply(); document.body.classList.remove('movie'); skip.hidden = true; lids.style.setProperty('--lid', 0); done(); }; }
     });
@@ -218,6 +218,7 @@ function boot() {
     const fov = baseFov * (movie ? movie.v.zoom : 1); if (Math.abs(fov - camera.fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     stage.update(dt, camera, floorNo, !begun);
     camera.updateMatrixWorld();
+    if (game.torchOff && !handed) { handed = true; lights.set({ bright: options.bright, hand: false }); } // ライトを 返した
     lights.update(camera, dt, movie ? movie.v.day || movie.v.moon : game.dawn, movie ? 0 : Math.max(game.dim, game.hiding ? 0.72 : 0)); // かくれて いる あいだは ライトを 手で おおう
     if (game.mirror && game.mirror.g && closeup.isOpen()) { props.reflect(renderer, scene, lights, game.mirror, dt); lights.update(camera, 0, game.dawn, game.dim); }
     renderer.render(scene, camera);

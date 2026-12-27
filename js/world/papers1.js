@@ -38,6 +38,12 @@ export function memo(g, w, h, hard, inner) { // 900×330
   if (hard) { g.fillStyle = '#25231f'; T.boxMemoHard.forEach((s, i) => write(g, s, 44, 66 + i * 98, 47, { seed: 70 + i, wild: 0.3, align: 'left' })); return; }
   g.fillStyle = '#25231f'; T.boxMemo.forEach((s, i) => write(g, s, w / 2, 66 + i * 98, i === 1 ? 84 : 66, { seed: 70 + i, wild: i === 1 ? 0.75 : 0.3, drip: i === 1 ? 0.4 : 0 }));
 }
+// 先生の へやの かし出しの 紙。かりた人は ぬりつぶされている（＝きみ）
+export function kashi(g, w, h) { // 600×800
+  old(g, w, h, '#b9ab7e', 110, 21); g.strokeStyle = 'rgba(70,50,24,.7)'; g.lineWidth = 14; g.strokeRect(0, 0, w, h); g.fillStyle = '#7d2a1d'; write(g, T.kashi[0], w / 2, 92, 92, { seed: 41, wild: 0.35 }); g.strokeStyle = '#6d6248'; g.lineWidth = 4; g.beginPath(); for (const y of [168, 300, 432, 612]) { g.moveTo(44, y); g.lineTo(w - 44, y); } g.stroke();
+  g.fillStyle = '#25231f'; write(g, T.kashi[1], 60, 236, 66, { seed: 42, wild: 0.35, align: 'left' }); write(g, T.kashi[2], 60, 368, 72, { seed: 43, wild: 0.35, align: 'left' }); write(g, T.kashi[3], 60, 486, 50, { seed: 44, wild: 0.3, align: 'left' }); scribble(g, 210, 556, 320, 62, 11);
+  g.fillStyle = '#7d2a1d'; write(g, T.kashi[4], w / 2, 704, 54, { seed: 45, wild: 0.6 });
+}
 // 目の けんさの 表。いちばん 下の だんだけ、「わ」では なくて 目
 export function eyechart(g, w, h) { // 400×612
   g.fillStyle = '#c4bda0'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(60,48,28,.7)'; g.lineWidth = 12; g.strokeRect(0, 0, w, h); g.strokeStyle = '#1d1d1f';

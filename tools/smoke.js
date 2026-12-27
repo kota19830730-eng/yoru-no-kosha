@@ -28,7 +28,7 @@ const KANJI = '一右雨円王音下火花貝学気九休玉金空月犬見五�
     let end = 0; const m = createMovie(opening(), { onEnd: () => end++ }); m.skip(); m.skip(); ok(end === 1 && m.isOver(), '場面：とばせる'); }
 
   const { CODE, KIDS } = await load('js/mysteries/keybox.js');
-  const { GLYPHS } = await load('js/world/glyphs.js'), wall = Object.entries(T).filter(([k]) => /^(board|poster|sign|seals[12]?|sketchHard$|cardHard$|calligraphy|books$|plate|record[TF]|boxMemo|kamiWords|letter|tagName|noteWords|mirrorWord)/.test(k)).map(([, v]) => JSON.stringify(typeof v === 'object' ? Object.values(v) : v)).join('');
+  const { GLYPHS } = await load('js/world/glyphs.js'), wall = Object.entries(T).filter(([k]) => /^(board|poster|sign|seals[12]?|sketchHard$|cardHard$|calligraphy|books$|plate|kashi|record[TF]|boxMemo|kamiWords|letter|tagName|noteWords|mirrorWord)/.test(k)).map(([, v]) => JSON.stringify(typeof v === 'object' ? Object.values(v) : v)).join('');
   const none = [...new Set((wall + KIDS + T.cardLines + T.cardTitle + T.cardFoot + T.sketchTitle + T.sketchFoot + Object.values(T.zukan).map(z => z.memo.join('')).join('')).replace(/null|[\s"\[\],]/g, ''))].filter(c => !GLYPHS[c]); ok(!none.length, 'ことば：かべや 黒板の 字は ぜんぶ 手書きの 形が ある', none.join(''));
   const { floor3 } = await load('js/world/floor3.js'), { CFG } = await load('js/config.js');
   const { isFree } = await load('js/core/collision.js'), { createPlayer } = await load('js/core/player.js');
@@ -358,7 +358,7 @@ const KANJI = '一右雨円王音下火花貝学気九休玉金空月犬見五�
     ok(P.use('shoes', 24.8, -2.4), N + '赤い くつ'); P.read(); ok(S.is('shoes') && P.closeup.kind === 'nametag' && !v.here, N + '名前が うかぶ'); P.closeup.close(); P.run(1); ok(S.is('seven') && P.closeup.kind === 'note' && !v.here, N + 'ノートの 7行目が かわる');
     P.player.yaw = Math.PI / 2; P.closeup.close(); P.run(4); ok(v.here && !S.is('met') && G.goal() === 'turn', N + 'ふりむくまで 待っている'); P.use('X', 28.6, 1.4); P.read(); ok(!can(pl.beyond), N + '会う 前は まだ あかない');
     P.player.x = 24.8; P.player.z = -2.2; face(26.8, -1.1); P.run(2); ok(S.is('friends') && v.calm && v.who === null && T.crowd.every(c => c[1].every(t => P.log.includes(t))), N + 'みんなと 話す'); ok(isFree(P.player.x, P.player.z, CFG.player.radius, P.data.colliders), N + 'おばけに はさまれない');
-    const W = steps(P); ok(W.go([24.9, 0.9], [28.6, 1.5]), N + 'とびらまで 歩ける'); ok(P.use('X', 28.6, 1.5) && S.is('bye'), N + 'とびらを あける'); P.run(3); P.player.x = 28.8; ok(P.log.includes(T.bye[0]) && !P.left.length, N + 'おわかれ'); P.player.yaw = -Math.PI / 2;
+    const W = steps(P); ok(W.go([24.9, 0.9], [28.6, 1.5]), N + 'とびらまで 歩ける'); ok(P.use('X', 28.6, 1.5) && S.is('bye'), N + 'とびらを あける'); P.player.x = 30; P.run(1); ok(P.player.x < 29.3 && !P.left.length, N + 'おわかれの まえに 外へ 出ない'); P.run(6); P.player.x = 28.8; ok(T.torchBack.every(t => P.log.includes(t)) && v.torch && v.free, N + 'ライトを 見まわりの かげに 返す'); ok(P.log.includes(T.bye[0]) && !P.left.length, N + 'おわかれ'); P.player.yaw = -Math.PI / 2;
     for (let i = 0; i < 90 && !P.left.length; i++) { G.update(1 / 30); P.read(); P.player.update(1 / 30, { x: 0, y: G.busy() ? 0 : 1 }, { x: 0, y: 0 }); } P.run(1); ok(P.left.join() === 'end' && S.is('clear') && P.player.x < 31, N + '外へ 出て おわり');
   }
   for (const [name, scare] of [['びっくり あり', true], ['びっくり なし', false]]) {

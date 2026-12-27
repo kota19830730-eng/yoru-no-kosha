@@ -183,10 +183,10 @@ export const SOUNDS = {
   crow(k, t) { const o = k.out(0.3, 0.45, 1.2); for (const d of [0, 0.62]) for (let i = 0; i < 9; i++) { k.hiss(o, t + d + i * 0.036, { f: 1250 - i * 45, filter: 'bandpass', q: 5, gain: 0.5, decay: 0.045 }); k.tone(o, t + d + i * 0.036, { type: 'triangle', f: 610 - i * 14, gain: 0.12, decay: 0.045 }); } },
   // 小さな 足音が 走って いく
   patter(k, t, { pan = 0, vol = 1 } = {}) { for (let i = 0; i < 11; i++) { const o = k.out(0.7 * vol * (1 - i / 12), pan * (0.6 + i * 0.05), 0.9), s = t + i * 0.135 + r(0, 0.02); k.hiss(o, s, { f: r(900, 1200), gain: 0.24, decay: 0.045 }); k.tone(o, s, { f: r(120, 150), to: 80, gain: 0.2, decay: 0.05 }); } },
-  // 話し声（ことばに ならない、口の 中の 音）。who＝友だち a・b、おばけ g・j・s
+  // 話し声（ことばに ならない、口の 中の 音）。who＝友だち a・b、おばけ g・j・s・w
   murmur(k, t, { who = 'a', n = 5 } = {}) {
-    if (!'gjs'.includes(who)) { voice(k, k.out(1.25, { a: -0.35, b: 0.3, c: -0.2, d: 0.6 }[who] || 0, 0.4), t + 0.1, { f: { a: 350, b: 285, c: 370, d: 320 }[who] || 320, n: n + 2, gain: 0.26 }); return; }
-    const f0 = { a: 330, b: 275, g: 420, j: 190, s: 240 }[who] || 300, ghost = 'gjs'.includes(who), o = k.out(ghost ? 0.34 : 0.4, ghost ? 0.2 : -0.35, ghost ? 1.3 : 0.5); for (let i = 0; i < n; i++) { const f = f0 * r(0.88, 1.16), s = t + 0.12 + i * 0.125; k.tone(o, s, { type: 'triangle', f, to: f * r(0.9, 1.1), gain: 0.15, attack: 0.02, decay: 0.09 }); k.tone(o, s, { f: f * 3, gain: 0.035, attack: 0.02, decay: 0.07 }); } },
+    if (!'gjsw'.includes(who)) { voice(k, k.out(1.25, { a: -0.35, b: 0.3, c: -0.2, d: 0.6 }[who] || 0, 0.4), t + 0.1, { f: { a: 350, b: 285, c: 370, d: 320 }[who] || 320, n: n + 2, gain: 0.26 }); return; }
+    const f0 = { a: 330, b: 275, g: 420, j: 190, s: 240, w: 135 }[who] || 300, ghost = 'gjsw'.includes(who), o = k.out(ghost ? 0.34 : 0.4, ghost ? 0.2 : -0.35, ghost ? 1.3 : 0.5); for (let i = 0; i < n; i++) { const f = f0 * r(0.88, 1.16), s = t + 0.12 + i * 0.125; k.tone(o, s, { type: 'triangle', f, to: f * r(0.9, 1.1), gain: 0.15, attack: 0.02, decay: 0.09 }); k.tone(o, s, { f: f * 3, gain: 0.035, attack: 0.02, decay: 0.07 }); } },
   // ドテッ（ころぶ）
   tumble(k, t) { const o = k.out(0.7, -0.4, 0.6); k.tone(o, t, { type: 'triangle', f: 520, to: 210, glide: 0.22, gain: 0.16, decay: 0.24 }); for (const [d, v] of [[0.28, 1], [0.42, 0.5]]) { k.tone(o, t + d, { f: 150, to: 62, gain: 0.45 * v, decay: 0.15 }); k.hiss(o, t + d, { f: 800, gain: 0.3 * v, decay: 0.07 }); } },
   // キーンコーンカーンコーン
