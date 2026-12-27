@@ -49,7 +49,7 @@ async function pc() {
   await take(24.6, 1.5, 26, 1.3, 1.5); await b.wait(1700); await shot(b, 'pc14_shutter'); await b.wait(2200);
   await put(b, 26.4, 1.5, -Math.PI / 2, -0.4); await key('keyDown', 'KeyW'); await b.wait(3900); await key('keyUp', 'KeyW'); await b.wait(1500); p = await pos(b); ok(p.msg && p.x < 27.5, 'PC：歩いて 下りると 上に もどる'); await read();
   await b.run('__yoru.player.y=-1;0'); await put(b, 28.6, 1.5, -Math.PI / 2, -0.95); await b.wait(200); await at(b, 28.6, 1.5, 28.6, 1.35, 0); await b.run('(()=>{const q=__yoru.player,y=q.y+1.35;q.yaw=-Math.PI/2;q.pitch=Math.atan2(-1.2-y,29.45-q.x)})()'); await b.wait(150);
-  await press('KeyE'); await b.wait(300); await read(); await b.wait(1300); await shot(b, 'pc15_vanish'); await b.wait(2000); ok(await is('kaidan'), 'PC：13だん目が きえる'); await read();
+  await press('KeyE'); await b.wait(300); await read(); for (let k = 0; k < 50 && !(await is('kaidan')); k++) { await b.wait(500); if (k === 15) await shot(b, 'pc15_nigeru'); } ok(await is('kaidan'), 'PC：13だん目が にげる'); await read();
   await key('keyDown', 'KeyW'); await b.wait(2600); await key('keyUp', 'KeyW'); await b.wait(1800); ok((await b.run('__yoru.floor')) === 2, 'PC：下まで 行くと 2階へ うつる'); await shot(b, 'pc16_floor2');
   // フェーズ4-1：2階。とびらを あけ、絵 → 本だな → 西の とびら
   for (let k = 0; k < 15 && !(await up()); k++) { await read(); await b.wait(300); } await calm(); ok(await up(), 'PC：2階の はじまり'); await press('Escape'); await b.wait(300);

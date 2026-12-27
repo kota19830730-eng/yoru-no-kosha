@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import * as TX from './textures.js';
 import { batch } from './builder.js';
 import { makeGirl, makeJintai } from './figures.js';
-import { stairLabel } from '../mysteries/kaidan.js';
+import { stairsView } from './nigeru.js';
 import { createSeals } from './seals.js';
 import { odorokiView } from './odoroki.js';
 import { girlView, patrolView } from './frights.js';
@@ -17,7 +17,7 @@ const ease = k => k * k * (3 - 2 * k), black = n => [0, 1, 3, 4, 5].includes(n %
 export function createProps3(data, game) {
   const root = new THREE.Group(), trash = [], keep = o => { trash.push(o); return o; };
   const mesh = (geo, mat, to = root) => { const m = new THREE.Mesh(keep(geo), mat); to.add(m); return m; };
-  const paint = keep(new THREE.MeshLambertMaterial({ vertexColors: true })), { piano, jintai, kaidan, lost } = game.mysteries, is = f => game.state.is(f);
+  const paint = keep(new THREE.MeshLambertMaterial({ vertexColors: true })), { piano, jintai, lost } = game.mysteries, is = f => game.state.is(f);
 
   // ---- ピアノ：まん中の 8つの けんだけ べつに うごく
   const P = data.piano, still = batch(), sharp = batch(), keys = [];
@@ -40,26 +40,7 @@ export function createProps3(data, game) {
   // ---- おふだ（ふしぎが とけると ひらひら おちる）
   const seals = createSeals(data.seals, -Math.PI / 2, T.seals, ['piano', 'jintai'], keep, root, is);
 
-  // ---- 階だん：にせの だんより 上・にせの だん・それより 下
-  const S = data.stairs, top = i => -(i + 1) * S.rise, tread = (to, i) => { const x = S.x + i * S.run; to.box([x, -2.3, S.z0, x + S.run, top(i), S.z1], i % 2 ? 0x4e5558 : 0x596063).box([x, top(i), S.z0, x + 0.045, top(i) + 0.004, S.z1], 0x2c3234); };
-  const up = batch(), down = batch(), fake = batch();
-  for (let i = 0; i < S.n; i++) tread(i < S.fake ? up : i > S.fake ? down : fake, i);
-  down.box([S.x + S.n * S.run, -2.3, S.z0, S.end + 0.5, -S.n * S.rise, S.z1], 0x596063);
-  mesh(up.build(), paint); const lower = new THREE.Group(); root.add(lower); mesh(down.build(), paint, lower);
-  const fakeMat = keep(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x7fb4ff, emissiveIntensity: 0 })), fakeMesh = mesh(fake.build(), fakeMat);
-  const chalk = keep(new THREE.MeshLambertMaterial({ map: keep(TX.chalk()), transparent: true, depthWrite: false, emissive: 0xffffff, emissiveMap: null, emissiveIntensity: 0.12 }));
-  const digits = (from, to, group) => {
-    const pos = [], uv = [], nor = [], idx = [];
-    for (let i = from; i < to; i++) { // 上から 見て、下りる人が 読める 向き
-      const n = stairLabel(S, i) - 1; if (n < 0) continue;
-      const x = S.x + i * S.run + 0.055, y = top(i) + 0.006, z = 1.5 + (i % 3 - 1) * 0.16, w = 0.235, k = pos.length / 3, u = (n % 4) / 4, v = 1 - (((n / 4) | 0) + 1) / 3;
-      pos.push(x, y, z - w / 2, x, y, z + w / 2, x + w, y, z + w / 2, x + w, y, z - w / 2); uv.push(u, v, u + 0.25, v, u + 0.25, v + 1 / 3, u, v + 1 / 3); nor.push(0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0); idx.push(k, k + 1, k + 2, k, k + 2, k + 3);
-    }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); mesh(g, chalk, group);
-  };
-  digits(0, S.fake, root); digits(S.fake, S.fake + 1, fakeMesh); digits(S.fake + 1, S.n, lower);
-  const len = S.n * S.run, rail = Math.hypot(len, S.n * S.rise);
-  for (const z of [S.z0 + 0.06, S.z1 - 0.06]) { const m = mesh(new THREE.BoxGeometry(rail, 0.045, 0.045), keep(new THREE.MeshLambertMaterial({ color: 0x9a6b42 }))); m.position.set(S.x + len / 2, 0.8 - S.n * S.rise / 2, z); m.rotation.z = -Math.atan2(S.rise, S.run); }
+  const stairs = stairsView(data, game, keep, root, paint); // 階だん（にげだす 13だん目も）
 
   const girl = girlView(game, keep, root), patrol = patrolView(game, keep, root), hides = hideView(game, keep, root, data), odoroki = odorokiView(game, keep, root), notes = notesView(game, keep, root, P);
   let time = 0, reach = 0;
@@ -76,10 +57,7 @@ export function createProps3(data, game) {
       const sleep = is('jintai') && !lost.waits('jintai'); faces[0].visible = !sleep; faces[1].visible = sleep; head.rotation.z = is('jintai') ? 0.2 + Math.sin(time * 0.9) * 0.03 : roam ? 0.5 : 0.24; head.position.y = roam ? 1.47 : 1.5; // 首が かしいでいる
       for (const h of holes) { h.fill.visible = jintai.v.placed.has(h.p); if (jintai.hard && h.fill.visible) { h.fill.material.color.set(jintai.color(jintai.v.fill[h.p])); h.fill.material.emissive.copy(h.fill.material.color); } }
       seals(dt);
-      const m = ease(kaidan.v.m); lower.position.set(-S.run * m, S.rise * m, 0);
-      // にせの だんは ちぢんで なくなる
-      const x = S.x + S.fake * S.run; fakeMesh.scale.x = Math.max(0.0001, 1 - m); fakeMesh.position.x = x * m; fakeMesh.visible = m < 0.999; fakeMat.emissiveIntensity = kaidan.v.running ? Math.sin(Math.min(1, kaidan.v.m * 1.4) * Math.PI) * 0.5 : 0;
-      chalk.emissiveIntensity = 0.12 + (kaidan.v.running ? Math.sin(kaidan.v.m * Math.PI) * 0.6 : 0);
+      stairs(time);
     },
     dispose() { root.removeFromParent(); for (const o of trash) o.dispose(); }
   };
