@@ -99,6 +99,9 @@ function materials(o) {
 }
 
 const X = new THREE.Vector3(-1, 0, 0), bends = [-1, 1].map(s => new THREE.Vector3(-CA, -SA * s, 0));
+// うでの むき：ほねの もとの むき（a ひじへ・n 手のひら）を、dir の むき・手のひら palm に あわせる 回し方
+const frame = (a, n) => { const x = a.clone().normalize(), y = n.clone().addScaledVector(x, -n.dot(x)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y))); };
+const LIMB = [-1, 1].map(s => { const a = new THREE.Vector3(s * SA, -CA, 0); return { a, back: frame(a, new THREE.Vector3(-s * CA, -SA, 0)).invert() }; });
 // o：{ body kidTee・kidSkirt・kidHood, hair, laugh, bag, cap, tie, 色… }。mat を わたすと その 質感で（かがみの かげ）
 export function makeKid(keep, o, mat) {
   const bones = Object.keys(B).map(() => new THREE.Bone()), root = new THREE.Group(), tie = o.hair === 'hairTwin' ? [0.1 * HS, HEAD - 0.036 * HS, -0.046] : [0, HEAD + 0.052 * HS, -0.125];
@@ -109,6 +112,13 @@ export function makeKid(keep, o, mat) {
   return { root, mesh: m, bones: b, u: m.material[0]?.u,
     // side 0＝左（-x）1＝右。swing まえへ ふる・open よこへ ひらく・bend ひじ
     arm(side, swing, open, bend, twist = 0) { const s = side ? 1 : -1, a = side ? b.armR : b.armL; a.rotation.set(-swing, twist * s, s * (open - A)); (side ? b.foreR : b.foreL).quaternion.setFromAxisAngle(bends[side], bend); },
+    // 手のひらを 前に 見せて 手を ふる。いまの うでの 形から u（0〜1）だけ うつる。elbow・hand＝かたから ひじ・ひじから 手への むき（x は 外がわが ＋）、turn 手のひらの むき（0 前・－ 体の がわ）
+    // ねじれは かたと ひじで 半分ずつ うけもつ（ひじだけだと 細く つぶれる）
+    wave(side, u, elbow, hand, turn = 0) {
+      const s = side ? 1 : -1, { a, back } = LIMB[side], up = new THREE.Vector3(elbow[0] * s, elbow[1], elbow[2]).normalize(), top = side ? b.armR : b.armL, low = side ? b.foreR : b.foreL;
+      const fore = frame(new THREE.Vector3(hand[0] * s, hand[1], hand[2]), new THREE.Vector3(Math.sin(turn) * s, 0, Math.cos(turn))).multiply(back), q = new THREE.Quaternion().setFromUnitVectors(a, up), rel = q.clone().invert().multiply(fore);
+      let k = 2 * Math.atan2(rel.x * a.x + rel.y * a.y + rel.z * a.z, rel.w); k = Math.atan2(Math.sin(k), Math.cos(k)) / 2; q.multiply(new THREE.Quaternion().setFromAxisAngle(a, k)); rel.copy(q).invert().multiply(fore); top.quaternion.slerp(q, u); low.quaternion.slerp(rel, u);
+    },
     // lift ももを まえへ・bend ひざ
     leg(side, lift, bend, open = 0) { const t = side ? b.thighR : b.thighL; t.rotation.set(-lift, 0, open * (side ? 1 : -1)); (side ? b.shinR : b.shinL).quaternion.setFromAxisAngle(X, -bend); }
   };

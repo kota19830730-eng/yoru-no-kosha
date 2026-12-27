@@ -44,6 +44,15 @@ export function createPupils(root, keep) {
     return { o, k, g, pts, len, sum: len.reduce((a, b) => a + b, 0), turn: o.face ?? -PI / 2, seed: i * 2.4, live: 0, up: 0, mood: [0, 0, 0, 0] };
   });
   let time = 0;
+  // 「じゃあね」：ひじを まげて 手のひらを 見せ、ひじから 先を ふる。a は 大きく、b は 小さく はやく。帰りはじめても 少し ふりながら おろす
+  const BYE = [{ side: 0, elbow: [0.78, -0.3, 0.5], hand: [0.2, 1, -0.38], big: 0.4, pace: 10.5, late: 0 }, { side: 1, elbow: [0.6, -0.72, 0.5], hand: [0.22, 1, -0.32], big: 0.3, pace: 12.5, late: 0.25 }];
+  function bye(me, i, v, dt, still) {
+    const y = BYE[i]; if (!y) return; me.wait = v.hand > 0 ? (me.wait || 0) + dt : 0; const want = me.wait > y.late ? 1 : 0; me.up = max(0, min(1, me.up + max(-dt / 0.9, min(dt / 0.45, want - me.up)))); if (!me.up) { me.beat = 0; return; }
+    const { k } = me, b = k.bones, u = me.up * me.up * (3 - 2 * me.up), on = max(0, u * 1.4 - 0.4); me.beat = (me.beat || 0) + dt * y.pace; const w = sin(me.beat) * on, lag = sin(me.beat - 0.7) * on, s = y.side ? 1 : -1;
+    // 手は 体の 前を とおって 上がる（下 → 前 → 上）
+    const a = PI * u, front = sin(a); k.wave(y.side, min(1, me.up * 5), [mix(0.14, y.elbow[0], u) + w * 0.07, mix(-1, y.elbow[1], u) + abs(w) * 0.03, mix(0, y.elbow[2], u)], [mix(0.1, y.hand[0], u) + w * y.big, -cos(a) * y.hand[1], y.hand[2] * u + front * 0.9], lag * 0.3 - (1 - u) * PI / 2);
+    b.chest.rotation.z -= s * (0.05 * u + 0.018 * w) * still; b.head.rotation.z += s * (0.07 * u - 0.02 * lag) * still; if (still) { b.head.rotation.x *= 1 - u; k.arm(1 - y.side, 0.06, 0.15, 0.25 + 0.05 * u); k.u.uOpen.value = 0.75 + 0.25 * u; }
+  }
   return {
     update(dt, v) {
       time += dt; all.visible = v.crowd > 0; if (!all.visible) return;
@@ -59,7 +68,7 @@ export function createPupils(root, keep) {
         if (go) { // 歩く・走る
           const w = f * sum * (o.run ? 4.3 : 5.8), big = o.run ? 0.85 : 0.46; b.hips.position.y = 0.6 - (o.run ? 0.035 : 0.012) + abs(cos(w)) * (o.run ? 0.06 : 0.016); b.hips.rotation.set(o.run ? 0.14 : 0.03, sin(w) * 0.1, 0); b.chest.rotation.set(o.run ? 0.12 : 0.02, -sin(w) * 0.22, 0); b.head.rotation.set(o.run ? -0.2 : -0.03, sin(w) * 0.1, sin(t * 1.1) * 0.03);
           for (const s of [0, 1]) { const a = w + (s ? PI : 0); k.leg(s, sin(a) * big + (o.run ? 0.18 : 0.06), max(0, cos(a)) * (o.run ? 1.35 : 0.75) + 0.1); k.arm(s, -sin(a) * (o.run ? 0.85 : 0.4), 0.16, o.run ? 1.5 : 0.3); }
-          return;
+          bye(me, i, v, dt, 0); return;
         }
         // 立って いる：かた足に 体重・いき
         const lean = sin(t * 0.45), breath = sin(t * 1.7); b.hips.position.set(lean * 0.014, 0.6 - 0.004, 0); b.hips.rotation.set(0, 0, lean * 0.035); b.chest.rotation.set(0.02 + breath * 0.012, sin(t * 0.33) * 0.06, -lean * 0.05); b.head.rotation.set(0.02, sin(t * 0.8) * 0.12, sin(t * 1.1) * 0.05 + lean * 0.03);
@@ -71,7 +80,7 @@ export function createPupils(root, keep) {
         }
         if (o.act === 'write' && v.crowd < 2) { k.arm(1, 2.15 + sin(t * 9) * 0.05, 0.1 - sin(t * 2.3) * 0.16, 0.5 + sin(t * 7) * 0.08); b.head.rotation.x = -0.2; }
         if (o.act === 'look') { b.head.rotation.y = sin(t * 0.6) * 0.5; b.chest.rotation.y = sin(t * 0.6 - 0.3) * 0.15; for (const s of [0, 1]) k.arm(s, 0.42, 0.2, 1.75, 0.5); } // ひもを にぎって 待つ
-        if (i < 2) { me.up += (v.hand - me.up) * min(1, dt * 7); if (me.up > 0.01) { const u = me.up; const w = sin(time * 9 + i); k.arm(0, 0.25 * u, mix(0.13, 1.85 + w * 0.06, u), 0); b.foreL.rotation.set(-0.22 * (1 - u) - 0.2 * u, 0, -u * (0.95 + w * 0.38)); k.u.uOpen.value = 1; } }
+        bye(me, i, v, dt, 1);
       });
     }
   };
