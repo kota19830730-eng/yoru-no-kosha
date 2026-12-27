@@ -11,8 +11,8 @@ export function shape(name) {
 }
 
 // むらの もと：32³ の らんすう。計算で 作るより ずっと 軽い（タブレットの ため）
-const grid = (() => { const N = 32, d = new Uint16Array(N * N * N); let q = 12345; for (let i = 0; i < d.length; i++) { q = Math.imul(q ^ (q >>> 15), 1 | q) + 0x6d2b79f5 | 0; d[i] = THREE.DataUtils.toHalfFloat(((q ^ (q >>> 14)) >>> 0) / 4294967295); } const t = new THREE.Data3DTexture(d, N, N, N); t.format = THREE.RedFormat; t.type = THREE.HalfFloatType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.needsUpdate = true; return { value: t }; })();
-const NOISE = `
+export const grid = (() => { const N = 32, d = new Uint16Array(N * N * N); let q = 12345; for (let i = 0; i < d.length; i++) { q = Math.imul(q ^ (q >>> 15), 1 | q) + 0x6d2b79f5 | 0; d[i] = THREE.DataUtils.toHalfFloat(((q ^ (q >>> 14)) >>> 0) / 4294967295); } const t = new THREE.Data3DTexture(d, N, N, N); t.format = THREE.RedFormat; t.type = THREE.HalfFloatType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.needsUpdate = true; return { value: t }; })();
+export const NOISE = `
 uniform highp sampler3D uGrid;
 float noise3(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return texture(uGrid,(i+f+.5)/32.).r; }
 float fbm(vec3 p){ return noise3(p)*.55+noise3(p*2.1+3.1)*.3+noise3(p*4.3+7.7)*.15; }

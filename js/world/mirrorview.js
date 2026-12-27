@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as TX from './textures.js';
 import { makeGirl } from './figures.js';
-import { makeKid } from './pupils.js';
+import { makeKid } from './kid.js';
 
 const X = 12, WALL = 0.1, ME = 1.2; // かがみの まん中・かべの おもて・自分の 立つ z
 export function createMirrorView(root, keep) {
@@ -11,7 +11,7 @@ export function createMirrorView(root, keep) {
   cam.position.set(X, 1.38, WALL * 2 - ME); cam.rotation.set(0, Math.PI, 0); cam.near = 0.52 - cam.position.z; // 手あらい場は うつさない
   cam.updateProjectionMatrix();
   // 自分：ライトを もった 黒い かげ
-  const me = makeKid(keep, { skin: 0, hair: 0, cut: 'short', top: 0, bottom: 0 }); me.root.scale.setScalar(1.1); me.root.position.set(X, 0, ME); me.root.rotation.y = Math.PI; me.arms[1].rotation.set(-1.25, 0, -0.25); all.add(me.root);
+  const me = makeKid(keep, { body: 'kidTee', hair: 'hairShort' }, keep(new THREE.MeshLambertMaterial({ color: 0x0c1018 }))); me.root.scale.setScalar(1.07); me.arm(0, 0.03, 0.14, 0.2); me.root.position.set(X, 0, ME); me.root.rotation.y = Math.PI; me.arm(1, 0.55, 0.02, 0.95); all.add(me.root);
   const map = keep(TX.halo()), glow = (size, k, color) => { const s = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map, color, opacity: k, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }))); s.scale.setScalar(size); s.position.set(X - 0.17, 1.02, ME - 0.42); s.renderOrder = 9; all.add(s); return [s, k]; }, lamp = [glow(0.8, 0.4, 0xffdfa8), glow(0.2, 1, 0xfff3d8)];
   const girl = makeGirl(keep, { glow: 1.1 }); all.add(girl.root); let time = 0;
   // v：{ g 2Dの 絵, dim くらさ, who '' いない・'far' まどの そば・'near' すぐ うしろ, tilt 首の かたむき }

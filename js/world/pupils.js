@@ -1,109 +1,77 @@
-// 放課後と 朝の 教室に いる 子どもたち。絵本ふうの 小さな 体。1人＝6つの 部品（体・頭・うで2・足2）に まとめて 軽くする。
+// 放課後と 朝の 教室に いる 子どもたち。形・質感・ほねは kid.js（もとの 形は tools/sculpt/kids.js）。
 // どこで なにを して、どの 道で 帰るかは CLASS。うごきは core/movie.js の v（crowd・chase・leave・bye）を 見るだけ。
 import * as THREE from 'three';
+import { makeKid } from './kid.js';
 
-const col = new THREE.Color(), dummy = new THREE.Object3D();
-// 色つきの 形を ためて 1つに する
-function lump() {
-  const pos = [], nor = [], tint = [];
-  return {
-    add(geo, hex, [x, y, z] = [0, 0, 0], [rx, ry, rz] = [0, 0, 0], [sx, sy, sz] = [1, 1, 1]) {
-      const g = geo.index ? geo.toNonIndexed() : geo; dummy.position.set(x, y, z); dummy.rotation.set(rx, ry, rz); dummy.scale.set(sx, sy, sz); dummy.updateMatrix(); g.applyMatrix4(dummy.matrix);
-      const p = g.attributes.position.array, n = g.attributes.normal.array; col.setHex(hex); for (let i = 0; i < p.length; i++) { pos.push(p[i]); nor.push(n[i]); } for (let i = 0; i < p.length; i += 3) tint.push(col.r, col.g, col.b); geo.dispose(); g.dispose(); return this;
-    },
-    build() { const g = new THREE.BufferGeometry(); for (const [k, a] of [['position', pos], ['normal', nor], ['color', tint]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); return g; }
-  };
-}
-const ball = (r, a = 20, b = 14) => new THREE.SphereGeometry(r, a, b), pill = (r, l) => new THREE.CapsuleGeometry(r, l, 5, 12), turned = pts => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), 20);
-const slab = (w, h, d, r) => { const s = new THREE.Shape(), x = w / 2 - r, y = h / 2 - r; s.absarc(x, y, r, 0, Math.PI / 2); s.absarc(-x, y, r, Math.PI / 2, Math.PI); s.absarc(-x, -y, r, Math.PI, Math.PI * 1.5); s.absarc(x, -y, r, Math.PI * 1.5, Math.PI * 2); const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2, curveSegments: 5 }); g.translate(0, 0, -d / 2); return g; };
-
-const HIP = 0.56, SHOULDER = 0.94, HEAD = 1.15;
-function body(o) {
-  const b = lump(), low = o.skirt ? [[0.2, 0.4], [0.185, 0.47], [0.135, 0.6]] : [[0.02, 0.5], [0.125, 0.52], [0.13, 0.6]];
-  b.add(turned(low), o.bottom, [0, 0, 0], [0, 0, 0], [1, 1, 0.82]);
-  b.add(turned([[0.136, 0.57], [0.142, 0.6], [0.128, 0.72], [0.128, 0.86], [0.1, 0.95], [0.045, 0.99], [0.04, 1.0]]), o.top, [0, 0, 0], [0, 0, 0], [1, 1, 0.8]);
-  if (o.stripe) for (const y of [0.68, 0.76, 0.84]) b.add(turned([[0.131, y - 0.014], [0.133, y], [0.131, y + 0.014]]), o.stripe, [0, 0, 0], [0, 0, 0], [1.01, 1, 0.82]);
-  b.add(pill(0.04, 0.05), o.skin, [0, 1.01, 0]);
-  if (o.bag) { // ランドセル
-    b.add(slab(0.23, 0.27, 0.1, 0.03), o.bag, [0, 0.8, -0.18]); b.add(slab(0.235, 0.2, 0.012, 0.045), o.bag2, [0, 0.835, -0.25]); b.add(new THREE.BoxGeometry(0.045, 0.03, 0.012), 0xd9b45a, [0, 0.735, -0.262]);
-    for (const s of [-1, 1]) b.add(new THREE.TorusGeometry(0.115, 0.013, 6, 16, Math.PI), o.bag2, [s * 0.082, 0.84, -0.03], [0, -Math.PI / 2, 0], [1, 1.1, 1.6]);
-  }
-  return b.build();
-}
-function head(o) {
-  const b = lump(), R = 0.142, h = o.hair; b.add(ball(R, 28, 20), o.skin, [0, 0, 0], [0, 0, 0], [1, 0.97, 0.95]);
-  for (const s of [-1, 1]) {
-    b.add(ball(0.03, 10, 8), o.skin, [s * 0.138, -0.012, -0.005], [0, 0, 0], [0.55, 1, 0.8]);
-    b.add(ball(0.0145, 12, 10), 0x221a1a, [s * 0.05, -0.006, 0.1235], [0, 0, 0], [0.9, 1.35, 0.55]); b.add(ball(0.0045, 6, 5), 0xffffff, [s * 0.05 + 0.005, 0.004, 0.1325]);
-    b.add(ball(0.022, 12, 8), o.cheek || 0xe59a84, [s * 0.082, -0.042, 0.103], [0, s * 0.62, 0], [1, 0.62, 0.22]);
-    b.add(new THREE.BoxGeometry(0.03, 0.005, 0.006), h, [s * 0.05, 0.034, 0.129], [-0.2, s * 0.3, s * -0.12]);
-  }
-  b.add(ball(0.011, 8, 6), o.skin, [0, -0.03, 0.137]);
-  if (o.laugh) b.add(ball(0.026, 14, 8), 0x8c3b36, [0, -0.064, 0.115], [0.35, 0, 0], [1, 0.72, 0.4]); else b.add(new THREE.TorusGeometry(0.026, 0.0042, 5, 12, 2.2), 0x8c3b36, [0, -0.05, 0.126], [0.3, 0, Math.PI + 0.47]);
-  // かみ：うしろの かたまり＋前がみ
-  b.add(new THREE.SphereGeometry(R * 1.09, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), h, [0, 0.012, -0.012], [-0.42, 0, 0], [1.02, 1.03, 1]);
-  b.add(new THREE.SphereGeometry(R * 1.08, 28, 18, Math.PI, Math.PI, 0, Math.PI * (o.cut === 'short' ? 0.66 : 0.8)), h, [0, 0.008, -0.004], [0, 0, 0], [1.02, 1.02, 1]);
-  for (const [x, t, l] of o.cut === 'short' ? [[-0.075, 0.5, 0.05], [-0.03, 0.25, 0.055], [0.02, -0.1, 0.06], [0.068, -0.45, 0.05]] : [[-0.088, 0.3, 0.06], [-0.045, 0.12, 0.062], [0, 0, 0.064], [0.045, -0.12, 0.062], [0.088, -0.3, 0.06]]) b.add(ball(0.034, 10, 8), h, [x, 0.072, 0.108 - x * x * 5], [-0.42, x * 3, t], [0.95, l / 0.042, 0.42]);
-  if (o.cut === 'bob') for (const s of [-1, 1]) b.add(pill(0.034, 0.1), h, [s * 0.122, -0.045, 0.018], [0, 0, s * 0.06], [0.8, 1, 1.5]);
-  if (o.cut === 'tail') { b.add(ball(0.03, 10, 8), o.tie, [0, 0.05, -0.165]); b.add(pill(0.042, 0.15), h, [0, -0.055, -0.2], [0.16, 0, 0]); }
-  if (o.cut === 'twin') for (const s of [-1, 1]) { b.add(ball(0.024, 10, 8), o.tie, [s * 0.145, -0.05, -0.04]); b.add(pill(0.033, 0.12), h, [s * 0.168, -0.14, -0.035], [0, 0, s * 0.2]); }
-  if (o.cap) { b.add(new THREE.SphereGeometry(R * 1.16, 28, 12, 0, Math.PI * 2, 0, Math.PI * 0.46), o.cap, [0, 0.03, -0.008], [-0.12, 0, 0]); b.add(new THREE.CylinderGeometry(0.12, 0.13, 0.012, 24, 1, false, -1.1, 2.2), o.cap, [0, 0.058, 0.075], [0.16, 0, 0]); }
-  return b.build();
-}
-const arm = o => lump().add(pill(0.043, 0.1), o.top, [0, -0.06, 0]).add(pill(0.031, 0.19), o.skin, [0, -0.19, 0.012], [-0.1, 0, 0]).add(ball(0.039, 12, 10), o.skin, [0, -0.318, 0.026]).build();
-const leg = o => { const b = lump(); b.add(pill(0.047, 0.36), o.skin, [0, -0.24, 0]); if (!o.skirt) b.add(pill(0.066, 0.13), o.bottom, [0, -0.08, 0]); return b.add(pill(0.049, 0.1), o.sock || 0xf1ede2, [0, -0.42, 0]).add(ball(0.055, 14, 10), 0xf4f1e8, [0, -0.522, 0.03], [0, 0, 0], [0.95, 0.7, 1.6]).add(ball(0.05, 12, 8), o.toe || 0xc8463c, [0, -0.525, 0.075], [0, 0, 0], [0.98, 0.66, 0.9]).build(); };
-
-const S1 = 0xf0c3a0, S2 = 0xe2ab84, S3 = 0xf5cfb0, OUT = [[3.82, -1.5], [3.12, -0.65], [3.1, 1.05], [7.6, 1.25], [12, 1.3]];
+const OUT = [[3.82, -1.5], [3.12, -0.65], [3.1, 1.05], [7.6, 1.25], [12, 1.3]];
 // at 立つ 所・face むき・act しぐさ・go どの あいずで 帰るか・late おくれ・path 帰り道（とびらまでは OUT）
-const CLASS = [
-  { at: [6.62, -3.5], face: 1.98, act: 'talk', go: 'bye', path: [[3.82, -3.5], ...OUT], skin: S1, hair: 0x2c1f1b, cut: 'twin', tie: 0xe8b13a, top: 0xe9c24a, bottom: 0x3f5f8c, skirt: true, bag: 0xb7382f, bag2: 0x962a24 },
-  { at: [6.5, -4.98], face: 1.12, act: 'talk', go: 'bye', late: 0.12, path: [[3.82, -4.98], ...OUT], skin: S2, hair: 0x1d1716, cut: 'short', top: 0x4f8f6a, stripe: 0xe9e4d2, bottom: 0x3b4152, bag: 0x26304a, bag2: 0x1b2338, toe: 0x3f6fb0 },
-  { at: [2.62, -4.55], face: -Math.PI / 2, act: 'write', go: 'leave', late: 0.3, path: [[2.62, -5.95], [3.82, -5.9], ...OUT], skin: S3, hair: 0x33231c, cut: 'tail', tie: 0xc8463c, top: 0xe7e2d4, bottom: 0x7b3f55, skirt: true },
-  { at: [7.3, -6.42], run: true, go: 'chase', path: [[3.9, -6.35], [3.82, -4], ...OUT], skin: S2, hair: 0x1b1514, cut: 'short', cap: 0xd8b23c, top: 0xc9533f, bottom: 0x39506e, laugh: true, bag: 0x1f2226, bag2: 0x15171a, toe: 0x3f6fb0 },
-  { at: [8.9, -6.42], run: true, go: 'chase', path: [[3.9, -6.35], [3.82, -4], ...OUT], skin: S1, hair: 0x241a17, cut: 'short', top: 0x4a86b8, bottom: 0x8a7350, laugh: true, bag: 0x5a3a26, bag2: 0x45291a, toe: 0x3f6fb0 },
-  { at: [5.05, -6.35], face: 0.5, act: 'talk', go: 'leave', late: 0.1, path: [[3.9, -6.3], [3.82, -4], ...OUT], skin: S3, hair: 0x3a2820, cut: 'bob', top: 0xd98a9c, bottom: 0x56606e, skirt: true, bag: 0x8d7bb0, bag2: 0x725f98 },
-  { at: [5.6, -6.1], face: -2.3, act: 'talk', go: 'leave', late: 0.2, path: [[5.1, -6.36], [3.9, -6.3], [3.82, -4], ...OUT], skin: S1, hair: 0x2a1c18, cut: 'tail', tie: 0x4a86b8, top: 0x8fb7a0, bottom: 0x6a4a3a, laugh: true, bag: 0xc06a4a, bag2: 0xa0533a },
-  { at: [4.95, -2.05], face: 1.9, act: 'look', go: 'leave', late: 0, path: [[3.82, -2.02], ...OUT], skin: S2, hair: 0x1f1817, cut: 'short', top: 0xdedad0, stripe: 0x3f5f8c, bottom: 0x4a4436, bag: 0x2f5a50, bag2: 0x23453d, toe: 0x3f6fb0, notMorning: true },
-  { at: [4.9, -3.36], face: 0.75, act: 'talk', go: 'leave', late: 0.04, path: [[3.82, -3.4], ...OUT], skin: S1, hair: 0x2b1d19, cut: 'bob', top: 0x7fa6c9, bottom: 0x8c4a4a, skirt: true, laugh: true, bag: 0xb7382f, bag2: 0x962a24 },
-  { at: [5.35, -2.2], face: 2.75, act: 'talk', go: 'leave', late: 0.08, path: [[3.82, -2.02], ...OUT], skin: S3, hair: 0x35241d, cut: 'short', top: 0xd98a3c, bottom: 0x39506e, bag: 0x1f2226, bag2: 0x15171a, toe: 0x3f6fb0, notMorning: true },
-  { at: [3.9, -5.35], face: -0.9, act: 'talk', go: 'leave', late: 0.22, path: [[3.84, -4], ...OUT], skin: S2, hair: 0x211917, cut: 'twin', tie: 0xd98a9c, top: 0xb9a2cf, bottom: 0x3f4f5c, skirt: true, bag: 0x9b6a4a, bag2: 0x7d5238 }
+export const CLASS = [
+  { at: [6.62, -3.5], face: 1.98, act: 'talk', go: 'bye', path: [[3.82, -3.5], ...OUT], skin: 0xe9b48e, hairColor: 0x2a1a13, body: 'kidSkirt', hair: 'hairTwin', tie: 0xb8322a, top: 0xd0a040, bottom: 0x33486a, laugh: true, bag: 0x8c2420,
+    shape: { eyeW: 0.1, eyeH: 0.2, tilt: 0.06, jaw: 0.1, puff: 0.003, nose: -0.2, up: 0.5 }, brows: [0.75, 0.002, 0.002], lash: 1, iris: 0x7a4a2a, mood: 'bright' },
+  { at: [6.5, -4.98], face: 1.12, act: 'talk', go: 'bye', late: 0.12, path: [[3.82, -4.98], ...OUT], skin: 0xd79c72, hairColor: 0x1c1310, body: 'kidTee', hair: 'hairShort', top: 0x3f7357, pat: 1, top2: 0xe4dcc8, bottom: 0x353a48, laugh: true, bag: 0x20283c, toe: 0x2f5a94,
+    shape: { eyeW: -0.06, eyeH: -0.05, tilt: -0.16, w: 0.06, len: -0.003, puff: 0.004, nose: 0.25, mouth: 0.12 }, brows: [1.7, -0.001, 0.001], fold: 0.2, mark: [0, 0, 1, 1], mood: 'scared' },
+  { at: [2.62, -4.55], face: -Math.PI / 2, act: 'write', go: 'leave', late: 0.3, path: [[2.62, -5.95], [3.82, -5.9], ...OUT], skin: 0xecbb98, hairColor: 0x33211a, body: 'kidSkirt', hair: 'hairTail', tie: 0xb23a30, top: 0xd9d3c4, bottom: 0x70394d,
+    shape: { eyeW: -0.05, w: -0.05, jaw: 0.12, len: 0.004, nose: 0.1 }, brows: [0.8, 0, 0], glasses: 0x5a2f2a, mood: 'calm' },
+  { at: [7.3, -6.42], run: true, go: 'chase', path: [[3.9, -6.35], [3.82, -4], ...OUT], skin: 0xd79c72, hairColor: 0x1b1310, body: 'kidTee', hair: 'hairUnder', cap: 0xc9a03a, top: 0xa84a38, bottom: 0x35496a, laugh: true, bag: 0x1b1c20, toe: 0x2f5a94,
+    shape: { eyeW: 0.08, eyeH: -0.12, tilt: 0.2, w: -0.05, jaw: 0.14, len: 0.003, nose: 0.05, mouth: 0.22, smirk: 0.5 }, brows: [1.5, -0.001, 0], fold: 0.3, mark: [1, 0, 2, 0], mood: 'naughty' },
+  { at: [8.9, -6.42], run: true, go: 'chase', path: [[3.9, -6.35], [3.82, -4], ...OUT], skin: 0xe4ab82, hairColor: 0x241813, body: 'kidHood', hair: 'hairPart', top: 0x4b7698, bottom: 0x71614a, laugh: true, bag: 0x4a2f20, toe: 0x2f5a94,
+    shape: { eyeW: -0.16, eyeH: -0.16, w: 0.12, jaw: -0.08, puff: 0.009, nose: 0.35, mouth: 0.1, up: 0.4 }, brows: [1.3, 0.002, 0.002], fold: 0, mood: 'giggle' },
+  { at: [5.05, -6.35], face: 0.5, act: 'talk', go: 'leave', late: 0.1, path: [[3.9, -6.3], [3.82, -4], ...OUT], skin: 0xecbb98, hairColor: 0x3a251b, body: 'kidSkirt', hair: 'hairBob', top: 0xc88794, bottom: 0x4d5562, bag: 0x6d5f94,
+    shape: { eyeW: 0.05, eyeH: -0.2, tilt: 0.17, w: -0.07, jaw: 0.2, len: 0.002, nose: -0.15, mouth: -0.2 }, brows: [0.7, 0.001, -0.002], fold: 0.1, lash: 0.6, lids: 0.18, mood: 'cool' },
+  { at: [5.6, -6.1], face: -2.3, act: 'talk', go: 'leave', late: 0.2, path: [[5.1, -6.36], [3.9, -6.3], [3.82, -4], ...OUT], skin: 0xe9b48e, hairColor: 0x2a1b15, body: 'kidTee', hair: 'hairTail', tie: 0x3a6f9a, top: 0x8bab98, bottom: 0x654a3a, laugh: true, bag: 0x9c5038,
+    shape: { eyeW: 0.02, eyeH: 0.05, w: 0.09, jaw: -0.02, puff: 0.008, nose: 0.1, mouth: 0.15, up: 0.6 }, brows: [0.95, 0.003, 0.003], mark: [0.8, 0, 0, 0], iris: 0x7a4a2a, mood: 'giggle' },
+  { at: [4.95, -2.05], face: 1.9, act: 'look', go: 'leave', late: 0, path: [[3.82, -2.02], ...OUT], skin: 0xd9a079, hairColor: 0x1f1511, body: 'kidTee', hair: 'hairShort', top: 0xd5cfbf, pat: 2, top2: 0x3c587f, bottom: 0x4a4436, bag: 0x2a4d44, toe: 0x2f5a94, notMorning: true,
+    shape: { eyeW: 0.04, eyeH: -0.1, tilt: -0.08, w: -0.06, len: 0.007, nose: 0.3 }, brows: [1.6, 0.001, -0.003], lids: 0.38, mood: 'sleepy' },
+  { at: [4.9, -3.36], face: 0.75, act: 'talk', go: 'leave', late: 0.04, path: [[3.82, -3.4], ...OUT], skin: 0xe6b089, hairColor: 0x2b1c16, body: 'kidSkirt', hair: 'hairBob', top: 0x7c9dbb, bottom: 0x7d4444, laugh: true, bag: 0x8c2420,
+    shape: { eyeW: 0.08, eyeH: 0.16, jaw: 0.08, nose: -0.1, puff: 0.004 }, brows: [0.85, 0.002, 0], glasses: 0x24304a, mood: 'bright' },
+  { at: [5.35, -2.2], face: 2.75, act: 'talk', go: 'leave', late: 0.08, path: [[3.82, -2.02], ...OUT], skin: 0xecbb98, hairColor: 0x35231b, body: 'kidHood', hair: 'hairPart', top: 0xb9773a, bottom: 0x39506e, bag: 0x1b1c20, toe: 0x2f5a94, notMorning: true,
+    shape: { eyeW: -0.05, eyeH: -0.08, tilt: 0.05, w: 0.08, jaw: -0.12, len: 0.004, nose: 0.4, mouth: 0.18, smirk: -0.4 }, brows: [2, -0.0015, -0.003], fold: 0.2, mood: 'naughty' },
+  { at: [3.9, -5.35], face: -0.9, act: 'talk', go: 'leave', late: 0.22, path: [[3.84, -4], ...OUT], skin: 0xdaa27c, hairColor: 0x211712, body: 'kidSkirt', hair: 'hairTwin', tie: 0xc27a8c, top: 0xa695ba, bottom: 0x3f4c58, bag: 0x7d5238,
+    shape: { eyeW: 0.04, eyeH: 0.08, tilt: -0.2, w: 0.02, jaw: 0.1, puff: 0.004, nose: -0.05, mouth: -0.1 }, brows: [0.8, 0.002, 0.003], lash: 0.7, mark: [0, 1, 0, 0], mood: 'scared' }
 ];
-
-// 1人だけ（かがみに うつる 自分）。くらい かげに して、顔は 見せない
-export function makeKid(keep, o) {
-  const mat = keep(new THREE.MeshLambertMaterial({ color: 0x0c1018 })), root = new THREE.Group(), part = (geo, x, y) => { const m = new THREE.Mesh(keep(geo), mat); m.position.set(x, y, 0); root.add(m); return m; };
-  part(body(o), 0, 0); part(head(o), 0, HEAD - 0.01).scale.set(0.8, 0.93, 0.86); for (const q of [-1, 1]) part(leg(o), q * 0.062, HIP); return { root, arms: [-1, 1].map(q => part(arm(o), q * 0.128, SHOULDER - 0.045)) };
-}
+// 表情：[まゆ（＋こまる・－いたずら）, まゆを 上げる, 目を ほそめて わらう, まぶた]。calm は いつもの 顔
+const MOOD = { calm: [0, 0, 0, 0], bright: [0.1, 0.7, 0, 0], scared: [1, 0.5, 0, -0.1], naughty: [-1, -0.2, 0.15, 0.08], giggle: [0.2, 0.4, 1, 0], cool: [-0.35, 0, 0, 0.1], sleepy: [0.3, 0.5, 0, 0.15] };
+const { sin, cos, max, min, abs, PI } = Math, mix = (a, b, t) => a + (b - a) * t;
 
 export function createPupils(root, keep) {
-  const mat = keep(new THREE.MeshLambertMaterial({ vertexColors: true })), all = new THREE.Group(); root.add(all);
-  const cv = document.createElement('canvas'); cv.width = cv.height = 64; { const g = cv.getContext('2d'), f = g.createRadialGradient(32, 32, 4, 32, 32, 32); f.addColorStop(0, 'rgba(20,8,4,.7)'); f.addColorStop(1, 'rgba(20,8,4,0)'); g.fillStyle = f; g.fillRect(0, 0, 64, 64); }
+  const all = new THREE.Group(); root.add(all);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; { const g = cv.getContext('2d'), f = g.createRadialGradient(32, 32, 4, 32, 32, 32); f.addColorStop(0, 'rgba(20,8,4,.8)'); f.addColorStop(0.5, 'rgba(20,8,4,.4)'); f.addColorStop(1, 'rgba(20,8,4,0)'); g.fillStyle = f; g.fillRect(0, 0, 64, 64); }
   const dark = keep(new THREE.MeshBasicMaterial({ map: keep(new THREE.CanvasTexture(cv)), transparent: true, depthWrite: false })), flat = keep(new THREE.PlaneGeometry(0.62, 0.5));
   const kids = CLASS.map((o, i) => {
-    const g = new THREE.Group(), up = new THREE.Group(), part = (geo, to, x, y, z = 0) => { const m = new THREE.Mesh(keep(geo), mat); m.position.set(x, y, z); to.add(m); return m; }; g.add(up); all.add(g); g.scale.setScalar([1, 1.03, 0.98, 1.02, 0.95, 0.97, 1.01, 1.04, 0.96, 0.99, 0.94][i]);
-    const s = new THREE.Mesh(flat, dark); s.rotation.x = -Math.PI / 2; s.position.y = 0.012; g.add(s);
-    const pts = [o.at, ...o.path], len = pts.slice(1).map((p, k) => Math.hypot(p[0] - pts[k][0], p[1] - pts[k][1])), A = arm(o), L = leg(o);
-    part(body(o), up, 0, 0); return { o, g, up, pts, len, sum: len.reduce((a, b) => a + b, 0), head: part(head(o), up, 0, HEAD), arms: [-1, 1].map(q => part(A, up, q * 0.142, SHOULDER)), legs: [-1, 1].map(q => part(L, up, q * 0.062, HIP)), turn: o.face ?? -Math.PI / 2, seed: i * 2.4 };
+    const k = makeKid(keep, { ...o, seed: i * 3.7 }), g = k.root; all.add(g); g.scale.setScalar([1, 1.03, 0.98, 1.02, 0.95, 0.97, 1.01, 1.04, 0.96, 0.99, 0.94][i]);
+    const s = new THREE.Mesh(flat, dark); s.rotation.x = -PI / 2; s.position.y = 0.012; g.add(s);
+    const pts = [o.at, ...o.path], len = pts.slice(1).map((p, k) => Math.hypot(p[0] - pts[k][0], p[1] - pts[k][1]));
+    return { o, k, g, pts, len, sum: len.reduce((a, b) => a + b, 0), turn: o.face ?? -PI / 2, seed: i * 2.4, live: 0, up: 0, mood: [0, 0, 0, 0] };
   });
   let time = 0;
   return {
     update(dt, v) {
       time += dt; all.visible = v.crowd > 0; if (!all.visible) return;
-      kids.forEach(({ o, g, up, pts, len, sum, head: H, arms, legs, seed }, i) => {
-        const me = kids[i], raw = v.crowd > 1 ? 0 : (v[o.go] || 0) * 1.32 - (o.late || 0), k = Math.max(0, Math.min(1, raw)); let d = k * sum, n = 0;
-        g.visible = k < 1 && !(v.crowd > 1 && (o.run || o.notMorning)); if (!g.visible) return; while (n < len.length - 1 && d > len[n]) d -= len[n++];
-        const [a, b] = [pts[n], pts[n + 1]], q = d / len[n], go = k > 0, t = time + seed; g.position.set(a[0] + (b[0] - a[0]) * q, 0, a[1] + (b[1] - a[1]) * q);
-        const want = go ? Math.atan2(b[0] - a[0], b[1] - a[1]) : o.face ?? me.turn, turn = Math.atan2(Math.sin(want - me.turn), Math.cos(want - me.turn)); me.turn += turn * Math.min(1, dt * 7); g.rotation.y = me.turn;
-        const w = k * sum * (o.run ? 4.3 : 5.6), big = go ? o.run ? 0.95 : 0.5 : 0, sw = Math.sin(w) * big; legs[0].rotation.x = sw; legs[1].rotation.x = -sw;
-        up.position.y = go ? Math.abs(Math.cos(w)) * (o.run ? 0.06 : 0.022) : Math.sin(t * 1.7) * 0.003; up.rotation.x = go ? o.run ? 0.2 : 0.04 : 0; up.rotation.z = go ? 0 : Math.sin(t * 0.9) * 0.018;
-        arms.forEach((m, j) => { const s = j ? 1 : -1; m.rotation.set((j ? sw : -sw) * 0.9, 0, s * 0.13); });
-        H.rotation.set(0, Math.sin(t * 0.8) * 0.12, Math.sin(t * 1.1) * 0.05);
-        if (go) return;
-        const speaks = v.who === 'ab'[i]; // 話して いる 子は うなずいて 手を うごかす
-        if (o.act === 'talk') { const live = i < 2 ? speaks ? 1 : 0.15 : 0.55 + 0.45 * Math.sin(t * 0.7); H.rotation.x = Math.sin(t * 6.5) * 0.07 * live; arms[1].rotation.x = -0.75 * live - Math.sin(t * 4.2) * 0.28 * live; arms[1].rotation.z = 0.13 + 0.12 * live; }
-        if (o.act === 'write' && v.crowd < 2) { arms[1].rotation.x = -2.35 + Math.sin(t * 9) * 0.07; arms[1].rotation.z = -0.1 + Math.sin(t * 2.3) * 0.2; H.rotation.x = -0.18; }
-        if (o.act === 'look') { H.rotation.y = Math.sin(t * 0.6) * 0.5; arms.forEach((m, j) => { m.rotation.x = -0.5; m.rotation.z = (j ? -1 : 1) * 0.12; }); }
-        if (i < 2 && v.hand > 0) { const s = arms[0]; s.rotation.x = 0; s.rotation.z = -(0.13 + v.hand * (2.45 + Math.sin(time * 9 + i) * 0.28)); }
+      kids.forEach((me, i) => {
+        const { o, k, g, pts, len, sum, seed } = me, b = k.bones, raw = v.crowd > 1 ? 0 : (v[o.go] || 0) * 1.32 - (o.late || 0), f = max(0, min(1, raw)); let d = f * sum, n = 0;
+        g.visible = f < 1 && !(v.crowd > 1 && (o.run || o.notMorning)); if (!g.visible) return; while (n < len.length - 1 && d > len[n]) d -= len[n++];
+        const [p, q] = [pts[n], pts[n + 1]], r = d / len[n], go = f > 0, t = time + seed; g.position.set(p[0] + (q[0] - p[0]) * r, 0, p[1] + (q[1] - p[1]) * r);
+        const want = go ? Math.atan2(q[0] - p[0], q[1] - p[1]) : o.face ?? me.turn, turn = Math.atan2(sin(want - me.turn), cos(want - me.turn)); me.turn += turn * min(1, dt * 7); g.rotation.y = me.turn;
+        // まばたき・目の 向き
+        const wink = (t * 0.31 + i * 0.37) % 1; { // ときどき その 子らしい 表情に なる（話して いる ときは ずっと）
+          const on = o.run || (i < 2 && v.who === 'ab'[i]) || sin(t * 0.55) + 0.5 * sin(t * 1.27) > (i < 2 ? 0.5 : 0) ? 1 : 0.15, want = MOOD[v.hand > 0.5 && i < 2 ? 'bright' : o.mood]; me.mood = me.mood.map((q, c) => q + (want[c] * on - q) * min(1, dt * 5)); k.u.uBrow.value = me.mood[0]; k.u.uRaise.value = me.mood[1]; k.u.uHappy.value = me.mood[2]; k.u.uBlink.value = max((o.lids ?? 0.08) + me.mood[3], 1 - abs(wink - 0.5) / 0.022); } k.u.uLook.value.set(sin(Math.floor(t * 0.9) * 2.3) * 0.0017, sin(Math.floor(t * 0.7) * 1.7) * 0.0008);
+        k.u.uOpen.value = o.laugh ? 0.75 : 1; const sway = go ? sin(f * sum * 11) * 0.12 : sin(t * 1.3) * 0.03; b.tailL.rotation.set(go ? -0.18 : 0, 0, sway); b.tailR.rotation.set(go ? -0.18 : 0, 0, sway);
+        if (go) { // 歩く・走る
+          const w = f * sum * (o.run ? 4.3 : 5.8), big = o.run ? 0.85 : 0.46; b.hips.position.y = 0.6 - (o.run ? 0.035 : 0.012) + abs(cos(w)) * (o.run ? 0.06 : 0.016); b.hips.rotation.set(o.run ? 0.14 : 0.03, sin(w) * 0.1, 0); b.chest.rotation.set(o.run ? 0.12 : 0.02, -sin(w) * 0.22, 0); b.head.rotation.set(o.run ? -0.2 : -0.03, sin(w) * 0.1, sin(t * 1.1) * 0.03);
+          for (const s of [0, 1]) { const a = w + (s ? PI : 0); k.leg(s, sin(a) * big + (o.run ? 0.18 : 0.06), max(0, cos(a)) * (o.run ? 1.35 : 0.75) + 0.1); k.arm(s, -sin(a) * (o.run ? 0.85 : 0.4), 0.16, o.run ? 1.5 : 0.3); }
+          return;
+        }
+        // 立って いる：かた足に 体重・いき
+        const lean = sin(t * 0.45), breath = sin(t * 1.7); b.hips.position.set(lean * 0.014, 0.6 - 0.004, 0); b.hips.rotation.set(0, 0, lean * 0.035); b.chest.rotation.set(0.02 + breath * 0.012, sin(t * 0.33) * 0.06, -lean * 0.05); b.head.rotation.set(0.02, sin(t * 0.8) * 0.12, sin(t * 1.1) * 0.05 + lean * 0.03);
+        for (const s of [0, 1]) { const free = max(0, s ? -lean : lean); k.leg(s, 0.03 + free * 0.1, free * 0.2, 0.05 - lean * 0.035 * (s ? 1 : -1)); k.arm(s, 0.04 + breath * 0.01, 0.13, 0.22); }
+        const speaks = v.who === 'ab'[i]; me.live += ((i < 2 ? speaks ? 1 : 0.12 : 0.55 + 0.45 * sin(t * 0.7)) - me.live) * min(1, dt * 6); const live = me.live;
+        if (o.act === 'talk') { // 話して いる 子は 口と 手が うごき、うなずく
+          b.head.rotation.x = 0.02 + sin(t * 6.5) * 0.06 * live; b.head.rotation.z += sin(t * 2.3) * 0.06 * live; k.arm(1, live * (0.5 + 0.22 * sin(t * 3.1)), 0.13 + 0.16 * live, 0.22 + live * (1.25 + 0.35 * sin(t * 4.2))); k.arm(0, 0.04 + 0.2 * live, 0.13 + 0.06 * live, 0.22 + 0.6 * live);
+          if (o.laugh) k.u.uOpen.value = i < 2 && !speaks ? 0.45 : mix(0.5, 0.35 + 0.65 * abs(sin(t * 8.3) * sin(t * 3.7 + 1)), live);
+        }
+        if (o.act === 'write' && v.crowd < 2) { k.arm(1, 2.15 + sin(t * 9) * 0.05, 0.1 - sin(t * 2.3) * 0.16, 0.5 + sin(t * 7) * 0.08); b.head.rotation.x = -0.2; }
+        if (o.act === 'look') { b.head.rotation.y = sin(t * 0.6) * 0.5; b.chest.rotation.y = sin(t * 0.6 - 0.3) * 0.15; for (const s of [0, 1]) k.arm(s, 0.42, 0.2, 1.75, 0.5); } // ひもを にぎって 待つ
+        if (i < 2) { me.up += (v.hand - me.up) * min(1, dt * 7); if (me.up > 0.01) { const u = me.up; const w = sin(time * 9 + i); k.arm(0, 0.25 * u, mix(0.13, 1.85 + w * 0.06, u), 0); b.foreL.rotation.set(-0.22 * (1 - u) - 0.2 * u, 0, -u * (0.95 + w * 0.38)); k.u.uOpen.value = 1; } }
       });
     }
   };

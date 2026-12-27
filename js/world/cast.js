@@ -5,6 +5,7 @@ import * as TX from './textures.js';
 import { batch } from './builder.js';
 import { makeGirl, makeJintai } from './figures.js';
 import { createPupils } from './pupils.js';
+import { makeKid } from './kid.js';
 import { wear } from './clay.js';
 import { H } from './kit.js';
 import { T } from '../text/ja.js';
@@ -50,11 +51,7 @@ export function createCast(scene) {
   const note = mesh(batch().box([-0.09, 0, -0.125, 0.09, 0.018, 0.125], 0x3f6f8c).box([-0.05, 0.018, -0.07, 0.05, 0.02, 0.07], 0xeee6cc).box([-0.09, 0, -0.125, -0.07, 0.02, 0.125], 0x22303c).build(), paint, root, DESK[0], DESK[1] + 0.001, DESK[2]); note.rotation.y = -Math.PI / 2 + 0.12;
 
   // ねている「きみ」。だれでも ない かげに 見えるように、色は くらく・顔は 見せない
-  const kid = group(root, 8.42, 0, -4.2), cloth = keep(new THREE.MeshLambertMaterial({ color: 0x4a5a78 })), hair = keep(new THREE.MeshLambertMaterial({ color: 0x241d1e })), skin = keep(new THREE.MeshLambertMaterial({ color: 0xb98f74 }));
-  const hips = group(kid, 0, 0.42, 0), chest = mesh(new THREE.CapsuleGeometry(0.125, 0.24, 6, 16), cloth, hips, 0, 0.2, 0); chest.scale.z = 1.2;
-  const neck = group(hips, 0, 0.47, 0); mesh(new THREE.SphereGeometry(0.105, 20, 16), skin, neck, -0.012, 0.1, 0); const cap = mesh(new THREE.SphereGeometry(0.122, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), hair, neck, 0.012, 0.115, 0); cap.rotation.z = -0.35;
-  const arms = [-1, 1].map(s => { const a = group(hips, -0.02, 0.36, s * 0.16); mesh(new THREE.CapsuleGeometry(0.042, 0.2, 4, 10), cloth, a, 0, -0.13, 0); mesh(new THREE.SphereGeometry(0.042, 12, 10), skin, a, 0, -0.29, 0); return a; });
-  for (const s of [-1, 1]) mesh(new THREE.CapsuleGeometry(0.055, 0.3, 4, 10), cloth, kid, 0, 0.21, s * 0.075);
+  const kid = group(root, 8.42, 0, -4.2), you = makeKid(keep, { body: 'kidHood', hair: 'hairShort', skin: 0x8a6a58, hairColor: 0x15100f, top: 0x33425c, bottom: 0x2a2c36, toe: 0x3a3230, sock: 0x8c8a88 }); you.root.rotation.y = -Math.PI / 2; kid.add(you.root);
   const held = glow(root, 0.1, 0xfff0cc);
 
   // ろうかの おばけ（おわりの 場面だけ）。まどから 中を のぞいている
@@ -85,8 +82,9 @@ export function createCast(scene) {
       torch.visible = spill.visible = v.lamp === 1; shine.material.opacity = 0.62 + 0.2 * Math.sin(time * 2.1); note.visible = v.note > 0;
       // きみ
       kid.visible = v.cast === 1; if (kid.visible) {
-        const up = Math.min(1, v.kid), st = Math.max(0, v.kid - 1), sleep = 1 - up; hips.position.y = 0.42 + st * 0.2; kid.position.x = 8.42 + st * 0.06; kid.rotation.y = -st * 0.95 - up * 0.12;
-        hips.rotation.z = 0.72 * sleep + 0.02; neck.rotation.z = 0.75 * sleep + Math.sin(time * 1.3) * 0.02; arms.forEach((a, i) => { a.rotation.z = -1.15 - sleep * 0.7 + st * (i ? -0.25 : 0.75); a.rotation.x = (i ? 1 : -1) * 0.25 * sleep; });
+        const up = Math.min(1, v.kid), st = Math.max(0, v.kid - 1), sleep = 1 - up; kid.position.x = 8.42 + st * 0.06; kid.rotation.y = -st * 0.95 - up * 0.12;
+        const b = you.bones, sit = 1 - st, breath = Math.sin(time * 1.3) * 0.015; b.hips.position.y = 0.47 + st * 0.13; b.hips.rotation.x = 0.42 * sleep + 0.06 * sit; b.chest.rotation.x = 0.5 * sleep + 0.05 + breath; b.head.rotation.set(0.42 * sleep + breath, 0.5 * sleep, 0.2 * sleep); you.u.uBlink.value = sleep > 0.4 ? 1 : 0.1;
+        for (const s of [0, 1]) { you.leg(s, (1.4 + 0.42 * sleep) * sit + 0.03, 1.45 * sit + 0.08, 0.05); you.arm(s, (0.75 + 0.75 * sleep) * sit + (s ? 0.85 * st : 0.05), 0.16 + 0.12 * sleep, (0.95 + 0.6 * sleep) * sit + (s ? 0.7 : 0.25) * st, -0.5 * sleep); }
       }
       held.visible = v.cast === 1 && v.lamp === 2; held.position.set(8.05, 0.98 + 0.12 * Math.max(0, v.kid - 1), -3.86); held.scale.setScalar(0.3 + 0.9 * Math.max(0, v.kid - 1));
       if (!ghosts) return; const { dim, all, who, girl, jin, orb } = ghosts; dim.visible = v.cast > 1; all.visible = v.cast === 1 || v.cast === 2; if (!all.visible) return;
