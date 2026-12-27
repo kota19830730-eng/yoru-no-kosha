@@ -25,7 +25,7 @@ export function createGame({ data, player, message, closeup, sound, onItems, onW
   for (const d of data.doors) { doors[d.id] = d; d.open = d.moving = false; d.t = 0; d.block = [...d.closed]; data.colliders.push(d.block); }
   for (const t of data.things) if (t.door) { t.home = t.b; }
   const block = (d, on) => { const b = on ? d.closed : AWAY; for (let i = 0; i < 4; i++) d.block[i] = b[i]; };
-  const busy = () => message.isOpen() || closeup.isOpen() || !!veil;
+  const busy = () => message.isOpen() || closeup.isOpen() || !!veil || game.showing;
 
   const hideK = CFG.hide;
   const game = {
@@ -43,6 +43,10 @@ export function createGame({ data, player, message, closeup, sound, onItems, onW
     sound: (name, opt) => sound(name, opt),
     // 画面を しずかに くらくして、くらい あいだに run
     veilOver(run) { if (!veil) veil = { t: 0, run }; },
+    // とけた 瞬間の 見せ場：暗く なって、よく 見える 所 at に 立つ。おわる までは 歩けない（見回せる）。おわったら showEnd
+    showing: false,
+    miseba(at, run) { game.veilOver(() => { closeup.close(); Object.assign(player, { pitch: 0, ...at, vx: 0, vz: 0 }); game.showing = true; run(); }); },
+    showEnd() { game.showing = false; },
     // ロッカーに かくれる・出る。hiding＝{ x, t 入ってからの 秒, yaw・pitch 中での 首の うごき }
     hiding: null,
     hide(x) { game.hiding = { x, t: 0, yaw: 0, pitch: 0 }; Object.assign(player, { x, z: hideK.z, yaw: Math.PI, pitch: 0, vx: 0, vz: 0 }); state.set('hid'); sound('hide'); },

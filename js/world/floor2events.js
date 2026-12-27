@@ -43,7 +43,10 @@ export function floor2Events(g, data) {
     showItem(id) { if (id === 'note') g.closeup.open('note', noteOf(s, 5)); else if (id === 'kami') g.closeup.open('kasane', kasane); else if (id === 'card') g.closeup.open('card', shelf); else g.say(T.items[id].look); },
     solved(id) {
       const peel = () => { g.sound('peel'); g.after(1, () => g.say(both() ? T.peelLast2 : T.peelFirst)); };
-      if (id === 'shelf') { s.use('card'); g.remove('bookshelf'); g.say([T.shelfWord[0].replace('#', [...T.shelfWords[shelf.no]].join('・')), ...T.shelfWord.slice(1)], () => { g.toggleDoor('K'); g.after(3.4, () => { g.sound('solve'); shelf.v.orb = 1; g.after(2.4, () => g.say(T.shelfDone, peel)); }); }); return; }
+      if (id === 'shelf') { s.use('card'); g.remove('bookshelf'); g.say([T.shelfWord[0].replace('#', [...T.shelfWords[shelf.no]].join('・')), ...T.shelfWord.slice(1)], () => g.miseba({ x: 14.05, z: -3.5, yaw: Math.PI / 2, pitch: 0.1 }, () => { // 見せ場：本が とび立つ → 本だなが 動く → 光が 本の 門を くぐる
+        shelf.v.fly = true; g.sound('wings'); g.after(1.5, () => g.sound('wings')); g.after(2.7, () => g.toggleDoor('K')); g.after(3.4, () => g.sound('wings', { vol: 0.6 }));
+        g.after(6.1, () => { g.sound('solve'); shelf.v.orb = 1; g.after(3.6, () => { shelf.v.bye = true; g.sound('wings', { vol: 0.7 }); }); g.after(5.6, () => { g.showEnd(); g.say(T.shelfDone, peel); }); });
+      })); return; }
       g.sound('solve'); g.after(1.6, () => g.say(T.portraitDone, peel));
     },
     goal() {

@@ -6,10 +6,11 @@ import { createSeals } from './seals.js';
 import { makeBust } from './figures.js';
 import { odorokiView } from './odoroki.js';
 import { handView, statueView } from './frights.js';
+import { booksView, bowView } from './miseba.js';
 import { T } from '../text/ja.js';
 
 const DIR = [[-1, 0], [0, 1], [1, 0], [0, -1]];
-export function createProps2(data, game) {
+export function createProps2(data, game, floor) {
   const root = new THREE.Group(), trash = [], keep = o => { trash.push(o); return o; }, { shelf, portraits, lost } = game.mysteries, is = f => game.state.is(f);
   const mesh = (geo, mat, to = root) => { const m = new THREE.Mesh(keep(geo), mat); to.add(m); return m; };
 
@@ -33,19 +34,20 @@ export function createProps2(data, game) {
   const orb = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: keep(TX.moon()), color: 0xffe2a0, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }))); root.add(orb);
   const seals = createSeals(data.seals, data.sealTurn, T.seals2, ['shelf', 'portrait'], keep, root, is);
 
-  const hand = handView(game, keep, root), statue = statueView(game, keep, root), odoroki = odorokiView(game, keep, root);
+  const hand = handView(game, keep, root), statue = statueView(game, keep, root), odoroki = odorokiView(game, keep, root), books = booksView(game, keep, root), bow = bowView(data, game, keep, root, floor);
   let time = 0;
   return { root,
     update(dt) {
       hand(dt); statue(dt); odoroki(dt); const moved = game.mysteries.utsuroi.v.done['2_busts']; if (moved) for (const m of busts) m.rotation.y = Math.atan2(moved.to[0] - m.position.x, moved.to[1] - m.position.z);
-      time += dt; seals(dt); const solved = is('portrait'), p = game.player;
+      books(dt); bow.update(); time += dt; seals(dt); const solved = is('portrait'), p = game.player;
       for (const q of faces) {
         let u = 0, v = 0;
         const seek = q.f.no === 3 && lost.waits('hat'); // 絵筆を さがして、ぼうしの 人だけ また こっちを 見る
         if (seek && !game.options.scare) v = 1; else if (q.f.no !== 4 && !seek) [u, v] = DIR[portraits.v.dirs[q.f.no]];
         else if (game.options.scare) { const dx = Math.max(0.4, p.x - q.f.at[0]), dz = q.f.at[2] - p.z; u = Math.max(-1, Math.min(1, dz / dx * 1.3)); v = -0.15; }
+        const show = portraits.v.bow; if (show >= 0 && q.f.no !== 4 && show > 0.5) u = v = 0; // おじぎの まえに、みんな こっちを 見る
         const k = 1 - Math.exp(-dt * 9); q.u += (u - q.u) * k; q.v += (v - q.v) * k;
-        q.pupils.forEach((m, i) => { m.position.x = ([-22, 22][i] + q.u * 8.5) * q.ux; m.position.y = (14 + q.v * 7) * q.uy; }); for (const l of q.lids) l.visible = solved;
+        q.pupils.forEach((m, i) => { m.position.x = ([-22, 22][i] + q.u * 8.5) * q.ux; m.position.y = (14 + q.v * 7) * q.uy; }); for (const m of q.pupils) m.visible = !(show >= 0 && q.f.no !== 4 && bow.depth(q.f.no) > 0.02); for (const l of q.lids) l.visible = solved;
       }
       const e = (K.t || 0) ** 2 * (3 - 2 * (K.t || 0)) * 1.36; for (const b of back) { b.m.visible = shelf.inPlace(b.id); b.m.position.z = e; }
       const o = shelf.v.orb, w = o > 0 ? 1 - o : 0; orb.visible = !is('freed') && (o > 0 || (K.t > 0 && is('shelf')));

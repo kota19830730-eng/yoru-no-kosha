@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 import { write, chalk as chalked, rng } from './ink.js';
 import { drawBoard } from './boards.js';
-import { paint } from './portrait.js';
+import { paint, shutEyes } from './portrait.js';
 import * as P1 from './papers1.js';
 
 const FONT = '"Yu Gothic","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif'; // ひじょうぐち・時計だけ。ほかは 手書き（ink.js）
@@ -272,4 +272,13 @@ export const moon = () => make(256, 256, (g, w) => {
   g.fillStyle = f; g.fillRect(0, 0, w, w);
   g.fillStyle = '#f6efcf'; g.beginPath(); g.arc(128, 128, 46, 0, 7); g.fill();
   g.fillStyle = 'rgba(190,178,140,.45)'; for (const [x, y, s] of [[112, 116, 11], [142, 138, 14], [136, 106, 6], [116, 146, 7]]) { g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); }
+});
+// 絵の 中の 人だけ（目を あけた・とじた）。おじぎの 見せ場
+export const cutout = no => { const open = make(312, 396, g => paint(g, no, true, false, true)); return [open, make(312, 396, g => { g.drawImage(open.image, 0, 0); shutEyes(g, no); })]; };
+// 音ぷ 3しゅるい（♪・つながった 2つ・♩）。手で かいた ように 少し ふぞろい
+export const notes = () => make(576, 192, g => {
+  g.fillStyle = g.strokeStyle = '#fff'; g.lineCap = g.lineJoin = 'round'; const head = (x, y, s = 1) => { g.beginPath(); g.ellipse(x, y, 25 * s, 18 * s, -0.42, 0, 7); g.fill(); }, stem = (x, y, X, Y, w = 8) => { g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke(); };
+  head(78, 146); stem(100, 138, 104, 34); g.beginPath(); g.moveTo(104, 28); g.bezierCurveTo(108, 66, 154, 66, 140, 116); g.bezierCurveTo(140, 86, 118, 80, 103, 78); g.fill();
+  head(240, 150, 0.9); head(328, 138, 0.9); stem(260, 142, 264, 48); stem(348, 130, 351, 32); g.beginPath(); g.moveTo(261, 44); g.lineTo(355, 27); g.lineTo(355, 52); g.lineTo(261, 69); g.fill();
+  head(468, 146, 1.05); stem(491, 138, 494, 30, 9);
 });

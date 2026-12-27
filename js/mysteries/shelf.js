@@ -13,7 +13,7 @@ export const SHELVES = [
 export const LOST_BOOKS = [...new Set(SHELVES.flatMap(q => q.lost))];
 
 export function createShelf(g) {
-  const s = g.state, set = SHELVES[s.nazo.shelf], { order: ORDER, lost: LOST } = set, v = { pulled: [], wrong: 0, orb: 0 };
+  const s = g.state, set = SHELVES[s.nazo.shelf], { order: ORDER, lost: LOST } = set, v = { pulled: [], wrong: 0, orb: 0, fly: false, bye: false }; // fly＝本が とんでいる、bye＝とび去る
   const inPlace = id => !LOST.includes(id) || s.is('back_' + id);
   return {
     v, set, no: s.nazo.shelf, hard: s.is('hard'), inPlace, isSolved: () => s.is('shelf'), hasCard: () => s.has('card'), missing: () => LOST.filter(id => !inPlace(id)).length,

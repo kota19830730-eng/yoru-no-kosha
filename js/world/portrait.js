@@ -22,8 +22,8 @@ function face(no) {
   }
   g.putImageData(im, 0, 0); return cv;
 }
-// empty＝絵の 人が いなく なった がく
-export function paint(g, no, blank, empty) {
+// empty＝絵の 人が いなく なった がく。only＝人だけ（まわりは すける。おじぎの 見せ場）
+export function paint(g, no, blank, empty, only) {
   const K = KIND[no], r = rng(no * 91 + 17), pick = a => a[(r() * a.length) | 0], line = (x, y, u, v, p, q, w, c, a = 1) => { g.globalAlpha = a; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(u, v, p, q); g.stroke(); g.globalAlpha = 1; };
   g.lineCap = 'round';
   // 金の がく：ほり・すりきれ・かどの かざり
@@ -35,8 +35,10 @@ export function paint(g, no, blank, empty) {
   // うしろ：暗い 茶みどりの 筆あと。左上だけ ほんのり 明るい
   const b = g.createRadialGradient(86, 120, 10, 150, 200, 250); b.addColorStop(0, no === 4 ? '#46525a' : '#7a6a48'); b.addColorStop(0.5, no === 4 ? '#262e35' : '#453823'); b.addColorStop(1, '#15100b'); g.fillStyle = b; g.fillRect(0, 0, W, H);
   for (let i = 0; i < 260; i++) { const x = 20 + r() * 270, y = 20 + r() * 360, a = r() * 1.2 - 0.9, l = 14 + r() * 30; line(x, y, x + cos(a) * l * 0.5 + 3, y + sin(a) * l * 0.5, x + cos(a) * l, y + sin(a) * l, 4 + r() * 7, r() < 0.5 ? '#000' : no === 4 ? '#3a464e' : '#6a5a3a', 0.07); }
+  if (only) { g.restore(); g.clearRect(0, 0, W, H); g.save(); g.beginPath(); g.rect(26, 26, W - 52, H - 52); g.clip(); } // がくも けす
   if (!empty) person();
-  finish();
+  if (only) g.globalCompositeOperation = 'source-atop';
+  finish(); g.globalCompositeOperation = 'source-over';
   function person() {
   // 後ろがみ
   const hx = K.hair; if (no === 4) { g.fillStyle = hx[0]; g.beginPath(); g.moveTo(cx, 92); g.bezierCurveTo(cx - 92, 92, cx - 74, 250, cx - 92, 400); g.lineTo(cx + 92, 400); g.bezierCurveTo(cx + 74, 250, cx + 92, 92, cx, 92); g.fill(); }
@@ -70,5 +72,13 @@ export function paint(g, no, blank, empty) {
   function finish() {
   g.lineWidth = 0.8; for (let i = 0; i < 95; i++) { let x = r() * W, y = r() * H; g.strokeStyle = r() < 0.8 ? `rgba(10,6,2,${0.2 + r() * 0.3})` : 'rgba(220,200,150,.12)'; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) g.lineTo(x += (r() - 0.5) * 26, y += (r() - 0.3) * 20); g.stroke(); }
   const v = g.createRadialGradient(cx - 14, 176, 46, cx, 200, 215); v.addColorStop(0, 'rgba(60,40,10,.06)'); v.addColorStop(0.55, 'rgba(24,14,4,.12)'); v.addColorStop(1, 'rgba(8,4,0,.66)'); g.fillStyle = v; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(26, 26, W, 5); g.fillRect(26, 26, 5, H); g.restore();
+  }
+}
+// 目を とじた 顔に する（まぶたを かさねる）
+export function shutEyes(g, no) {
+  const s = KIND[no].skin; for (const q of [-1, 1]) {
+    const x = cx + q * 22, y = 184, k = q < 0 ? 0.62 : 0.34, c = g.createLinearGradient(0, y - 12, 0, y + 12); c.addColorStop(0, `rgb(${s.map(v => v * k * 0.72 | 0)})`); c.addColorStop(0.6, `rgb(${s.map(v => v * k | 0)})`); c.addColorStop(1, `rgb(${s.map(v => v * k * 0.8 | 0)})`);
+    g.fillStyle = c; g.beginPath(); g.moveTo(x - 17, y + 1); g.quadraticCurveTo(x - 1, y - 15, x + 17, y + 1); g.quadraticCurveTo(x, y + 15, x - 17, y + 1); g.fill();
+    g.strokeStyle = '#1a0f0a'; g.lineCap = 'round'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(x - 16, y + 2); g.quadraticCurveTo(x, y + 13, x + 16, y + 2); g.stroke(); g.lineWidth = 1.3; for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(x + i * 6, y + 7 - i * i * 0.7); g.lineTo(x + i * 7.4, y + 11.5 - i * i * 0.7); g.stroke(); }
   }
 }

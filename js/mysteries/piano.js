@@ -14,11 +14,14 @@ export const TORN = [
   [{ notes: [2, 1, 4], blur: [0] }, { notes: [4, 6, 3], blur: [0, 1] }, { notes: [3, 5, 7], blur: [0, 1, 2] }]
 ];
 
+// 見せ場で きみが 立つ 所（ピアノの ななめ うしろ）
+const SEAT = at => ({ x: at.x + 1.75, z: at.z + 2.15, yaw: 0.94, pitch: 0.02 });
+
 export function createPiano(g, at) {
   const s = g.state, hard = s.is('hard'), tune = TUNES[s.nazo.piano], pieces = TORN[s.nazo.piano], goal = hard ? pieces.flatMap(p => p.notes) : tune.last;
-  const v = { keys: new Array(8).fill(0), input: [], wrong: 0, ghost: 0, finishing: false, order: [1, 2, 0] }; // order＝紙の いまの ならび
+  const v = { keys: new Array(8).fill(0), input: [], wrong: 0, ghost: 0, finishing: false, order: [1, 2, 0], play: 0, notes: [], last: false }; // order＝紙の いまの ならび。play＝見せ場で ひいている 子の こさ、notes＝とび出した 音ぷ、last＝さいごの 音まで ひいた
   let queue = [], wait = 2.5;
-  const strike = (i, vol, pan = 0) => { v.keys[i] = 1; g.sound('note', { i, vol, pan }); };
+  const strike = (i, vol, pan = 0) => { v.keys[i] = 1; g.sound('note', { i, vol, pan }); if (g.showing) v.notes.push(i); };
   const missing = () => hard ? SHEETS.filter(id => !s.has(id)).length : 0;
   // きょりと 向きで 音の 大きさ・左右を かえる
   function heard() {
@@ -30,8 +33,12 @@ export function createPiano(g, at) {
   const phrase = (seq, gap, from = 0) => seq.forEach((i, n) => queue.push({ sec: from + n * gap, i }));
   function finish() {
     const all = [...FIRST, ...goal]; v.finishing = true; queue = [];
-    phrase(all, 0.44, 0.9);
-    queue.push({ sec: 0.9 + all.length * 0.44 + 1, run: () => { v.finishing = false; g.closeup.close(); v.ghost = 1; s.set('piano'); g.solved('piano'); } });
+    // 見せ場：ピアノの 前の 子が あらわれて、曲を さいごまで ひく → ふりむいて わらう → ことば
+    queue.push({ sec: 0.8, run: () => g.miseba(SEAT(at), () => {
+      const from = 1.5, gap = 0.46, end = from + all.length * gap + 0.25; v.play = 0.01; v.notes = []; v.last = false; phrase(all, gap, from);
+      [0, 2, 4, 7].forEach((i, n) => queue.push({ sec: end + n * 0.11, i })); // さいごの わ音
+      queue.push({ sec: end + 1.1, run: () => { v.last = true; v.ghost = 1; v.play = 0; } }, { sec: end + 4.6, run: () => { v.finishing = false; g.showEnd(); s.set('piano'); g.solved('piano'); } });
+    }) });
   }
   return {
     v, hard, missing, tune, pieces, goal, has: n => s.has(SHEETS[n]), isSolved: () => s.is('piano'),
@@ -46,11 +53,12 @@ export function createPiano(g, at) {
     },
     update(dt) {
       for (let i = 0; i < 8; i++) v.keys[i] = Math.max(0, v.keys[i] - dt * 2.4);
+      if (v.play > 0) v.play = Math.min(1, v.play + dt / 1.2);
       if (v.ghost > 0) v.ghost = Math.max(0, v.ghost - dt / 7);
       for (const q of queue) q.sec -= dt;
       while (queue.length && queue[0].sec <= 0) { const q = queue.shift(); if (q.run) q.run(); else strike(q.i, ...heard()); }
       if (s.is('back') && !s.is('gave_girl') && !g.closeup.isOpen() && (wait -= dt) < 0) { wait = 11; phrase([2, 1, 0], 0.95); } // さがしものを している
-      if (!s.is('chime') || s.is('piano') || g.closeup.isOpen()) return;
+      if (!s.is('chime') || s.is('piano') || v.finishing || g.closeup.isOpen()) return;
       if ((wait -= dt) < 0) { wait = 13; phrase(FIRST, 0.62); }
     }
   };

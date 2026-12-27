@@ -167,6 +167,10 @@ export const SOUNDS = {
   // 朝の 小鳥
   bird(k, t) { const o = k.out(0.4, 0.35, 0.9); for (const [d, f] of [[0, 3300], [0.13, 3700], [0.26, 3300], [0.95, 3900], [1.07, 3500], [1.19, 3900], [1.31, 3500]]) k.tone(o, t + d, { f, to: f * 0.78, glide: 0.07, gain: 0.13, attack: 0.012, decay: 0.09 }); },
   // 絵の 目が うごく（ギ…）
+  // 絵の 人が おじぎを する（ぬのの すれる 音と、がくの きしみ）
+  bow(k, t, { vol = 1, pan = 0 } = {}) { const o = k.out(0.6 * vol, pan, 0.8); k.hiss(o, t, { f: 700, to: 1500, filter: 'bandpass', q: 0.9, gain: 0.3, attack: 0.18, decay: 0.45 }); for (let i = 0; i < 6; i++) k.tone(o, t + 0.12 + i * 0.075, { type: 'triangle', f: 240 + i * 14 + r(-9, 9), gain: 0.07, decay: 0.05 }); },
+  // 本が いっせいに はばたく（パサパサ…）
+  wings(k, t, { vol = 1 } = {}) { for (let i = 0; i < 26; i++) { const s = t + i * 0.085 + r(0, 0.05), e = Math.sin((i + 1) / 27 * Math.PI), o = k.out(1.1 * vol * e, r(-0.7, 0.7), 0.6); k.hiss(o, s, { f: r(700, 1100), to: r(1700, 2600), filter: 'bandpass', q: 0.8, gain: 0.3, attack: 0.02, decay: 0.07 }); if (i % 3 === 0) k.tone(o, s, { f: r(110, 150), to: 80, gain: 0.12, decay: 0.05 }); } },
   gaze(k, t) { const o = k.out(0.55, 0, 0.8); for (let i = 0; i < 5; i++) k.tone(o, t + i * 0.045, { type: 'triangle', f: 190 + i * 17 + r(-8, 8), gain: 0.2, decay: 0.05 }); k.hiss(o, t, { f: 900, filter: 'bandpass', q: 3, gain: 0.12, attack: 0.05, decay: 0.2 }); },
   // とおくで 本が おちる
   thud(k, t, { pan = 0 } = {}) { const o = k.out(0.6, pan, 1); k.tone(o, t, { f: 120, to: 55, gain: 0.4, decay: 0.16 }); k.hiss(o, t, { f: 700, gain: 0.3, decay: 0.09 }); k.hiss(o, t + 0.1, { f: 2400, filter: 'bandpass', gain: 0.1, attack: 0.03, decay: 0.2 }); },

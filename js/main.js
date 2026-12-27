@@ -78,7 +78,7 @@ function boot() {
     const old = floor && [floor, props], drop = () => { if (old) for (const o of old) o.dispose(); }; if (!keepOld) drop(); // keepOld＝同じ 階の 作り直し。あとで かたづけると はやい
     const [make, events, createProps] = FLOORS[n]; floorNo = n; const has = f => !!carry && carry.flags.includes(f); data = make(has('hard'), has('back'), (options.clear || has('again')) && !has('eighth'), nazoOf(carry && carry.flags)); floor = buildFloor(data, n); scene.add(floor.root); lights.place(data.lamp); player = createPlayer(data.start, data.colliders);
     game = createGame({ data, player, message, closeup, sound, onItems: bag => items.draw(bag), onWhisper, options, events, carry, onLeave: to => { next = to; }, onEnd: finish });
-    props = withUtsuroi(createProps(data, game), utsuroiView(game, data, floor)); scene.add(props.root); renderer.compile(scene, camera); items.draw(game.bag()); whisper.hidden = true; whisperLeft = 0; if (keepOld) drop();
+    props = withUtsuroi(createProps(data, game, floor), utsuroiView(game, data, floor)); scene.add(props.root); renderer.compile(scene, camera); items.draw(game.bag()); whisper.hidden = true; whisperLeft = 0; if (keepOld) drop();
   }
   // とちゅうの きろく：1秒ごとに 見て、かわって いたら のこす。kept＝いま 遊んでいる ぶんが のこっている
   let kept = false, stamp = '', tick = 0;
@@ -214,7 +214,8 @@ function boot() {
       message.update(dt); game.update(dt); closeup.update(dt); audio.update(dt);
       if (next) { const c = game.carryTo(floorNo, next); storeSave(next, c); kept = true; loadFloor(next, c); next = null; game.start(); }
       if (whisperLeft > 0 && !message.isOpen() && (whisperLeft -= dt) <= 0) whisper.hidden = true;
-      if (game.busy()) player.vx = player.vz = 0;
+      if (game.showing && !message.isOpen() && !closeup.isOpen()) player.update(dt, { x: 0, y: 0 }, turned(input.takeLook())); // 見せ場：見回せる だけ
+      else if (game.busy()) player.vx = player.vz = 0;
       else if (game.hiding) { player.vx = player.vz = 0; game.peek(turned(input.takeLook())); }
       else { player.update(dt, input.move(), turned(input.takeLook())); footsteps(Math.hypot(player.x - x, player.z - z)); }
     }
