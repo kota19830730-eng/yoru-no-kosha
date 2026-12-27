@@ -11,8 +11,8 @@ export function createKinjiro(g, data) {
   const s = g.state, K = { ...CFG.kinjiro, ...(g.state.is('hard') ? CFG.kinjiroHard : {}) }, P = g.player, area = data.kinjiro;
   // yaw 0＝南（+z）むき。mode：walk 歩く・chase 追う・still 台の 上。glow＝目の 明るさ（顔を 上げる）
   const v = { x: area.from, z: area.z, yaw: Math.PI / 2, mode: 'walk', stride: 0, glow: 0, caught: 0 };
-  let to = area.to, rest = 0, step = 0;
-  const outside = () => P.z > 0.1 || P.x > area.hall; // ろうかか げんかんに いる
+  let to = area.to, rest = 0, step = 0, wait = 0;
+  const outside = () => !g.hiding && (P.z > 0.1 || P.x > area.hall); // ろうかか げんかんに いる
   function still() { v.mode = 'still'; v.x = data.pedestal[0]; v.z = data.pedestal[2]; v.yaw = 0; v.glow = 0; }
   if (s.is('kinjiro')) still();
 
@@ -38,6 +38,11 @@ export function createKinjiro(g, data) {
     update(dt) {
       if (v.mode === 'still' || g.busy()) return;
       const dx = P.x - v.x, dz = P.z - v.z, far = Math.hypot(dx, dz), out = outside(), hunt = s.has('page'), scare = g.options.scare;
+      // ロッカーに かくれた 子を さがす：前まで 来て、じっと して、あきらめて 行く
+      if (scare && g.hiding && v.mode === 'chase') { v.mode = 'search'; wait = CFG.hide.wait; }
+      if (v.mode === 'search') {
+        if (!g.hiding) { v.mode = 'walk'; rest = 0; } else { v.glow += (1 - v.glow) * Math.min(1, dt * 4); if (walk(dt, P.x, 1.32, K.walk * 1.5)) { v.yaw = turnTo(v.yaw, Math.PI, dt * 3.2); if ((wait -= dt) < 0) { v.mode = 'walk'; rest = 0; const [a, b] = hunt ? area.near : [area.from, area.to]; to = Math.abs(P.x - a) > Math.abs(P.x - b) ? a : b; } } return; }
+      }
       if (out && far < 9 && !s.is('metKinjiro')) { s.set('metKinjiro'); g.met(); return; }
       const front = (dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw)) / (far || 1) > 0.55;
       if (scare) {

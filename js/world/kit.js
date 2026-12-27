@@ -5,6 +5,9 @@ export const C = {
   steel: 0x9aa3ad, steelDark: 0x7b848f, red: 0xc23a30, curtain: 0xc9c2a6, lamp: 0xb9bec6, stone: 0xa9aeb2, black: 0x1b1b21, lab: 0x2b3138
 };
 
+// かくれられる ロッカーの 大きさ（北の かべに つける）
+export const LOCKER = { w: 0.62, h: 1.86, z0: TH, z1: 0.56 };
+
 export function createKit() {
   const boxes = [], colliders = [], glass = [], decals = [], desks = [], chairs = [], patches = [], jars = [], doors = [], things = [];
   // しらべられる物。b＝箱、more＝{ item, door, pad }
@@ -66,5 +69,7 @@ export function createKit() {
     };
     doors.push({ id, axis: 'z', leaves: [leaf(0.8, 1.5, -0.68), leaf(1.5, 2.2, 0.68)], lock, closed: [at - TH - 0.06, 0.8, at + TH + 0.06, 2.2], ...more });
   }
-  return { boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, thing, box, wall, slideDoor, doubleDoor };
+  // xs＝まん中の x。かえす 値を data.hides に 入れる
+  function lockers(...xs) { for (const x of xs) { const a = x - LOCKER.w / 2, b = x + LOCKER.w / 2; colliders.push([a, 0, b, LOCKER.z1]); thing('hide', [a, 0, 0.01, b, LOCKER.h, LOCKER.z1 + 0.02], { at: x }); } return xs; }
+  return { lockers, boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, thing, box, wall, slideDoor, doubleDoor };
 }

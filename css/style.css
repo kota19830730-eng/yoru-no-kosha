@@ -12,13 +12,14 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 /* ---- 歩いている ときの 画面 */
 /* 画面の ふちを すこし 暗く */
 #hud::before { content: ''; position: fixed; inset: 0; z-index: -1; background: radial-gradient(ellipse at center, transparent 52%, rgba(3, 5, 10, .42) 100%); }
+#peek { position: absolute; inset: 0; overflow: hidden; } #peek canvas { width: 100%; height: 100%; object-fit: cover; } #peek::after { content: ''; position: absolute; inset: 0; background: #03050c; opacity: var(--dark, 0); }
 #hud { position: fixed; inset: 0; pointer-events: none; }
 #dot { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--paper); opacity: .5; }
 .reading #dot, .reading #prompt, .reading #look { visibility: hidden; }
 #prompt { position: absolute; left: 50%; top: calc(50% + 34px); transform: translateX(-50%); display: flex; gap: 10px; align-items: center; white-space: nowrap;
   font-size: 21px; font-weight: 700; color: var(--paper); text-shadow: 0 0 4px #000, 0 1px 3px #000, 0 0 12px #000; }
 #prompt kbd { font: 700 17px/1 var(--book); padding: 5px 8px 6px; color: var(--ink); background: var(--paper); text-shadow: none; clip-path: polygon(4% 0, 100% 6%, 96% 100%, 0 95%); }
-#verb::before { content: "を "; }
+#verb::before { content: "を "; } #prompt.into #verb::before { content: "に "; } #prompt.only #verb::before { content: none; } #prompt.only { top: auto; bottom: 5%; } #prompt.only #what { display: none; }
 .touch #prompt kbd, .touch #verb { display: none; }
 
 #look { position: absolute; right: calc(20px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); width: 104px; height: 104px; display: none;

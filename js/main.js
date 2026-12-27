@@ -10,6 +10,7 @@ import { createMessage } from './ui/message.js';
 import { createCloseup } from './ui/closeup.js';
 import { createItems } from './ui/items.js';
 import { createTitle } from './ui/title.js';
+import { createPeek } from './ui/peek.js';
 import { createEnding } from './ui/ending.js';
 import { floor3 } from './world/floor3.js';
 import { floor3Events } from './world/floor3events.js';
@@ -57,7 +58,7 @@ function boot() {
   const message = createMessage($('message'), { sound, onChange: open => { input.setFrozen(open); document.body.classList.toggle('reading', open); } });
   const items = createItems($('items'), { onPick: i => { if (playing) game.showItem(i); } });
   const closeup = createCloseup($('closeup'), { sound, onChange: open => { input.setModal(open); document.body.classList.toggle('closeup', open); if (!open && playing && !touch) input.lock(); } });
-  const ending = createEnding($('ending'), { sound }); let ended = false;
+  const peek = createPeek($('peek')), ending = createEnding($('ending'), { sound }); let ended = false;
   const title = createTitle({ touch, onStart: begin, onChange: apply }), options = Object.assign(title.options, { clear: isClear() }), stage = createStage(scene);
   function apply() { audio.setOn(options.sound); lights.set({ bright: options.bright, hand: begun }); }
   // ひとりごと（ヒント）。読まなくても じゃまに ならない
@@ -166,9 +167,9 @@ function boot() {
   // 見ている物の 名前を 出す
   let shownKey = '';
   function showTarget() {
-    const t = playing && !movie ? game.target() : null, p = movie ? movie.waiting() && { name: T.torch, verb: T.take } : t && game.prompt(t), key = p ? p.name + p.verb : '';
+    const t = playing && !movie ? game.target() : null, p = movie ? movie.waiting() && { name: T.torch, verb: T.take } : playing && game.hiding && !game.busy() ? { name: '', verb: T.hideOut } : t && game.prompt(t), key = p ? p.name + p.verb : '';
     if (key === shownKey) return;
-    shownKey = key; prompt.hidden = !p; look.classList.toggle('ready', !!p);
+    shownKey = key; prompt.hidden = !p; prompt.classList.toggle('into', !!t && t.id === 'hide'); prompt.classList.toggle('only', !!p && !p.name); look.classList.toggle('ready', !!p);
     if (p) { $('what').textContent = p.name; $('verb').textContent = p.verb; $('lookVerb').textContent = p.verb; } else $('lookVerb').textContent = T.inspect;
   }
 
@@ -184,18 +185,19 @@ function boot() {
       if (next) { const c = { ...game.state.carry(), from: floorNo }; storeSave(next, c); loadFloor(next, c); next = null; game.start(); }
       if (whisperLeft > 0 && !message.isOpen() && (whisperLeft -= dt) <= 0) whisper.hidden = true;
       if (game.busy()) player.vx = player.vz = 0;
+      else if (game.hiding) { player.vx = player.vz = 0; game.peek(turned(input.takeLook())); }
       else { player.update(dt, input.move(), turned(input.takeLook())); footsteps(Math.hypot(player.x - x, player.z - z)); }
     }
     if (ended) { ending.update(dt); audio.update(dt); return; }
     showTarget();
-    floor.update(dt); props.update(dt);
+    floor.update(dt); props.update(dt); peek(movie ? null : game.hiding);
     veil.style.opacity = game.veil; veil.classList.toggle('morning', !!game.white);
     if (begun) { camera.position.set(player.x, player.y + CFG.player.eye, player.z); camera.rotation.set(player.pitch, player.yaw, 0); }
     if (movie) { const v = movie.v, l = movie.look; camera.position.set(v.px, v.py, v.pz); camera.rotation.set(v.pitch + l.y, v.yaw + l.x, 0); if (playing) { cast.update(dt, v); if (frontDoor()) frontDoor().t = v.door; } veil.style.opacity = v.fade; veil.classList.toggle('morning', v.white > 0.5); lids.style.setProperty('--lid', v.lid); }
     const fov = baseFov * (movie ? movie.v.zoom : 1); if (Math.abs(fov - camera.fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     stage.update(dt, camera, floorNo, !begun);
     camera.updateMatrixWorld();
-    lights.update(camera, dt, movie ? movie.v.day || movie.v.moon : game.dawn, movie ? 0 : game.dim);
+    lights.update(camera, dt, movie ? movie.v.day || movie.v.moon : game.dawn, movie ? 0 : Math.max(game.dim, game.hiding ? 0.72 : 0)); // かくれて いる あいだは ライトを 手で おおう
     if (game.mirror && game.mirror.g && closeup.isOpen()) { props.reflect(renderer, scene, lights, game.mirror, dt); lights.update(camera, 0, game.dawn, game.dim); }
     renderer.render(scene, camera);
     watch(raw);

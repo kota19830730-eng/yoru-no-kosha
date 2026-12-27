@@ -23,6 +23,7 @@ export function createGame({ data, player, message, closeup, sound, onItems, onW
   const block = (d, on) => { const b = on ? d.closed : AWAY; for (let i = 0; i < 4; i++) d.block[i] = b[i]; };
   const busy = () => message.isOpen() || closeup.isOpen() || !!veil;
 
+  const hideK = CFG.hide;
   const game = {
     state, doors, player, closeup, options, bag, busy, veil: veil ? 1 : 0,
     leave: floor => onLeave(floor), from: carry && carry.from,
@@ -36,6 +37,11 @@ export function createGame({ data, player, message, closeup, sound, onItems, onW
     sound: (name, opt) => sound(name, opt),
     // 画面を しずかに くらくして、くらい あいだに run
     veilOver(run) { if (!veil) veil = { t: 0, run }; },
+    // ロッカーに かくれる・出る。hiding＝{ x, t 入ってからの 秒, yaw・pitch 中での 首の うごき }
+    hiding: null,
+    hide(x) { game.hiding = { x, t: 0, yaw: 0, pitch: 0 }; Object.assign(player, { x, z: hideK.z, yaw: Math.PI, pitch: 0, vx: 0, vz: 0 }); state.set('hid'); sound('hide'); },
+    comeOut() { const h = game.hiding; if (!h || h.t < hideK.min) return false; game.hiding = null; Object.assign(player, { x: h.x, z: hideK.out, yaw: Math.PI, pitch: 0, vx: 0, vz: 0 }); sound('hide'); return true; },
+    peek(look) { const h = game.hiding; h.yaw = Math.max(-hideK.yaw, Math.min(hideK.yaw, h.yaw - look.x)); h.pitch = Math.max(-hideK.pitch, Math.min(hideK.pitch, h.pitch - look.y)); player.yaw = Math.PI + h.yaw; player.pitch = h.pitch; },
     // 開ける・しめる。動けたら true
     toggleDoor(id) {
       const d = doors[id];
@@ -48,16 +54,17 @@ export function createGame({ data, player, message, closeup, sound, onItems, onW
     show(id) { for (const t of data.things) if (t.id === id) t.hidden = false; },
     remove(id) { for (const t of data.things) if (t.id === id) t.gone = true; },
     // いま 見ている物
-    target(dir) { return busy() ? null : pick([player.x, player.y + CFG.player.eye, player.z], dir || direction(player.yaw, player.pitch), data.things, walls, CFG.reach); },
+    target(dir) { return busy() || game.hiding ? null : pick([player.x, player.y + CFG.player.eye, player.z], dir || direction(player.yaw, player.pitch), data.things, walls, CFG.reach); },
     prompt(t) {
-      const d = t.door && doors[t.door];
+      if (t.id === 'hide') return { name: T.names.hide, verb: T.hideIn }; const d = t.door && doors[t.door];
       return { name: T.names[t.id], verb: d && !d.once ? (d.open ? T.close : T.open) : t.item ? T.take : T.inspect };
     },
     // E キー・ボタン・タップ。dir があれば その向きを しらべる
     act(dir) {
       if (message.isOpen()) { message.advance(); return true; }
+      if (game.hiding) return !dir && game.comeOut(); // 画面を さわった だけでは 出ない
       const t = game.target(dir);
-      if (!t) return false;
+      if (!t) return false; if (t.id === 'hide') { game.hide(t.at); return true; }
       story.inspect(t); return true;
     },
     showItem(i) { const o = bag()[i]; if (o && !busy()) story.showItem(o.id); },
@@ -76,6 +83,7 @@ export function createGame({ data, player, message, closeup, sound, onItems, onW
         const a = AXIS[d.axis], n = d.axis === 'x' ? 2 : 0;
         for (const t of data.things) if (t.door === d.id) { t.b = [...t.home]; t.b[a] += t.slide * d.t; t.b[a + 3] += t.slide * d.t; if (d.t && !d.once) t.b[n] = 0.08; }
       }
+      if (game.hiding) game.hiding.t += dt;
       for (const l of later) l.sec -= dt;
       const i = later.findIndex(l => l.sec <= 0);
       if (i >= 0) later.splice(i, 1)[0].run();

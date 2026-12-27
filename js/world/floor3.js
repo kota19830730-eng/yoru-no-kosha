@@ -11,7 +11,8 @@ const STAIRS = { x: 27.2, n: 13, fake: 7, run: 0.3, rise: 0.15, z0: 0.35, z1: 2.
 // back＝1階から もどってきた とき（黒板・つくえの 向き・音楽室の 絵が かわる）
 export function floor3(hard = false, back = false) {
   const stairs = hard ? { ...STAIRS, odd: 4 } : STAIRS;
-  const { boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, thing, box, wall, slideDoor, doubleDoor } = createKit();
+  const { boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, thing, box, wall, slideDoor, doubleDoor, lockers } = createKit();
+  const hides = lockers(-8.4, 1.9, 14.05, 22.3);
 
   // ---- 床と天井
   box('hall', X0, -0.1, 0, X1, 0, ZS);
@@ -196,7 +197,7 @@ export function floor3(hard = false, back = false) {
   thing('note', [1.5, 0, 1.35, 1.75, 0.03, 1.65], { item: 'note', pad: 0.15, hidden: true });
 
   return {
-    boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, piano: PIANO, jintai: JINTAI, stairs, seals: [[X1 - TH - 0.06, 1.62, 1.1], [X1 - TH - 0.06, 1.62, 1.9]],
+    hides, boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, piano: PIANO, jintai: JINTAI, stairs, seals: [[X1 - TH - 0.06, 1.62, 1.1], [X1 - TH - 0.06, 1.62, 1.9]],
     start: { x: A + 7.05, z: -3.45, yaw: 1.25 }, arrive: { 2: { x: 26.6, z: 1.5, yaw: Math.PI / 2 } },
     lamp: { x: X1 - 0.8, y: 2.5, z: 1.5, color: 0x7dffb4, power: 0.8, distance: 7 },
     // 検査用：かならず 行ける場所

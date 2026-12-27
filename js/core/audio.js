@@ -140,6 +140,8 @@ export const SOUNDS = {
     k.tone(o, t, { f: 118, to: 36, glide: 0.35, gain: 0.95, attack: 0.003, decay: 0.75 }); k.tone(o, t, { type: 'triangle', f: 196, to: 74, glide: 0.2, gain: 0.5, attack: 0.002, decay: 0.3 }); k.hiss(o, t, { f: 2600, gain: 0.9, attack: 0.002, decay: 0.09 });
     for (const [f, d] of [[932, 0], [987, 0.012], [1397, 0.004], [1480, 0.02], [1976, 0.008], [2093, 0.026]]) for (const [a, l] of [[0, 0.32], [0.19, 1.1]]) k.tone(low, t + d + a, { type: 'sawtooth', f: f * (a ? 1.06 : 0.94), to: f * (a ? 0.93 : 1.06), glide: l, gain: a ? 0.12 : 0.17, attack: 0.006, decay: l });
   },
+  // ロッカーに 入る・出る（ギィ…バタン）
+  hide(k, t) { const o = k.out(0.6, 0, 0.35); for (let i = 0; i < 6; i++) k.tone(o, t + i * 0.035, { type: 'triangle', f: 480 + i * 34 + r(-12, 12), gain: 0.1, decay: 0.04 }); for (const [d, a] of [[0.26, 1], [0.33, 0.35]]) { k.tone(o, t + d, { type: 'triangle', f: 190, to: 105, gain: 0.34 * a, decay: 0.13 }); k.hiss(o, t + d, { f: 1100, filter: 'bandpass', q: 2, gain: 0.4 * a, decay: 0.09 }); k.tone(o, t + d, { f: 690, gain: 0.05 * a, decay: 0.24 }); } },
   // 心ぞう（ドッ・クン）。タブレットの 小さな スピーカーでも きこえる 高さを まぜる
   heart(k, t, { vol = 1 } = {}) { const o = k.out(0.95 * vol, 0, 0.12); for (const [d, a] of [[0, 1], [0.17, 0.68]]) { k.tone(o, t + d, { f: 92, to: 44, glide: 0.09, gain: 0.5 * a, attack: 0.008, decay: 0.15 }); k.tone(o, t + d, { type: 'triangle', f: 175, to: 92, glide: 0.06, gain: 0.24 * a, attack: 0.006, decay: 0.09 }); k.hiss(o, t + d, { f: 260, gain: 0.14 * a, attack: 0.008, decay: 0.06 }); } },
   // とおくで コン…コン…

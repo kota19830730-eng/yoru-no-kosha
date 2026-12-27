@@ -7,7 +7,7 @@ const close = (far, from) => Math.max(0, Math.min(1, 1 - far / from));
 export const danger = {
   patrol: (g, v) => v.mode === 'warn' ? 0.3 : v.mode === 'walk' || v.mode === 'look' ? Math.max(0.3, close(Math.abs(g.player.x - v.x) - CFG.patrol.near, 10)) : 0,
   statue: (g, v) => v.awake && g.player.z > 0.1 && v.caught < (g.state.is('hard') ? CFG.statueHard : CFG.statue).times ? close(Math.hypot(g.player.x - v.x, g.player.z - v.z) - 0.5, 7) : 0,
-  kinjiro: (g, v) => { const far = Math.hypot(g.player.x - v.x, g.player.z - v.z); return v.mode === 'chase' ? Math.max(0.35, close(far - 1, 12)) : v.mode === 'walk' && (g.player.z > 0.1 || g.player.x > 23.8) ? close(far, 7) * 0.7 : 0; }
+  kinjiro: (g, v) => { const far = Math.hypot(g.player.x - v.x, g.player.z - v.z); return v.mode === 'search' ? Math.max(0.5, close(far - 0.8, 6)) : v.mode === 'chase' ? Math.max(0.35, close(far - 1, 12)) : v.mode === 'walk' && (g.player.z > 0.1 || g.player.x > 23.8) ? close(far, 7) * 0.7 : 0; }
 };
 
 // fear()＝いまの こわさ 0〜1、calm()＝「ふり」を して よい とき、sorts＝この 階で つかう「ふり」

@@ -29,11 +29,12 @@ export function curtainView(game, keep, root, data) {
 // 3階：見まわりの かげ。フードの 大きな 人と、手に さげた 小さな 明かり
 export function patrolView(game, keep, root) {
   const v = game.mysteries.patrol.v, m = makeWatcher(keep), g = m.root; root.add(g);
-  const lamp = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: keep(TX.halo()), color: 0xffb35c, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: 0 }))); lamp.scale.set(1.3, 1.3, 1); lamp.position.set(0, -0.25, 0.06); lamp.renderOrder = 7; m.lamp.add(lamp); let time = 0, old = v.x, lean = 0;
+  const lamp = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: keep(TX.halo()), color: 0xffb35c, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: 0 }))); lamp.scale.set(1.3, 1.3, 1); lamp.position.set(0, -0.25, 0.06); lamp.renderOrder = 7; m.lamp.add(lamp); let time = 0, old = v.x, lean = 0, bow = 0;
   return dt => {
     m.set(v.k, time += dt); if (!g.visible) { old = v.x; return; } const p = game.player, walk = v.mode === 'walk' ? 1 : 0, go = v.x - old; old = v.x; lean += ((v.mode === 'look' ? 1 : 0) - lean) * Math.min(1, dt * 3);
     const want = walk && Math.abs(go) > 1e-5 ? Math.sign(go) * Math.PI / 2 : Math.atan2(p.x - v.x, p.z - v.z), turn = want - g.rotation.y; g.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (v.k < 0.1 ? 1 : Math.min(1, dt * 5));
-    const s = Math.sin(time * 4.4) * walk; g.position.set(v.x, Math.abs(s) * 0.035, v.z); g.rotation.z = s * 0.025; g.rotation.x = 0.17 * lean; m.lamp.rotation.x = Math.sin(time * 3.1) * (0.05 + 0.12 * walk); lamp.material.opacity = v.k * (0.6 + Math.sin(time * 2.3) * 0.07);
+    const s = Math.sin(time * 4.4) * walk; bow += ((v.peek ? 1 : 0) - bow) * Math.min(1, dt * (v.peek ? 1.3 : 6)); const q = bow * bow * (3 - 2 * bow); g.position.set(v.x, Math.abs(s) * 0.035 - q * 0.6, v.z - q * 0.3); // ロッカーの 前で かがんで のぞく
+    g.rotation.z = s * 0.025; g.rotation.x = 0.17 * lean * (v.peek ? 1.9 : 1); m.lamp.rotation.x = Math.sin(time * 3.1) * (0.05 + 0.12 * walk); lamp.material.opacity = v.k * (0.6 + Math.sin(time * 2.3) * 0.07);
   };
 }
 // 2階：石こうの 人。長い 服と ベールの 白い 像。動きだすと うでを 前へ のばす
