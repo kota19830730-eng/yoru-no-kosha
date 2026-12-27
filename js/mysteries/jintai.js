@@ -12,13 +12,24 @@ export const SLOTS = { lungs: [60, 66], heart: [142, 72], stomach: [134, 156], g
 
 // むずかしい：にせものの パーツが 3つ まざっている。「おなじ 色は 2つ ない」（理か室の 黒板）から えらぶ。
 // 緑の ちょうは 1つしか ない → はいは 青 → しんぞうは 赤 → いは 黄色。ほかの 組み合わせは ない
+// 色は 夜ごとに 入れかわる（PALETTE）。でも 考え方と、答えが 1つだけ なのは 同じ
 export const FAKES = ['heart2', 'lungs2', 'stomach2'];
-export const COLORS = { heart: 'red', heart2: 'blue', lungs: 'blue', lungs2: 'green', stomach: 'yellow', stomach2: 'red', gut: 'green' };
+const COLORS = { heart: 'red', heart2: 'blue', lungs: 'blue', lungs2: 'green', stomach: 'yellow', stomach2: 'red', gut: 'green' };
 export const shapeOf = id => id.replace('2', '');
-export const colorOf = id => ({ heart2: SHAPES.lungs, lungs2: SHAPES.gut, stomach2: SHAPES.heart }[id] || SHAPES[id]).color;
+const PAINT = { red: SHAPES.heart.color, blue: SHAPES.lungs.color, yellow: SHAPES.stomach.color, green: SHAPES.gut.color };
+export const PALETTE = [{}, { red: 'blue', blue: 'green', green: 'yellow', yellow: 'red' }, { red: 'green', blue: 'yellow', yellow: 'blue', green: 'red' }, { red: 'yellow', blue: 'red', yellow: 'green', green: 'blue' }];
+export const colorName = (id, tint = 0) => PALETTE[tint][COLORS[id]] || COLORS[id], colorOf = (id, tint = 0) => PAINT[colorName(id, tint)];
+
+// パーツの ある 場所（形は floor3.js の SPOTS）。at＝どの パーツが どこに あるか、board＝黒板に 書く じゅん番（文は T.spots）
+export const PLACES = [
+  { at: { heart: 'chair', lungs: 'sink', stomach: 'piano', gut: 'shelf' }, board: ['sink', 'chair', 'piano', 'shelf'] },
+  { at: { heart: 'teacher', lungs: 'shelf', stomach: 'exit', gut: 'song' }, board: ['exit', 'song', 'shelf', 'teacher'] },
+  { at: { heart: 'shelf', lungs: 'piano', stomach: 'locker', gut: 'chair' }, board: ['chair', 'shelf', 'locker', 'piano'] },
+  { at: { heart: 'sink', lungs: 'locker', stomach: 'shelf', gut: 'exit' }, board: ['locker', 'exit', 'sink', 'shelf'] }
+];
 
 export function createJintai(g, at) {
-  const s = g.state, hard = s.is('hard'), all = hard ? [...PARTS, ...FAKES] : PARTS;
+  const s = g.state, hard = s.is('hard'), tint = hard ? s.nazo.tint : 0, all = hard ? [...PARTS, ...FAKES] : PARTS;
   // fill＝{ あな: 入れた パーツ }。roam＝うしろに 立っている 場所（びっくり演出）
   const v = { placed: new Set(), fill: {}, yaw: at.yaw, wrong: 0, roam: null };
   if (s.is('jintai')) for (const p of PARTS) { v.placed.add(p); v.fill[p] = p; } // もどってきた とき
@@ -28,7 +39,7 @@ export function createJintai(g, at) {
   const done = () => { g.closeup.close(); v.yaw = at.yaw; for (const p of FAKES) s.use('part_' + p); s.set('jintai'); g.solved('jintai'); };
   return {
     v, isSolved: () => s.is('jintai'),
-    hard, all, held: () => all.filter(p => s.has('part_' + p)),
+    hard, all, color: p => colorOf(p, tint), colorName: p => colorName(p, tint), held: () => all.filter(p => s.has('part_' + p)),
     got: p => s.has('part_' + p) || Object.values(v.fill).includes(p),
     // むずかしい：入れた パーツを もう いちど とり出す
     takeOut(slot) { if (!hard || checking || !v.fill[slot]) return false; out(slot); g.sound('drop'); return true; },

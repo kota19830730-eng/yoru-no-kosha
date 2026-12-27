@@ -6,7 +6,6 @@ import { createSeals } from './seals.js';
 import { makeBust } from './figures.js';
 import { odorokiView } from './odoroki.js';
 import { handView, statueView } from './frights.js';
-import { BOOKS, LOST } from '../mysteries/shelf.js';
 import { T } from '../text/ja.js';
 
 const DIR = [[-1, 0], [0, 1], [1, 0], [0, -1]];
@@ -24,11 +23,11 @@ export function createProps2(data, game) {
   });
 
   // ---- せっこうの 首ぞう
-  const bust = makeBust(keep); data.busts.forEach(([x, y, z], i) => { const m = bust(); m.position.set(x, y, z); m.rotation.y = -Math.PI / 2 + [0.25, -0.1, 0.5][i]; m.scale.setScalar(0.96); root.add(m); });
+  const bust = makeBust(keep), busts = data.busts.map(([x, y, z], i) => { const m = bust(); m.position.set(x, y, z); m.rotation.y = -Math.PI / 2 + [0.25, -0.1, 0.5][i]; m.scale.setScalar(0.96); root.add(m); return m; });
 
   // ---- もどした 本（たなと いっしょに すべる）
   const paint = keep(new THREE.MeshLambertMaterial({ vertexColors: true })), K = game.doors.K;
-  const back = LOST.map(id => { const i = BOOKS.findIndex(b => b[0] === id), z = data.slot[i]; return { id, m: mesh(batch().box([11.66, 1.04, z - 0.055, 11.87, 1.42, z + 0.055], parseInt(BOOKS[i][1].slice(1), 16)).build(), paint) }; });
+  const { books: BOOKS, lost: LOST } = shelf.set, back = LOST.map(id => { const i = BOOKS.findIndex(b => b[0] === id), z = data.slot[i]; return { id, m: mesh(batch().box([11.66, 1.04, z - 0.055, 11.87, 1.42, z + 0.055], parseInt(BOOKS[i][1].slice(1), 16)).build(), paint) }; });
 
   // ---- かくし部屋の 光
   const orb = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: keep(TX.moon()), color: 0xffe2a0, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }))); root.add(orb);
@@ -38,7 +37,7 @@ export function createProps2(data, game) {
   let time = 0;
   return { root,
     update(dt) {
-      hand(dt); statue(dt); odoroki(dt);
+      hand(dt); statue(dt); odoroki(dt); const moved = game.mysteries.utsuroi.v.done['2_busts']; if (moved) for (const m of busts) m.rotation.y = Math.atan2(moved.to[0] - m.position.x, moved.to[1] - m.position.z);
       time += dt; seals(dt); const solved = is('portrait'), p = game.player;
       for (const q of faces) {
         let u = 0, v = 0;

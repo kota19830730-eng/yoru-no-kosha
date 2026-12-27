@@ -33,6 +33,8 @@ export function createGame({ data, player, message, closeup, sound, onItems, onW
     leave: floor => onLeave(floor), from: carry && carry.from,
     // はじめから 開いた ままに する（もどってきた 階）
     openNow(id) { const d = doors[id]; d.open = true; d.moving = false; d.t = 1; block(d, false); },
+    // 音も なく しまっている（目を はなした あいだに）
+    shutNow(id) { const d = doors[id]; d.open = d.moving = false; d.t = 0; block(d, true); for (const t of data.things) if (t.door === id) t.b = t.home; },
     // さいごの 画面へ（朝なので 白く なる）
     finish() { game.white = true; game.veilOver(onEnd); },
     say(pages, then) { message.open(pages, then); },

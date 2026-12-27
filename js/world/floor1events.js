@@ -7,6 +7,7 @@ import { createCurtain, createEcho, createPhone } from '../mysteries/frights.js'
 import { createNerves, danger } from '../mysteries/nerves.js';
 import { createOdoroki } from '../mysteries/odoroki.js';
 import { createLost } from '../mysteries/lost.js';
+import { createUtsuroi } from '../mysteries/utsuroi.js';
 import { createKasane, PAPERS } from '../mysteries/kasane.js';
 import { noteOf } from '../core/note.js';
 
@@ -25,6 +26,7 @@ export function floor1Events(g, data) {
   const kimi = createKimi(g, data, { kinjiro, note });
   const nerves = createNerves(g, () => danger.kinjiro(g, kinjiro.v), () => !s.is('out') && kinjiro.v.mode !== 'chase' && !odoroki.v.kind), odoroki = createOdoroki(g, 1, data, () => !s.is('out') && s.is('metKinjiro') && ['walk', 'still'].includes(kinjiro.v.mode) && Math.abs(kinjiro.v.x - g.player.x) > 6 && nerves.v.k < 0.06);
   const curtain = createCurtain(g, data), echo = createEcho(g, 'echo1', () => !s.is('out') && kinjiro.v.mode !== 'chase');
+  const utsuroi = createUtsuroi(g, 1, data, () => !s.is('out') && kinjiro.v.mode !== 'chase' && !odoroki.v.kind);
   const special = {
     // むずかしい：上の 階へ もどる
     upstairs: () => {
@@ -38,8 +40,8 @@ export function floor1Events(g, data) {
     clock: t => g.say(s.is('friends') && t.b[0] > 25 ? T.clockMoves : T.look.clock),
     shoes: () => { if (s.is('shoes')) g.say(T.shoesOn); else if (s.is('out')) kimi.wear(); else g.say(T.look.shoes); },
     umbrella: () => { s.set('sawUmbrella'); g.say((hard ? T.lookHard : T.look).umbrella); }, phone: () => { phone.stop(); g.say(T.look.phone); },
-    record: () => { s.set('sawRecord'); g.closeup.open('record', {}); },
-    pole: () => { s.set('sawPole'); g.closeup.open('pole', {}); },
+    record: () => { s.set('sawRecord'); g.closeup.open('record', keybox); },
+    pole: () => { s.set('sawPole'); g.closeup.open('pole', keybox); },
     keybox: () => { if (keybox.v.open) g.say(T.boxEmpty); else { s.set('sawBox'); g.closeup.open('keybox', keybox); } },
     pedestal() {
       if (s.is('kinjiro')) return g.say(T.kinjiroRests);
@@ -53,7 +55,7 @@ export function floor1Events(g, data) {
   };
   if (g.mid && s.has('page') && !s.is('kinjiro')) { Object.assign(g.player, data.safe); kinjiro.reset(); } // 追われている とちゅう：ほけん室から
   return {
-    mysteries: { keybox, kinjiro, kimi, curtain, odoroki, lost, kasane }, height: () => 0,
+    mysteries: { keybox, kinjiro, kimi, curtain, odoroki, utsuroi, lost, kasane }, height: () => 0,
     canSave: () => !s.is('out'), // げんかんが あいたら さいごまで ひとつづき
     start() { if (!s.has('note')) s.give('note'); if (s.is('back')) { g.after(1, () => g.say(lost.all() ? T.floor1BackAll : T.floor1Back)); return; } g.after(1, () => g.say(T.floor1Intro, () => g.closeup.open('note', note()))); },
     inspect(t) {
@@ -64,7 +66,7 @@ export function floor1Events(g, data) {
         g.after(1.4, () => g.say(T.exitVoice));
         return;
       }
-      if (t.door) g.toggleDoor(t.door); else if (special[t.id]) special[t.id](t); else g.say(T.look[t.id]);
+      if (t.door) g.toggleDoor(t.door); else if (special[t.id]) special[t.id](t); else g.say(T.lookMoved[utsuroi.moved(t)] || T.look[t.id]);
     },
     showItem(id) { if (id === 'note') g.closeup.open('note', note()); else if (id === 'kami') sheets(); else g.say(T.items[id].look); },
     solved(id) {
@@ -83,6 +85,6 @@ export function floor1Events(g, data) {
       if (!hard || !s.is('sawPole')) return 'pole';
       return s.is('sawUmbrella') ? 'code' : 'umbrella';
     },
-    update(dt) { nerves.update(dt); odoroki.update(dt); curtain.update(dt); phone.update(dt); echo.update(dt); kinjiro.update(dt); kimi.update(dt); }
+    update(dt) { nerves.update(dt); utsuroi.update(dt); odoroki.update(dt); curtain.update(dt); phone.update(dt); echo.update(dt); kinjiro.update(dt); kimi.update(dt); }
   };
 }

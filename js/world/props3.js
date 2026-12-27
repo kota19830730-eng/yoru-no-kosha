@@ -72,7 +72,7 @@ export function createProps3(data, game) {
       const t = Math.atan2(Math.sin(jintai.v.yaw - body.rotation.y), Math.cos(jintai.v.yaw - body.rotation.y)); body.rotation.y += is('jintai') ? t * Math.min(1, dt * 2) : t;
       const roam = !jintai.v.hide && jintai.v.roam; body.position.set(roam ? roam[0] : J.x, 0, roam ? roam[1] : J.z);
       const sleep = is('jintai') && !lost.waits('jintai'); faces[0].visible = !sleep; faces[1].visible = sleep; head.rotation.z = is('jintai') ? 0.2 + Math.sin(time * 0.9) * 0.03 : roam ? 0.5 : 0.24; head.position.y = roam ? 1.47 : 1.5; // 首が かしいでいる
-      for (const h of holes) h.fill.visible = jintai.v.placed.has(h.p);
+      for (const h of holes) { h.fill.visible = jintai.v.placed.has(h.p); if (jintai.hard && h.fill.visible) { h.fill.material.color.set(jintai.color(jintai.v.fill[h.p])); h.fill.material.emissive.copy(h.fill.material.color); } }
       seals(dt);
       const m = ease(kaidan.v.m); lower.position.set(-S.run * m, S.rise * m, 0);
       // にせの だんは ちぢんで なくなる

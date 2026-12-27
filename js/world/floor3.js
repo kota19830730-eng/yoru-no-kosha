@@ -1,18 +1,22 @@
 // 3階の データ。1 = 1メートル。廊下は 東西（x）、教室は 北がわ（z がマイナス）。Three.js に頼らない。
 import { T } from '../text/ja.js';
 import { createKit, H, TH, C } from './kit.js';
-import { colorOf } from '../mysteries/jintai.js';
+import { colorOf, PLACES } from '../mysteries/jintai.js';
+import { FAKE } from '../mysteries/kaidan.js';
+import { nazoOf } from '../mysteries/nazo.js';
 
 const X0 = -21, X1 = 26, ZS = 3, ZN = -7;    // 廊下の西の端・東の端・南の壁・教室の北の壁（x=0 に 西の とびら）
 const ROOMS = [{ x: 2, k: 'A' }, { x: 14, k: 'B' }, { x: -9, k: 'M' }, { x: -20, k: 'R' }], RW = 8; // M＝音楽室 R＝理科室
-const STAIRS = { x: 27.2, n: 13, fake: 7, run: 0.3, rise: 0.15, z0: 0.35, z1: 2.65, end: 33.2 };
+const STAIRS = { x: 27.2, n: 13, run: 0.3, rise: 0.15, z0: 0.35, z1: 2.65, end: 33.2 };
 
 // hard＝むずかしい：黒板の ことば・がくふの きれはし・にせものの パーツ・階だんの 数字が ちがう
 // back＝1階から もどってきた とき（黒板・つくえの 向き・音楽室の 絵が かわる）
 // up＝2周目：西の はしに、4階への 階だんが ある（ない ときは かべの しみと らくがきだけ）
 export const UP = { x: -21.3, n: 7, run: 0.3, rise: 0.15, z0: 0.8, z1: 2.2, end: -23.9 };
-export function floor3(hard = false, back = false, up = false) {
-  const stairs = hard ? { ...STAIRS, odd: 4 } : STAIRS;
+// nazo＝この 夜の 答え（パーツの 場所と 色・にせの だん）
+export function floor3(hard = false, back = false, up = false, nazo = nazoOf()) {
+  const { fake, odd } = FAKE[nazo.stairs], stairs = hard ? { ...STAIRS, fake, odd } : { ...STAIRS, fake }, { at, board } = PLACES[nazo.place], hue = hard ? nazo.tint : 0;
+  const boardR = [T.boardR, ...board.map(p => T.spots[p][hard ? 1 : 0]), ...(hard ? [T.boardRHard] : [])];
   const { boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, thing, box, wall, slideDoor, doubleDoor, lockers } = createKit();
   const hides = lockers(-8.4, 1.9, 14.05, 22.3);
 
@@ -107,7 +111,7 @@ export function floor3(hard = false, back = false, up = false) {
     }
     for (const x of [2, 5.2]) for (const z of [-5.2, -2.2]) box('plain', r.x + x, H - 0.07, z, r.x + x + 1.2, H, z + 0.2, C.lamp);
     // 黒板（西の壁）
-    decals.push({ kind: 'board', w: 4.4, h: 1.2, at: [w + 0.02, 1.55, -3.5], n: '+x', text: back && k === 'A' ? T.boardABack : hard && T['board' + k + 'Hard'] || T['board' + k], duty: T.boardADuty, style: back && k === 'A' ? 'B' : k });
+    decals.push({ kind: 'board', w: 4.4, h: 1.2, at: [w + 0.02, 1.55, -3.5], n: '+x', text: k === 'R' ? boardR : back && k === 'A' ? T.boardABack : hard && T['board' + k + 'Hard'] || T['board' + k], duty: T.boardADuty, style: back && k === 'A' ? 'B' : k });
     box('plain', w, 0.88, -5.75, w + 0.1, 0.95, -1.25, C.wood);
     box('plain', w, 2.15, -5.75, w + 0.04, 2.21, -1.25, C.wood);
     box('plain', w, 0.95, -5.75, w + 0.04, 2.15, -5.7, C.wood);
@@ -168,8 +172,7 @@ export function floor3(hard = false, back = false, up = false) {
   blk(0.57, 0.4, 0.3, 0.93, 0.47, 0.6, 0x3a2222); for (const [x, z] of [[0.59, 0.32], [0.88, 0.32], [0.59, 0.55], [0.88, 0.55]]) blk(x, 0, z, x + 0.03, 0.4, z + 0.03);
   colliders.push([px + 0.57, pz + 0.3, px + 0.93, pz + 0.6]);
   thing('piano', [px, 0.62, pz - 1.88, px + 1.5, 1.22, pz]);
-  thing('part_stomach', [px + 1.0, 0, pz - 0.75, px + 1.2, 0.1, pz - 0.55], { item: 'part', part: 'stomach', pad: 0.12, hidden: true });
-  for (const x of [M + 5.8, M + 6.8]) for (let k = 0; k < 5; k++) { const z = -5.9 + k * 0.9; chairs.push({ x, z }); colliders.push([x - 0.2, z - 0.2, x + 0.2, z + 0.2]); thing('songchair', [x - 0.2, 0, z - 0.2, x + 0.2, 0.78, z + 0.2]); }
+  for (const x of [M + 5.8, M + 6.8]) for (let k = 0; k < 5; k++) { const z = -5.9 + k * 0.9; chairs.push({ x, z }); colliders.push([x - 0.2, z - 0.2, x + 0.2, z + 0.2]); thing('songchair', [x - 0.2, 0, z - 0.2, x + 0.2, x === M + 6.8 && k === 1 ? 0.4 : 0.78, z + 0.2]); }
   thing('portraits', [M + RW - TH - 0.02, 1.4, -5.4, M + RW - TH, 2.1, -2.2]);
   for (let k = 0; k < 3; k++) decals.push({ kind: 'portrait', w: 0.52, h: 0.66, at: [M + RW - TH - 0.01, 1.75, -5.1 + k * 1.3], n: '-x', no: k, empty: back });
 
@@ -189,7 +192,6 @@ export function floor3(hard = false, back = false, up = false) {
   const tint = [0x9fd8c0, 0xb9d4e8, 0xd8c27a, 0xc9a0b8];
   for (const [y, n] of [[0.94, 11], [1.41, 13], [1.79, 12]]) for (let k = 0; k < n; k++) { const z = -6.2 + k * 4.6 / (n - 1); if (y < 1 && Math.abs(z + 2.4) < 0.5) continue; jar(re - 0.17, y, z, 0.04 + (k * 7 % 4) * 0.012, 0.12 + (k * 5 % 3) * 0.05, tint[(k * 3 + n) % 4]); }
   thing('shelf', [re - 0.47, 0, -6.4, re, 0.94, -1.4]); thing('shelf', [re - 0.05, 1.12, -6.4, re, 2.1, -1.4]);
-  thing('part_gut', [re - 0.36, 0.95, -2.5, re - 0.16, 1.1, -2.3], { item: 'part', part: 'gut', pad: 0.1, hidden: true });
   const JINTAI = { x: R + 0.95, z: -6.2, yaw: 0.9 };
   colliders.push([JINTAI.x - 0.28, JINTAI.z - 0.28, JINTAI.x + 0.28, JINTAI.z + 0.28]);
   thing('jintai', [JINTAI.x - 0.28, 0, JINTAI.z - 0.28, JINTAI.x + 0.28, 1.68, JINTAI.z + 0.28]);
@@ -198,15 +200,18 @@ export function floor3(hard = false, back = false, up = false) {
   if (hard) {
     thing('sheet_b', [A + RW - TH - 0.34, 1.135, -4.2, A + RW - TH - 0.08, 1.15, -3.9], { item: 'sheet', pad: 0.12, hidden: true });
     thing('sheet_c', [R + 5.5, 0.785, -2.52, R + 5.76, 0.8, -2.22], { item: 'sheet', pad: 0.12, hidden: true });
-    for (const [id, part, x, z] of [['heart2', 'heart', R + 3.15, -5.05], ['lungs2', 'lungs', R + 3.2, -2.3], ['stomach2', 'stomach', R + 5.45, -5.05]]) thing('part_' + id, [x, 0.79, z, x + 0.2, 0.93, z + 0.2], { item: 'part', part, color: colorOf(id), pad: 0.1, hidden: true });
+    for (const [id, part, x, z] of [['heart2', 'heart', R + 3.15, -5.05], ['lungs2', 'lungs', R + 3.2, -2.3], ['stomach2', 'stomach', R + 5.45, -5.05]]) thing('part_' + id, [x, 0.79, z, x + 0.2, 0.93, z + 0.2], { item: 'part', part, color: colorOf(id, hue), pad: 0.1, hidden: true });
   }
   if (back) thing('efude', [R + 3.05, 0.785, -5.14, R + 3.35, 0.815, -4.98], { item: 'brush', pad: 0.2 });
-  thing('part_heart', [B + 4.0, 0.42, -3.6, B + 4.2, 0.6, -3.4], { item: 'part', part: 'heart', pad: 0.1, hidden: true });
-  thing('part_lungs', [12.3, 0.72, 0.2, 12.5, 0.9, 0.38], { item: 'part', part: 'lungs', pad: 0.1, hidden: true });
+  const SPOTS = { // もけいの パーツが ある ところ：[x, y, z, たかさ]
+    chair: [B + 4.0, 0.42, -3.6, 0.18], sink: [12.3, 0.72, 0.2, 0.18], piano: [px + 1.0, 0, pz - 0.75, 0.1], shelf: [re - 0.36, 0.95, -2.5, 0.15],
+    teacher: [A + 1.1, 0.87, -3.8, 0.16], locker: [A + RW - TH - 0.32, 1.135, -2.9, 0.16], song: [M + 6.7, 0.42, -5.1, 0.18], exit: [25.35, 0, 0.35, 0.16]
+  };
+  for (const part in at) { const [x, y, z, tall] = SPOTS[at[part]]; thing('part_' + part, [x, y, z, x + 0.2, y + tall, z + 0.2], { item: 'part', part, at: at[part], color: colorOf(part, hue), pad: 0.11, hidden: true }); }
   thing('note', [1.5, 0, 1.35, 1.75, 0.03, 1.65], { item: 'note', pad: 0.15, hidden: true });
 
   return {
-    hides, boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, piano: PIANO, jintai: JINTAI, stairs, seals: [[X1 - TH - 0.06, 1.62, 1.1], [X1 - TH - 0.06, 1.62, 1.9]],
+    boardR, hides, boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, piano: PIANO, jintai: JINTAI, stairs, seals: [[X1 - TH - 0.06, 1.62, 1.1], [X1 - TH - 0.06, 1.62, 1.9]],
     start: { x: A + 7.05, z: -3.45, yaw: 1.25 }, arrive: { 2: { x: 26.6, z: 1.5, yaw: Math.PI / 2 }, 4: { x: -20.2, z: 1.5, yaw: -Math.PI / 2 } },
     lamp: { x: X1 - 0.8, y: 2.5, z: 1.5, color: 0x7dffb4, power: 0.8, distance: 7 },
     // 検査用：かならず 行ける場所

@@ -1,14 +1,16 @@
 // 1階の データ。西の かいだんから 来て、東の げんかんから 外へ。北がわに ほけん室（P）と 先生の へや（S）。
 import { T } from '../text/ja.js';
 import { createKit, H, TH, C } from './kit.js';
-import { UMBRELLAS } from '../mysteries/keybox.js';
+import { BOXES } from '../mysteries/keybox.js';
+import { nazoOf } from '../mysteries/nazo.js';
 
 const X0 = 0, XH = 22, X1 = 30, ZS = 3, ZN = -7, ZE = -5; // XH＝ここから 東が げんかん
 const P = { x: 2, w: 8 }, S = { x: 12, w: 10 };
 const LINEN = 0xc3cac6, STONE = 0x8f9490;
 
-const HARD_KASA = [0x8f3029, 0x2f5a78, 0xb99a3c, 0x4b6b45, 0x6a4a6e].slice(0, UMBRELLAS).map((c, i) => [29.52 + (i % 2) * 0.2, -1.14 + i * 0.155, c]);
-export function floor1(hard = false) {
+// nazo＝この 夜の 答え（せの 高さ・かさの 数）
+export function floor1(hard = false, back, up, nazo = nazoOf()) {
+  const { kids, umbrellas } = BOXES[nazo.box], HARD_KASA = [0x8f3029, 0x2f5a78, 0xb99a3c, 0x4b6b45, 0x6a4a6e, 0xa9a496].slice(0, umbrellas).map((c, i) => [29.52 + (i % 2) * 0.2, -1.14 + i * Math.min(0.155, 0.64 / (umbrellas - 1)), c]);
   const kit = createKit(), { colliders, decals, patches, thing, box, wall, slideDoor, doubleDoor, lockers } = kit, hides = lockers(3.95, 10.4, 14.4);
   const solid = (b, c) => box('plain', ...b, c, true), put = (b, c) => box('plain', ...b, c);
 
@@ -68,9 +70,9 @@ export function floor1(hard = false) {
   put([4.2, 2.1, -4.42, 6.04, 2.13, -4.38], C.steel); put([5.98, 2.1, -6.92, 6.04, 2.13, -4.38], C.steel);
   colliders.push(curtainBlock, [5.94, -6.9, 6.06, -4.36]); thing('curtain', [4.2, 0.32, -4.44, 6.08, 2.1, -4.34]); thing('curtain', [5.95, 0.32, -6.8, 6.08, 2.1, -4.44]);
   const west = P.x + TH;
-  decals.push({ kind: 'record', w: 0.8, h: 0.62, at: [west + 0.008, 1.5, -1.7], n: '+x' }); thing('record', [west, 1.19, -2.1, west + 0.012, 1.81, -1.3]);
+  decals.push({ kind: 'record', kids, w: 0.8, h: 0.62, at: [west + 0.008, 1.5, -1.7], n: '+x' }); thing('record', [west, 1.19, -2.1, west + 0.012, 1.81, -1.3]);
   solid([west, 0, -3.28, west + 0.08, 1.95, -2.92], C.wood); put([west, 0, -3.35, P.x + 0.55, 0.06, -2.85], C.woodDark);
-  decals.push({ kind: 'pole', w: 0.34, h: 1.02, at: [west + 0.086, 1.3, -3.1], n: '+x' }); thing('pole', [west, 0, -3.35, west + 0.09, 1.95, -2.85]);
+  decals.push({ kind: 'pole', kids, w: 0.34, h: 1.02, at: [west + 0.086, 1.3, -3.1], n: '+x' }); thing('pole', [west, 0, -3.35, west + 0.09, 1.95, -2.85]);
   const east = P.x + P.w - TH;
   solid([9.45, 0, -6.2, east, 1.9, -4.4], 0xb9beb8); for (const z of [-6.12, -5.27]) { put([9.436, 1.0, z, 9.45, 1.82, z + 0.8], 0x33424c); put([9.436, 0.1, z, 9.45, 0.9, z + 0.8], 0xa7ada7); }
   for (let i = 0; i < 9; i++) put([9.41, 1.05 + (i % 3) * 0.26, -6.05 + i * 0.18, 9.435, 1.2 + (i % 3) * 0.26, -5.96 + i * 0.18], [0x7d5a3a, 0x4f6d62, 0xc9c2a6][i % 3]);

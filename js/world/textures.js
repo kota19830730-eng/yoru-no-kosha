@@ -85,7 +85,7 @@ export function clover(g, x, y, k, color, seed = 3) {
   g.lineWidth = 8; g.beginPath(); g.moveTo(0, 6); g.quadraticCurveTo(24, 70, 8 + j(8), 146); g.stroke(); g.restore();
 }
 export const decals = {
-  record: () => make(1000, 780, P1.record), pole: () => make(400, 1200, P1.pole), eyechart: () => make(400, 612, P1.eyechart), plate: () => make(512, 256, P1.plate), kashi: () => make(600, 800, P1.kashi), cubby: d => make(1024, 492, (g, w, h) => P1.cubby(g, w, h, d.shoes)),
+  record: d => make(1000, 780, (g, w, h) => P1.record(g, w, h, d.kids)), pole: d => make(400, 1200, (g, w, h) => P1.pole(g, w, h, d.kids)), eyechart: () => make(400, 612, P1.eyechart), plate: () => make(512, 256, P1.plate), kashi: () => make(600, 800, P1.kashi), cubby: d => make(1024, 492, (g, w, h) => P1.cubby(g, w, h, d.shoes)),
   board: d => make(1408, 384, g => drawBoard(g, d)),
   clock: d => make(256, 256, g => {
     g.fillStyle = '#4a4f57'; g.beginPath(); g.arc(128, 128, 126, 0, 7); g.fill();
@@ -96,14 +96,20 @@ export const decals = {
     const [H, M] = d.time || [4, 44]; if (!d.blank) hand((H + M / 60) * Math.PI / 6, 48, 9); if (!d.blank) hand(M * Math.PI / 30, 74, 6); // 4時44分で 止まっている
   }),
   sign: d => make(320, 128, (g, w, h) => { g.fillStyle = '#ddd5bd'; g.fillRect(0, 0, w, h); speckle(g, w, h, 120, 19, ['rgba(90,70,40,.14)'], 6); g.strokeStyle = 'rgba(60,45,25,.35)'; g.lineWidth = 5; g.strokeRect(0, 0, w, h); g.fillStyle = '#22242a'; write(g, d.text, w / 2, h / 2, Math.min(84, 290 / [...d.text].length), { seed: 2, wild: 0.12 }); }),
-  // 子どもが 絵のぐで かいた はり紙。顔が すこし ゆがんでいる
+  // 子どもが 絵のぐで かいた はり紙。顔が すこし ゆがんでいる。face（目を はなした あと）＝back：むこうを 向いた 頭、near：わらわずに 近よった 顔
   poster: d => make(384, 512, (g, w, h) => {
     const r = rng(d.w * 1000 + d.text[0].length * 77), ink = '#25262b';
     g.fillStyle = '#c2b48c'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(70,50,24,.55)'; g.lineWidth = 9; g.strokeRect(0, 0, w, h); speckle(g, w, h, 260, 23, ['rgba(110,84,44,.13)', 'rgba(255,255,255,.1)'], 7);
     g.lineCap = 'round'; g.globalAlpha = 0.5; g.strokeStyle = d.color; g.lineWidth = 17; for (let i = 0; i < 26; i++) { const y = 196 + i * 11.5; g.beginPath(); g.moveTo(34 + r() * 26, y + r() * 12); g.lineTo(w - 34 - r() * 26, y - 14 + r() * 16); g.stroke(); } g.globalAlpha = 1;
-    const cx = w / 2 + 6, cy = 338; g.fillStyle = '#ece3cb'; g.beginPath(); for (let i = 0; i <= 26; i++) { const a = i / 26 * 6.283, k = 104 + r() * 13; g.lineTo(cx + Math.cos(a) * k * 1.06, cy + Math.sin(a) * k); } g.fill(); g.strokeStyle = ink; g.lineWidth = 6; g.stroke();
+    const cx = w / 2 + 6, cy = d.face === 'near' ? 352 : 338; if (d.face === 'near') { g.save(); g.translate(cx, cy); g.scale(1.36, 1.36); g.translate(-cx, -cy); } g.fillStyle = '#ece3cb'; g.beginPath(); for (let i = 0; i <= 26; i++) { const a = i / 26 * 6.283, k = 104 + r() * 13; g.lineTo(cx + Math.cos(a) * k * 1.06, cy + Math.sin(a) * k); } g.fill(); g.strokeStyle = ink; g.lineWidth = 6; g.stroke();
+    if (d.face === 'back') { // かみの毛を ぐりぐり ぬった うしろ頭
+      g.save(); g.clip(); g.fillStyle = 'rgba(37,38,43,.82)'; g.beginPath(); g.ellipse(cx, cy - 8, 112, 100, 0, 0, 7); g.fill(); g.lineWidth = 5; for (let i = 0; i < 260; i++) { const a = r() * 6.283, k = 20 + r() * 88; g.strokeStyle = i % 4 ? '#25262b' : '#5a4e42'; g.beginPath(); g.moveTo(cx - 4 + r() * 8, cy - 46 + r() * 8); g.quadraticCurveTo(cx + Math.cos(a) * k * 0.8, cy - 50 + Math.sin(a) * k * 0.5, cx + Math.cos(a) * k * 1.15, cy + Math.sin(a) * k * 1.1); g.stroke(); } g.restore();
+      g.fillStyle = '#ece3cb'; g.strokeStyle = ink; g.lineWidth = 6; for (const q of [-1, 1]) { g.beginPath(); g.ellipse(cx + q * 116, cy + 6, 13, 24, 0, 0, 7); g.fill(); g.stroke(); }
+    } else {
     g.fillStyle = ink; for (const [x, y, s] of [[-40, -22, 15], [38, -30, 21]]) { g.beginPath(); g.ellipse(cx + x, cy + y, s, s * 1.2, 0.2, 0, 7); g.fill(); g.fillStyle = '#ece3cb'; g.beginPath(); g.arc(cx + x + 2, cy + y - 2, 4, 0, 7); g.fill(); g.fillStyle = ink; }
+    if (d.face === 'near') { g.lineWidth = 7; g.beginPath(); g.moveTo(cx - 44, cy + 48); g.quadraticCurveTo(cx, cy + 42, cx + 48, cy + 50); g.stroke(); g.restore(); } else {
     g.lineWidth = 7; g.beginPath(); g.moveTo(cx - 62, cy + 18); g.bezierCurveTo(cx - 34, cy + 74, cx + 36, cy + 72, cx + 70, cy + 6); g.stroke(); g.lineWidth = 3; for (let i = 0; i < 9; i++) { const x = cx - 48 + i * 13; g.beginPath(); g.moveTo(x, cy + 34 + Math.sin(i / 8 * 3.14) * 14); g.lineTo(x + r() * 4 - 2, cy + 48 + Math.sin(i / 8 * 3.14) * 16); g.stroke(); }
+    } }
     g.fillStyle = ink; d.text.forEach((s, i) => write(g, s, w / 2, 58 + i * 82, 78, { seed: 11 + i, wild: 0.6, drip: 0.5 }));
     g.fillStyle = 'rgba(200,190,160,.55)'; g.fillRect(-10, 4, 70, 26); g.fillRect(w - 58, 6, 70, 26);
   }),
@@ -122,7 +128,7 @@ export const decals = {
   // 習字
   paper: d => make(256, 384, (g, w, h) => {
     g.fillStyle = '#d8ceb2'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(80,60,34,.5)'; g.lineWidth = 5; g.strokeRect(0, 0, w, h); speckle(g, w, h, 90, 29, ['rgba(120,96,60,.12)'], 5); g.fillStyle = '#161618';
-    const n = [...d.text].length; write(g, d.text, w / 2, h / 2, n > 2 ? 104 : 158, { seed: d.text.charCodeAt(0) % 97 + 3, wild: 0.45, drip: 0.25, up: true, brush: true });
+    const n = [...d.text].length; write(g, d.text, w / 2, h / 2, n > 3 ? 80 : n > 2 ? 104 : 158, { seed: d.text.charCodeAt(0) % 97 + 3, wild: 0.45, drip: 0.25, up: true, brush: true });
   }),
   // ピアノの がくふ（左 半分）
   score: () => make(384, 280, (g, w, h) => {

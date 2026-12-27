@@ -1,14 +1,21 @@
 // 七不思議 その1「ひとりで なる ピアノ」。はじめの 5つの 音だけ くりかえす。つづきを ひいて あげると とける。
 // 正解の 判定は ここだけ（画面にも Three.js にも 頼らない）。0＝ド … 7＝高いド。曲は 自作。
-export const FIRST = [5, 7, 6, 5, 2], LAST = [3, 2, 1, 2, 5];
-export const HIDDEN = 3; // LAST の この音だけ がくふの 字が にじんでいる（同じ 高さの 音ぷを さがせば わかる）
-// むずかしい：つづきは 3まいに やぶれている。まえの 紙の さいごの 音と、つぎの 紙の はじめの 音が 同じ（ならべ方は 1つだけ）
+export const FIRST = [5, 7, 6, 5, 2];
+// つづきは 遊ぶたびに かわる。hidden＝この音だけ がくふの 字が にじんでいる（同じ 高さの 音ぷを さがせば わかる）
+// どれも hidden の 音は、FIRST か つづきの 中に 字の 読める ものが ある
+export const TUNES = [{ last: [3, 2, 1, 2, 5], hidden: 3 }, { last: [3, 4, 2, 1, 0], hidden: 2 }, { last: [2, 5, 6, 7, 5], hidden: 2 }, { last: [1, 3, 2, 4, 5], hidden: 4 }];
+// むずかしい：つづきは 3まいに やぶれている。まえの 紙の さいごの 音と、つぎの 紙の はじめの 音が 同じ（ならべ方は 1つだけ。1まい目は FIRST の さいごの ミから）
 // blur＝字が にじんでいる 音。どの 音も、ほかの どこかに 同じ 高さの 字が のこっている
-export const PIECES = [{ id: 'sheet_c', notes: [2, 3, 1], blur: [0] }, { id: 'sheet', notes: [1, 4, 6], blur: [0, 2] }, { id: 'sheet_b', notes: [6, 7, 5], blur: [0, 1, 2] }];
-export const SHEETS = PIECES.map(p => p.id), LONG = PIECES.flatMap(p => p.notes);
+export const SHEETS = ['sheet_c', 'sheet', 'sheet_b'];
+export const TORN = [
+  [{ notes: [2, 3, 1], blur: [0] }, { notes: [1, 4, 6], blur: [0, 2] }, { notes: [6, 7, 5], blur: [0, 1, 2] }],
+  [{ notes: [2, 5, 3], blur: [1] }, { notes: [3, 4, 1], blur: [0] }, { notes: [1, 7, 6], blur: [0, 1, 2] }],
+  [{ notes: [2, 4, 7], blur: [0] }, { notes: [7, 5, 1], blur: [0, 1] }, { notes: [1, 3, 5], blur: [0, 2] }],
+  [{ notes: [2, 1, 4], blur: [0] }, { notes: [4, 6, 3], blur: [0, 1] }, { notes: [3, 5, 7], blur: [0, 1, 2] }]
+];
 
 export function createPiano(g, at) {
-  const s = g.state, hard = s.is('hard'), goal = hard ? LONG : LAST;
+  const s = g.state, hard = s.is('hard'), tune = TUNES[s.nazo.piano], pieces = TORN[s.nazo.piano], goal = hard ? pieces.flatMap(p => p.notes) : tune.last;
   const v = { keys: new Array(8).fill(0), input: [], wrong: 0, ghost: 0, finishing: false, order: [1, 2, 0] }; // order＝紙の いまの ならび
   let queue = [], wait = 2.5;
   const strike = (i, vol, pan = 0) => { v.keys[i] = 1; g.sound('note', { i, vol, pan }); };
@@ -27,7 +34,7 @@ export function createPiano(g, at) {
     queue.push({ sec: 0.9 + all.length * 0.44 + 1, run: () => { v.finishing = false; g.closeup.close(); v.ghost = 1; s.set('piano'); g.solved('piano'); } });
   }
   return {
-    v, hard, missing, has: n => s.has(PIECES[n].id), isSolved: () => s.is('piano'),
+    v, hard, missing, tune, pieces, goal, has: n => s.has(SHEETS[n]), isSolved: () => s.is('piano'),
     listen() { if (v.finishing) return; queue = []; phrase(FIRST, 0.5, 0.15); wait = 13; },
     swap(a, b) { if (v.finishing) return; [v.order[a], v.order[b]] = [v.order[b], v.order[a]]; g.sound('page'); },
     press(i) {

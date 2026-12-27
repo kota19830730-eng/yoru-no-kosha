@@ -91,7 +91,7 @@ export function buildFloor(data, level = 3) {
       g.rotation.y = 0.5;
     } else if (t.item === 'part') {
       const m = new THREE.Mesh(keep(partGeometry(t.part, 0.17)), keep(new THREE.MeshLambertMaterial({ color: t.color || SHAPES[t.part].color, emissive: t.color || SHAPES[t.part].color, emissiveIntensity: 0.16 })));
-      m.position.y = 0.09; m.rotation.set(-0.35, t.id === 'part_stomach' ? 1.3 : t.id === 'part_gut' ? -1.2 : 0.3, 0); if (t.id === 'part_stomach') { m.position.y = 0.03; m.rotation.x = -1.3; m.rotation.y = 0; } g.add(m);
+      m.position.y = 0.09; m.rotation.set(-0.35, t.at === 'piano' ? 1.3 : t.at === 'shelf' ? -1.2 : t.at === 'song' ? -1 : t.at === 'locker' || t.at === 'exit' ? -0.6 : 0.3, 0); if (t.at === 'piano') { m.position.y = 0.03; m.rotation.x = -1.3; m.rotation.y = 0; } g.add(m);
     } else if (t.item === 'note') {
       const k = batch().box([-0.09, 0, -0.125, 0.09, 0.018, 0.125], 0x3f6f8c).box([-0.05, 0.018, -0.07, 0.05, 0.02, -0.02], 0xeee6cc).box([-0.09, 0, -0.125, -0.07, 0.02, 0.125], 0x22303c);
       const m = new THREE.Mesh(keep(k.build()), doorMat); m.rotation.y = -1.2; g.add(m);
@@ -122,17 +122,17 @@ export function buildFloor(data, level = 3) {
       m4.makeTranslation(o.x, o.flip ? DESK_H * 2 : 0, o.z); if (o.flip) m4.multiply(turn); if (o.turn) m4.multiply(about);
       im.setMatrixAt(i, m4);
     });
-    im.computeBoundingSphere(); keep(im); root.add(im);
+    im.computeBoundingSphere(); keep(im); root.add(im); return im;
   };
   many(deskGeometry(), data.desks);
-  many(chairGeometry(), data.chairs);
+  const chairs = many(chairGeometry(), data.chairs), decals = []; // 目を はなすと 変わる（utsuroi.js）
 
   // はり紙・黒板・名ふだ
   for (const d of data.decals) {
     const map = keep(TX.decals[d.kind](d)); if (d.flip) { map.wrapS = THREE.RepeatWrapping; map.repeat.x = -1; } // flip＝かがみの 字
     const mat = keep(d.glow ? new THREE.MeshBasicMaterial({ map }) : new THREE.MeshLambertMaterial({ map, transparent: !!d.clear, depthWrite: !d.clear }));
     const m = add(d.kind === 'clock' ? new THREE.CircleGeometry(d.w / 2, 28) : new THREE.PlaneGeometry(d.w, d.h), mat);
-    m.position.set(...d.at); m.rotation.y = TURN[d.n]; if (d.kind === 'board') m.name = 'board' + d.style; else if (d.kind === 'clock') m.name = 'clock';
+    m.position.set(...d.at); m.rotation.y = TURN[d.n]; decals.push(m); if (d.kind === 'board') m.name = 'board' + d.style; else if (d.kind === 'clock') m.name = 'clock';
   }
 
   // 床に おちる 家具と かべの かげ
@@ -163,7 +163,7 @@ export function buildFloor(data, level = 3) {
   const outside = createOutside(data, level); root.add(outside.root);
 
   let time = 0;
-  return { root,
+  return { root, chairs, decals,
     update(dt) {
       time += dt; outside.update(dt);
       for (const { d, l, m } of leaves) { const k = d.t || 0; m.position[d.axis] = l.slide * k * k * (3 - 2 * k); }

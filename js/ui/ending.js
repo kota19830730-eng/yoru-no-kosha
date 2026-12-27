@@ -2,7 +2,7 @@
 import { T } from '../text/ja.js';
 import { make, FLOWER } from './closeup.js';
 import { write } from '../world/ink.js';
-import { FIRST, LAST } from '../mysteries/piano.js';
+import { FIRST, TUNES } from '../mysteries/piano.js';
 
 function letter(g, w, h) { // 900×640
   g.fillStyle = '#ddd2b2'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(134,167,141,.75)'; g.lineWidth = 3; for (let y = 150; y < h; y += 124) { g.beginPath(); g.moveTo(50, y); g.lineTo(w - 50, y); g.stroke(); }
@@ -12,9 +12,10 @@ function letter(g, w, h) { // 900×640
 
 export function createEnding(el, { sound }) {
   // 3階の ピアノの 曲。さいごに つづきが ある
-  const tune = [...FIRST, ...LAST, null, 5, 7, 6, 5, 2, 3, 4, 5, 6, 7]; let left = -1, at = 0, bird = 4;
+  let tune = []; let left = -1, at = 0, bird = 4;
   return {
-    show(photo, rank, hard) {
+    show(photo, rank, hard, no = 0) { // no＝この 夜に ひいた つづき
+      tune = [...FIRST, ...TUNES[no].last, null, 5, 7, 6, 5, 2, 3, 4, 5, 6, 7];
       const c = make('canvas', 'letter'); c.width = 900; c.height = 640; letter(c.getContext('2d'), 900, 640); c.setAttribute('role', 'img'); c.setAttribute('aria-label', T.letter.join('。'));
       const pic = make('figure', 'photo'), img = make('img'), cap = make('figcaption'); cap.append(make('b', '', hard ? T.rankHard + '\n' + rank : rank), make('span', '', T.photoNote)); img.src = photo; img.alt = T.photoAlt; pic.append(img, cap);
       const row = make('div', 'album'), foot = make('div', 'bye'), back = make('button', 'slip', T.toTitle); back.id = 'toTitle'; back.addEventListener('click', () => location.reload());

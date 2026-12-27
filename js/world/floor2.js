@@ -1,12 +1,15 @@
 // 2階の データ。東の 階だんから 来て、西の とびらから 1階へ。北がわに 美術室（P）と 図書室（L）。
 import { T } from '../text/ja.js';
 import { createKit, H, TH, C } from './kit.js';
-import { BOOKS, LOST } from '../mysteries/shelf.js';
+import { SHELVES } from '../mysteries/shelf.js';
+import { nazoOf } from '../mysteries/nazo.js';
 
 const X0 = -3, X1 = 26, ZS = 3, ZN = -7;
 const P = { x: 2, w: 8 }, L = { x: 12, w: 12 };
 
-export function floor2() {
+// nazo＝この 夜の 答え（本だなの 本）
+export function floor2(hard, back, up, nazo = nazoOf()) {
+  const { books: BOOKS, lost: LOST } = SHELVES[nazo.shelf], tone = id => parseInt(BOOKS.find(b => b[0] === id)[1].slice(1), 16);
   const kit = createKit(), { boxes, colliders, decals, chairs, patches, things, doors, thing, box, wall, slideDoor, doubleDoor } = kit;
   const solid = (b, c) => box('plain', ...b, c, true);
 
@@ -71,8 +74,8 @@ export function floor2() {
   solid([19.6, 0, -1.55, 21.2, 0.92, -0.95], C.wood); box('plain', 19.55, 0.92, -1.6, 21.25, 0.96, -0.9, C.woodDark); thing('counter', [19.55, 0, -1.6, 21.25, 0.96, -0.9]);
   box('plain', 19.75, 0.96, -1.4, 19.95, 1.1, -1.2, 0x5b2f2a); box('plain', 19.74, 1.1, -1.41, 19.96, 1.13, -1.19, 0x2f4150);
   thing('card', [20.45, 0.97, -1.42, 20.65, 0.99, -1.14], { item: 'card', pad: 0.12 });
-  thing('book_tanuki', [15.7, 0, -5.75, 15.9, 0.05, -5.5], { item: 'book', color: 0x7a4f2c, turn: 0.5, pad: 0.13 });
-  thing('book_tebukuro', [21.3, 0, -5.9, 21.5, 0.05, -5.65], { item: 'book', color: 0x38513a, turn: -0.8, pad: 0.13 });
+  thing('book_' + LOST[0], [15.7, 0, -5.75, 15.9, 0.05, -5.5], { item: 'book', color: tone(LOST[0]), turn: 0.5, pad: 0.13 });
+  thing('book_' + LOST[1], [21.3, 0, -5.9, 21.5, 0.05, -5.65], { item: 'book', color: tone(LOST[1]), turn: -0.8, pad: 0.13 });
 
   // ---- 美術室：西の 壁に 絵が 5まい。まん中の 女の人だけ 大きい
   const px = P.x + TH, faces = [[-6.0, 0], [-4.95, 1], [-3.5, 4], [-2.05, 2], [-1.0, 3]].map(([z, no]) => {

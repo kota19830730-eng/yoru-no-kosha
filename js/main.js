@@ -16,6 +16,7 @@ import { floor3 } from './world/floor3.js';
 import { floor3Events } from './world/floor3events.js';
 import { floor2 } from './world/floor2.js';
 import { floor2Events } from './world/floor2events.js';
+import { utsuroiView } from './world/utsuroi.js';
 import { createProps2 } from './world/props2.js';
 import { floor1 } from './world/floor1.js';
 import { floor1Events } from './world/floor1events.js';
@@ -23,7 +24,8 @@ import { floor4 } from './world/floor4.js';
 import { floor4Events } from './world/floor4events.js';
 import { createProps4 } from './world/props4.js';
 import { createProps1 } from './world/props1.js';
-import { loadSave, storeSave, storeClear, isClear, storeEighth, isSeen, storeSeen, loadOdoroki, storeOdoroki } from './core/save.js';
+import { loadSave, storeSave, storeClear, isClear, storeEighth, isSeen, storeSeen, loadOdoroki, storeOdoroki, loadNazo, storeNazo } from './core/save.js';
+import { nazoOf, rollNazo, NAZO } from './mysteries/nazo.js';
 import { startOffline } from './core/offline.js';
 import { createZukan } from './core/zukan.js';
 import { buildFloor } from './world/builder.js';
@@ -71,11 +73,12 @@ function boot() {
   let whisperLeft = 0;
   const onWhisper = text => { whisper.textContent = text; whisper.hidden = !text; whisperLeft = text ? 9 : 0; };
   // n 階を 作る。carry＝持ち物と 旗
+  const withUtsuroi = (a, u) => ({ ...a, update(dt) { u.update(); a.update(dt); }, dispose() { u.dispose(); a.dispose(); } });
   function loadFloor(n, carry, keepOld) {
     const old = floor && [floor, props], drop = () => { if (old) for (const o of old) o.dispose(); }; if (!keepOld) drop(); // keepOld＝同じ 階の 作り直し。あとで かたづけると はやい
-    const [make, events, createProps] = FLOORS[n]; floorNo = n; const has = f => !!carry && carry.flags.includes(f); data = make(has('hard'), has('back'), (options.clear || has('again')) && !has('eighth')); floor = buildFloor(data, n); scene.add(floor.root); lights.place(data.lamp); player = createPlayer(data.start, data.colliders);
+    const [make, events, createProps] = FLOORS[n]; floorNo = n; const has = f => !!carry && carry.flags.includes(f); data = make(has('hard'), has('back'), (options.clear || has('again')) && !has('eighth'), nazoOf(carry && carry.flags)); floor = buildFloor(data, n); scene.add(floor.root); lights.place(data.lamp); player = createPlayer(data.start, data.colliders);
     game = createGame({ data, player, message, closeup, sound, onItems: bag => items.draw(bag), onWhisper, options, events, carry, onLeave: to => { next = to; }, onEnd: finish });
-    props = createProps(data, game); scene.add(props.root); renderer.compile(scene, camera); items.draw(game.bag()); whisper.hidden = true; whisperLeft = 0; if (keepOld) drop();
+    props = withUtsuroi(createProps(data, game), utsuroiView(game, data, floor)); scene.add(props.root); renderer.compile(scene, camera); items.draw(game.bag()); whisper.hidden = true; whisperLeft = 0; if (keepOld) drop();
   }
   // とちゅうの きろく：1秒ごとに 見て、かわって いたら のこす。kept＝いま 遊んでいる ぶんが のこっている
   let kept = false, stamp = '', tick = 0;
@@ -92,7 +95,9 @@ function boot() {
     if (!on) { if (awake) awake.release().catch(() => {}); awake = null; return; } if (awake || asking || !navigator.wakeLock) return;
     asking = true; navigator.wakeLock.request('screen').then(l => { awake = l; l.addEventListener('release', () => { if (awake === l) awake = null; }); }).catch(() => {}).finally(() => { asking = false; });
   }
-  const saved = loadSave(); loadFloor(saved ? saved.floor : 3, saved || undefined);
+  // tonight＝「始めから」の ときの 謎の 答え（くじ）。検査（#debug）では まえからの 答え、#debug&nazo=2 なら ぜんぶ 2番
+  const only = location.hash.includes('debug') && (+(/nazo=(\d)/.exec(location.hash) || [0, 0])[1]), tonight = only === false ? rollNazo(loadNazo()) : Object.keys(NAZO).map(k => `nz_${k}_${only}`), fresh3 = hard => ({ items: [], flags: [...(hard ? ['hard'] : []), ...tonight], fresh: true });
+  const saved = loadSave(); loadFloor(saved ? saved.floor : 3, saved || fresh3());
 
   // タップした 場所へ むかう 向き
   const ray = new THREE.Vector3();
@@ -138,13 +143,13 @@ function boot() {
     try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); return true; } catch (e) { return false; /* 固定できない 端末は 案内だけ */ }
   }
   // はじめる・つづける。fresh＝はじめから。hard＝むずかしい（はじめから の ときだけ えらべる）
-  function begin(e, fresh, hard) { if (touch) sideways(); if (!begun && !fresh) kept = true; if (fresh && !begun) first = true; if (first && !begun) { if (hard || saved) loadFloor(3, hard ? { items: [], flags: ['hard'], fresh: true } : undefined, floorNo === 3); } else if (ready && !begun) { ready.dispose(); ready = null; } setPlaying(true); go.blur(); if (!touch && e.pointerType !== 'touch') input.lock(); }
+  function begin(e, fresh, hard) { if (touch) sideways(); if (!begun && !fresh) kept = true; if (fresh && !begun) first = true; if (first && !begun) { if (hard || saved) loadFloor(3, fresh3(hard), floorNo === 3); if (only === false) storeNazo(nazoOf(tonight)); } else if (ready && !begun) { ready.dispose(); ready = null; } setPlaying(true); go.blur(); if (!touch && e.pointerType !== 'touch') input.lock(); }
   // さいごの 画面：記ねんしゃしんを とってから、朝の 紙へ
   function finish() {
-    const hard = game.state.is('hard'), seen = isClear(), eighth = game.state.is('eighth'); storeClear(); if (eighth) storeEighth(); prompt.hidden = true;
+    const hard = game.state.is('hard'), seen = isClear(), nazo = game.state.nazo.piano, eighth = game.state.is('eighth'); storeClear(); if (eighth) storeEighth(); prompt.hidden = true;
     const v = game.mysteries.kimi.v, k = game.mysteries.kinjiro.v, c = game.state.caught, all = c.kinjiro + c.other, rank = T.ranks[!options.scare ? 3 : !all ? 0 : all < 3 ? 1 : c.kinjiro > 2 ? 2 : 4]; k.yaw = 0.35; const photo = stage.photo(renderer, scene, v, () => { for (let i = 0; i < 40; i++) props.update(0.05); }, (cam) => { lights.set({ bright: true, hand: true }); lights.update(cam, 9, 0.8); }); resize();
     // みんなの 目で 見た はじまり → 朝の 教室 → しゃしんと 手紙
-    soon = () => { loadFloor(3); play(epilogue({ eighth }), seen, () => { ended = true; playing = false; input.setActive(false); pauseBtn.hidden = true; $('hud').hidden = true; document.body.classList.add('ended'); ending.show(photo, eighth ? T.rankEighth + '\n' + rank : rank, hard); }); };
+    soon = () => { loadFloor(3); play(epilogue({ eighth }), seen, () => { ended = true; playing = false; input.setActive(false); pauseBtn.hidden = true; $('hud').hidden = true; document.body.classList.add('ended'); ending.show(photo, eighth ? T.rankEighth + '\n' + rank : rank, hard, nazo); }); };
   }
   pauseBtn.addEventListener('click', () => setPlaying(false));
   look.addEventListener('pointerdown', e => { e.preventDefault(); if (playing) { if (movie) movie.tap(); else game.act(); } });
@@ -235,7 +240,7 @@ function boot() {
   // 検査用（#debug のときだけ）
   if (location.hash.includes('debug')) window.__yoru = {
     get movie() { return movie; }, epilogue() { begun = true; apply(); for (let i = 0; i < 9; i++) { message.update(9); message.advance(); } loadFloor(3); setPlaying(true); play(epilogue(), true, () => {}); },
-    get player() { return player; }, get game() { return game; }, get data() { return data; }, get floor() { return floorNo; }, message, closeup, load(n, carry = { items: ['note'], flags: ['chime', 'piano', 'jintai', 'kaidan'] }) { loadFloor(n, n === 3 ? undefined : carry); begun = true; apply(); game.start(); }, setPlaying, isPlaying: () => playing,
+    get player() { return player; }, get game() { return game; }, get data() { return data; }, get floor() { return floorNo; }, message, closeup, load(n, carry = n === 3 ? undefined : { items: ['note'], flags: ['chime', 'piano', 'jintai', 'kaidan'] }) { loadFloor(n, carry); begun = true; apply(); game.start(); }, setPlaying, isPlaying: () => playing,
     stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, fps: Math.round(fps), ratio: renderer.getPixelRatio(), fov: Math.round(camera.fov) })
   };
 }

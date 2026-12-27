@@ -1,12 +1,13 @@
 // 七不思議 その5「目の うごく 絵」。4人の 目の 向きを、スケッチブックの とおりに もどす。
 // 向き：0＝左 1＝上 2＝右 3＝下（見ている 人から 見て）
-export const TARGET = [2, 1, 0, 3], START = [1, 3, 2, 0];
+// 答えは 夜ごとに かわる。どれも はじめの 向き（START）とは 4人とも ちがい、右か 左を 見る 人が いる（むずかしい の かがみの 絵の ため）
+export const TARGETS = [[2, 1, 0, 3], [3, 0, 1, 2], [0, 2, 3, 1], [3, 2, 0, 1]], START = [1, 3, 2, 0];
 export const SKETCH = [2, 0, 3, 1]; // スケッチブックの ならび（かべとは じゅん番が ちがう＝かみや ぼうしで 見わける）
 
 export function createPortraits(g) {
-  const s = g.state, v = { dirs: s.is('portrait') ? [...TARGET] : [...START], done: false };
+  const s = g.state, TARGET = TARGETS[s.nazo.portrait], v = { dirs: s.is('portrait') ? [...TARGET] : [...START], done: false };
   return {
-    v, isSolved: () => s.is('portrait'),
+    v, target: TARGET, isSolved: () => s.is('portrait'),
     turn(i) {
       if (v.done || s.is('portrait')) return;
       v.dirs[i] = (v.dirs[i] + 1) % 4; g.sound('gaze');

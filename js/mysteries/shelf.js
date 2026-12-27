@@ -1,16 +1,22 @@
-// 七不思議 その4「ひとりでに ならぶ 本だな」。なぞなぞの 答えの 本を じゅんに おす。はじめの 字を つなぐと「たすけて」。
-// 4つめの なぞなぞは にじんで 読めない（はじめの 字が「た・す・け・？」だと 気づけば わかる）。
-export const ORDER = ['tanuki', 'suika', 'kemuri', 'tebukuro'];
-export const BOOKS = [['neko', '#4b3a55'], ['kemuri', '#5d5f63'], ['sakana', '#2f5262'], ['tanuki', '#7a4f2c'], ['ringo', '#7c2f2b'], ['tebukuro', '#38513a'], ['kaze', '#8a7a4a'], ['suika', '#2f5a40']];
-// むずかしい：カードの 行が ばらばら。かりた 日の じゅんに ならべなおす（T.cardHard の 日づけ と この じゅん番が 同じ）
-export const CARD_HARD = ['kemuri', 'tebukuro', 'tanuki', 'suika'];
-export const LOST = ['tanuki', 'tebukuro']; // ゆかに おちている 2さつ
+// 七不思議 その4「ひとりでに ならぶ 本だな」。なぞなぞの 答えの 本を じゅんに おす。はじめの 字を つなぐと、おばけの ことばに なる。
+// 4つめの なぞなぞは にじんで 読めない（「た・す・け・？」のように、ことばから わかる）。ことばは 夜ごとに かわる。
+const COLOR = { neko: '#4b3a55', kemuri: '#5d5f63', sakana: '#2f5262', tanuki: '#7a4f2c', ringo: '#7c2f2b', tebukuro: '#38513a', kaze: '#8a7a4a', suika: '#2f5a40', mikan: '#a8642c', tsuki: '#39415f', daruma: '#8a2f2a', shirokuma: '#8d9496', yoru: '#2b2f45', koori: '#5b7f8c', koma: '#75623a' };
+// row＝たなの ならび、order＝おす じゅん番、lost＝ゆかに おちている 2さつ、
+// card＝むずかしい の カードの 行（ばらばら。かりた 日の じゅんに ならべなおすと order に なる。日づけは T.cardDays）
+// 気をつける：読めない 4つめを ほかの 字に しても ことばに なる 本（だしてね・ここだけ など）は たなに おかない
+export const SHELVES = [
+  { row: ['neko', 'kemuri', 'sakana', 'tanuki', 'ringo', 'tebukuro', 'kaze', 'suika'], order: ['tanuki', 'suika', 'kemuri', 'tebukuro'], lost: ['tanuki', 'tebukuro'], card: ['kemuri', 'tebukuro', 'tanuki', 'suika'] },
+  { row: ['sakana', 'tebukuro', 'neko', 'mikan', 'suika', 'kemuri', 'ringo', 'tsuki'], order: ['mikan', 'tsuki', 'kemuri', 'tebukuro'], lost: ['tsuki', 'kemuri'], card: ['tsuki', 'mikan', 'tebukuro', 'kemuri'] },
+  { row: ['yoru', 'kaze', 'shirokuma', 'ringo', 'daruma', 'suika', 'tebukuro', 'sakana'], order: ['daruma', 'shirokuma', 'tebukuro', 'yoru'], lost: ['daruma', 'yoru'], card: ['yoru', 'daruma', 'tebukuro', 'shirokuma'] },
+  { row: ['daruma', 'suika', 'koma', 'tsuki', 'yoru', 'ringo', 'koori', 'sakana'], order: ['koori', 'koma', 'daruma', 'yoru'], lost: ['koma', 'daruma'], card: ['daruma', 'koori', 'koma', 'yoru'] }
+].map(q => ({ ...q, books: q.row.map(id => [id, COLOR[id]]) }));
+export const LOST_BOOKS = [...new Set(SHELVES.flatMap(q => q.lost))];
 
 export function createShelf(g) {
-  const s = g.state, v = { pulled: [], wrong: 0, orb: 0 };
+  const s = g.state, set = SHELVES[s.nazo.shelf], { order: ORDER, lost: LOST } = set, v = { pulled: [], wrong: 0, orb: 0 };
   const inPlace = id => !LOST.includes(id) || s.is('back_' + id);
   return {
-    v, hard: s.is('hard'), inPlace, isSolved: () => s.is('shelf'), hasCard: () => s.has('card'), missing: () => LOST.filter(id => !inPlace(id)).length,
+    v, set, no: s.nazo.shelf, hard: s.is('hard'), inPlace, isSolved: () => s.is('shelf'), hasCard: () => s.has('card'), missing: () => LOST.filter(id => !inPlace(id)).length,
     // 持っている 本を たなに もどす。もどした 数
     putBack() { let n = 0; for (const id of LOST) if (s.use('book_' + id)) { s.set('back_' + id); n++; } return n; },
     pull(id) {

@@ -6,8 +6,9 @@ import { record as drawRecord, pole as drawPole, memo } from '../world/papers1.j
 const art = (w, h, draw, cls, label) => {
   const c = document.createElement('canvas'); c.width = w; c.height = h; c.className = cls; c.setAttribute('role', 'img'); c.setAttribute('aria-label', label); draw(c.getContext('2d'), w, h); return c;
 };
+const tall = kids => kids.filter(k => k[0]).map(([n, cm]) => n + cm).join('、');
 const paper = (w, h, draw, cls, label) => (el, api, close) => {
-  const back = make('button', 'slip', T.shut); back.addEventListener('click', close); el.append(art(w, h, draw, 'cardart ' + cls, label), back);
+  const back = make('button', 'slip', T.shut); back.addEventListener('click', close); el.append(art(w, h, (g, w, h) => draw(g, w, h, api.kids), 'cardart ' + cls, label.replace('#', tall(api.kids)).replace('@', api.kids[4][1])), back);
   return { key(code) { if (['KeyE', 'Enter', 'Space'].includes(code)) close(); } };
 };
 export const record = paper(1000, 780, drawRecord, 'recordart', T.recordAlt);

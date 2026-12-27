@@ -1,7 +1,6 @@
 // 1階の かきもの：せの 高さの 表・はしらの しるし・かぎばこの メモなど。かべの 絵にも 手もとの 絵にも つかう。
 import { T } from '../text/ja.js';
 import { write, rng } from './ink.js';
-import { KIDS } from '../mysteries/keybox.js';
 
 // 名前を ぐちゃぐちゃに けした あと
 function scribble(g, x, y, w, h, seed, color = '#2a2724', lw = 6) {
@@ -11,22 +10,23 @@ function scribble(g, x, y, w, h, seed, color = '#2a2724', lw = 6) {
 }
 function old(g, w, h, color, n, seed) { g.fillStyle = color; g.fillRect(0, 0, w, h); const r = rng(seed); g.fillStyle = 'rgba(110,84,44,.1)'; for (let i = 0; i < n; i++) g.fillRect(r() * w, r() * h, 4 + r() * 9, 3 + r() * 8); }
 
-export function record(g, w, h) { // 1000×780
+// kids＝［名前, せの 高さ］（mysteries/keybox.js）
+export function record(g, w, h, kids) { // 1000×780
   old(g, w, h, '#c3b68e', 130, 8); g.strokeStyle = 'rgba(70,50,24,.6)'; g.lineWidth = 16; g.strokeRect(0, 0, w, h);
   g.strokeStyle = '#6d6248'; g.lineWidth = 3; g.beginPath(); for (let i = 0; i <= 5; i++) { g.moveTo(60, 150 + i * 104); g.lineTo(w - 60, 150 + i * 104); } g.moveTo(540, 150); g.lineTo(540, 670); g.stroke();
   g.fillStyle = '#25231f'; write(g, T.recordTitle, w / 2, 84, 82, { seed: 5, wild: 0.3 });
-  KIDS.forEach(([name, cm], i) => {
+  kids.forEach(([name, cm], i) => {
     const y = 202 + i * 104; g.fillStyle = '#25231f';
     if (name) { write(g, name, 120, y, 70, { seed: 9 + i, wild: 0.35, align: 'left' }); write(g, String(cm), 740, y, 74, { seed: 19 + i, wild: 0.3 }); return; }
     scribble(g, 120, y, 270, 58, 5); g.fillStyle = 'rgba(60,58,60,.24)'; for (let k = 0; k < 7; k++) { g.beginPath(); g.ellipse(640 + k * 32, y + Math.sin(k * 2) * 8, 38, 24, 0.2, 0, 7); g.fill(); }
   });
   g.fillStyle = '#8c3426'; write(g, T.recordFoot, w / 2, 726, 50, { seed: 33, wild: 0.55 });
 }
-export function pole(g, w, h) { // 400×1200。めもりは 138〜113
+export function pole(g, w, h, kids) { // 400×1200。めもりは 138〜113
   g.fillStyle = '#a9824f'; g.fillRect(0, 0, w, h); const r = rng(4), y = cm => 84 + (138 - cm) * 43;
   g.fillStyle = 'rgba(70,40,14,.13)'; for (let i = 0; i < 60; i++) g.fillRect(r() * w, r() * h, 2, 90 + r() * 260);
   g.fillStyle = '#2b1d10'; for (let c = 113; c <= 138; c++) g.fillRect(0, y(c) - 2, c % 5 ? 30 : 56, 4);
-  KIDS.forEach(([name, cm], i) => {
+  kids.forEach(([name, cm], i) => {
     g.fillStyle = name ? '#241a10' : '#7a2418'; g.fillRect(60, y(cm) - 3, w - 84, name ? 5 : 8);
     write(g, String(cm), 118, y(cm) - 36, 60, { seed: 40 + i, wild: 0.35 });
     if (name) write(g, name, 190, y(cm) - 36, 56, { seed: 60 + i, wild: 0.4, align: 'left' }); else scribble(g, 214, y(cm) - 36, 140, 44, 5, '#4a2c16', 5);

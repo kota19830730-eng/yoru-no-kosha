@@ -3,7 +3,6 @@ import { T } from '../text/ja.js';
 import { make, setText } from './closeup.js';
 import { ICONS } from './items.js';
 import { write, rng } from '../world/ink.js';
-import { LAYERS } from '../mysteries/kasane.js';
 
 export function give(el, api, close) {
   const head = make('p', 'say', T.giveTitle), row = make('div', 'gifts'), back = make('button', 'slip', T.back); let seen = api.v.wrong, age = 0;
@@ -23,7 +22,7 @@ export function give(el, api, close) {
 const S = 640, INK = ['#31527f', '#8c3426', '#33604a'], X = [178, 320, 462], HW = 46, HH = 92;
 const SEG = { a: [-1, -1, 1, -1], b: [1, -1, 1, 0], c: [1, 0, 1, 1], d: [-1, 1, 1, 1], e: [-1, 0, -1, 1], f: [-1, -1, -1, 0], g: [-1, 0, 1, 0] };
 const WORD = [[180, 130, -0.05], [330, 516, 0.03], [476, 132, 0.06]];
-function paper(i) { // 1まい分（正しい 向き）
+function paper(i, LAYERS) { // 1まい分（正しい 向き）
   const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), r = rng(31 + i * 7), j = n => (r() - 0.5) * n;
   g.fillStyle = 'rgba(247,243,222,.3)'; g.beginPath(); for (const [x, y] of [[52, 50], [330, 44], [590, 54], [586, 320], [594, 588], [310, 594], [46, 586], [54, 300]]) g.lineTo(x + j(12), y + j(12)); g.closePath(); g.fill();
   g.strokeStyle = 'rgba(96,84,52,.55)'; g.lineWidth = 3; g.stroke();
@@ -40,7 +39,7 @@ function paper(i) { // 1まい分（正しい 向き）
 export function kasane(el, api, close) {
   const v = api.v, head = make('p', 'say'), row = make('div', 'light'), side = make('div', 'moves'), back = make('button', 'slip', T.shut), c = document.createElement('canvas'), g = c.getContext('2d');
   c.width = c.height = S; c.className = 'stack'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', T.kasaneAlt);
-  const sheets = LAYERS.map((_, i) => api.has(i) && paper(i)), now = v.at.map(m => [...m]); let glow = v.done ? 1 : 0, drawn = false;
+  const sheets = api.layers.map((_, i) => api.has(i) && paper(i, api.layers)), now = v.at.map(m => [...m]); let glow = v.done ? 1 : 0, drawn = false;
   sheets.forEach((p, i) => {
     if (!p) return; const line = make('div', 'move'), name = make('b', '', T.kamiName.replace('#', i + 1)), t = make('button', 'slip', T.turnIt), f = make('button', 'slip', T.flipIt);
     name.style.color = ['#a9c4e8', '#f0b09c', '#a9d6b8'][i]; t.dataset.turn = f.dataset.flip = i; t.addEventListener('click', () => api.turn(i)); f.addEventListener('click', () => api.flip(i)); line.append(name, t, f); side.append(line);

@@ -1,8 +1,8 @@
 // 手もとの 大きな絵：ピアノの けんばん・人体もけいの おなか・ななふしぎ ノート。
 // 正解の 判定は mysteries が する。ここは 見せて、おした ことを つたえるだけ。
 import { T } from '../text/ja.js';
-import { FIRST, LAST, HIDDEN, PIECES } from '../mysteries/piano.js';
-import { PARTS, SHAPES, SLOTS, COLORS, shapeOf, colorOf } from '../mysteries/jintai.js';
+import { FIRST } from '../mysteries/piano.js';
+import { PARTS, SHAPES, SLOTS, shapeOf } from '../mysteries/jintai.js';
 import { card, shelf, sketch } from './closeup2.js';
 import { record, pole, keybox } from './closeup3.js';
 import { write } from '../world/ink.js';
@@ -40,7 +40,7 @@ function tornSheets(api) {
   function draw() {
     slots.forEach((b, at) => {
       const n = v.order[at], has = api.has(n); b.classList.toggle('on', chosen === at); b.classList.toggle('none', !has); b.dataset.n = n; if (!has) { b.textContent = T.pianoBlank; return; }
-      b.innerHTML = `<svg viewBox="0 0 154 128" fill="none" stroke="#23262b" stroke-width="1.3">${staff(PIECES[n].notes, PIECES[n].blur, 154)}</svg>`;
+      b.innerHTML = `<svg viewBox="0 0 154 128" fill="none" stroke="#23262b" stroke-width="1.3">${staff(api.pieces[n].notes, api.pieces[n].blur, 154)}</svg>`;
     });
   }
   draw();
@@ -51,7 +51,7 @@ function piano(el, api, close) {
   const v = api.v, head = make('p', 'say', T.pianoTitle), sheet = make('div', 'sheet'), board = make('div', 'keys'), foot = make('div', 'foot');
   const half = (c, s) => `<svg viewBox="0 0 252 128" class="half ${c}" fill="none" stroke="#23262b" stroke-width="1.3">${s}</svg>`;
   const torn = api.hard && tornSheets(api);
-  if (!torn) sheet.innerHTML = half('a', staff(FIRST)) + half('b', staff(LAST, [HIDDEN]));
+  if (!torn) sheet.innerHTML = half('a', staff(FIRST)) + half('b', staff(api.tune.last, [api.tune.hidden]));
   const keys = T.keyNames.map((name, i) => {
     const b = make('button', 'key'); b.append(make('span', '', name));
     b.addEventListener('pointerdown', e => { e.preventDefault(); api.press(i); }); onEnter(b, () => api.press(i));
@@ -88,11 +88,11 @@ function jintai(el, api, close) {
   const slots = [...box.querySelectorAll('.slot')];
   function draw() {
     tray.replaceChildren(...api.held().map(p => {
-      const b = make('button', 'part' + (chosen === p ? ' on' : '')); b.dataset.p = p; b.setAttribute('aria-label', T.parts[shapeOf(p)] + (api.hard ? '・' + T.colors[COLORS[p]] : ''));
-      b.innerHTML = `<svg viewBox="-54 -50 108 100"><path fill="${colorOf(p)}" d="${pathOf(SHAPES[shapeOf(p)])}"/></svg>`; if (api.hard) b.append(make('span', '', T.colors[COLORS[p]]));
+      const b = make('button', 'part' + (chosen === p ? ' on' : '')); b.dataset.p = p; b.setAttribute('aria-label', T.parts[shapeOf(p)] + (api.hard ? '・' + T.colors[api.colorName(p)] : ''));
+      b.innerHTML = `<svg viewBox="-54 -50 108 100"><path fill="${api.color(p)}" d="${pathOf(SHAPES[shapeOf(p)])}"/></svg>`; if (api.hard) b.append(make('span', '', T.colors[api.colorName(p)]));
       b.addEventListener('click', () => { chosen = p; miss = 0; draw(); }); return b;
     }));
-    slots.forEach(s => { const f = v.fill[s.dataset.p]; s.classList.toggle('in', v.placed.has(s.dataset.p)); if (f) s.querySelector('.fill').setAttribute('fill', colorOf(f)); }); box.classList.toggle('aim', !!chosen);
+    slots.forEach(s => { const f = v.fill[s.dataset.p]; s.classList.toggle('in', v.placed.has(s.dataset.p)); if (f) s.querySelector('.fill').setAttribute('fill', api.color(f)); }); box.classList.toggle('aim', !!chosen);
   }
   const put = p => { if (v.placed.has(p) && api.takeOut(p)) { draw(); return; } if (!chosen || v.placed.has(p)) return; if (api.place(chosen, p)) { chosen = null; miss = 0; } else miss = 2.6; draw(); };
   for (const s of slots) { s.addEventListener('click', () => put(s.dataset.p)); onEnter(s, () => put(s.dataset.p)); }

@@ -56,7 +56,7 @@ async function pc() {
   await take(8.9, 0.9, 8.9, 1.1, 0.1); await b.wait(900); await put(b, 8.9, 0.9, 0); await key('keyDown', 'KeyW'); await b.wait(1200); await key('keyUp', 'KeyW'); ok((await pos(b)).z < -0.6, 'PC：美術室へ 歩いて 入れる');
   await take(6.9, -2.3, 6.9, 0.78, -3.48); await b.wait(200); ok(await up(), 'PC：スケッチブックが 開く'); await shot(b, 'pc17_sketch'); await press('KeyE'); await b.wait(200);
   const face = [-6, -4.95, -2.05, -1], turn = async no => { await at(b, 3.6, face[no], 2.12, 1.6, face[no]); await press('KeyE'); await b.wait(650); await read(); };
-  await turn(0); await shot(b, 'pc18_face'); const { TARGET } = await import('../js/mysteries/portraits.js'), dirs = () => b.run('[...__yoru.game.mysteries.portraits.v.dirs]');
+  await turn(0); await shot(b, 'pc18_face'); const { TARGETS: [TARGET] } = await import('../js/mysteries/portraits.js'), dirs = () => b.run('[...__yoru.game.mysteries.portraits.v.dirs]');
   for (let no = 0; no < 4; no++) for (let k = 0; k < 4 && (await dirs())[no] !== TARGET[no]; k++) await turn(no);
   await b.wait(1900); ok(await is('portrait'), 'PC：E で 絵の 目を なおせる'); for (let k = 0; k < 5; k++) { await read(); await b.wait(700); }
   await take(22.9, 0.9, 22.9, 1.1, 0.1); await b.wait(900); await take(20.55, -2.1, 20.55, 0.98, -1.28); await b.wait(200); ok(await up(), 'PC：図書カードが 開く'); await press('KeyE'); await b.wait(200);
@@ -126,7 +126,7 @@ async function lost(w, h) {
   const take = async (...v) => { await at(b, ...v); await b.wait(150); await tap(...await button(b, 'look')); await b.wait(400); await read(); await b.wait(200); };
   const walk = async (x, z, yaw, to) => { await put(b, x, z, yaw); await t('touchStart', [[w * 0.25, h * 0.7, 1]]); await t('touchMove', [[w * 0.25, h * 0.7 - 70, 1]]); for (let i = 0; i < 80 && (await floor()) !== to; i++) await b.wait(100); await t('touchEnd', []); await b.wait(1900); ok((await floor()) === to, N + to + '階へ 歩いて 出る'); await shot(b, w + '_L' + to); await read(); await b.run('__yoru.closeup.close();0'); };
   const dial = async code => { for (let i = 0; i < 3; i++) for (let k = 0; k < 10 && (await b.run('__yoru.game.mysteries.keybox.v.dial[' + i + ']')) !== code[i]; k++) await on('.dial:nth-child(' + (i + 1) + ') .up'); await tap(...await button(b, 'boxPull')); await b.wait(1300); await read(); };
-  const { HARD_CODE } = await import('../js/mysteries/keybox.js'), { INNER } = await import('../js/mysteries/kasane.js'), W = Math.PI / 2, E = -W;
+  const { BOXES: [{ hard: HARD_CODE }] } = await import('../js/mysteries/keybox.js'), { NIGHTS: [{ inner: INNER }] } = await import('../js/mysteries/kasane.js'), W = Math.PI / 2, E = -W;
   await b.run(`localStorage.setItem('yoru-set',JSON.stringify({scare:false,bright:false,speed:1,sound:true}));localStorage.setItem('yoru-save',JSON.stringify({floor:1,items:['note'],flags:['hard','chime','piano','jintai','kaidan','shelf','portrait','sawPole']}));0`);
   await b.send('Page.reload'); await b.wait(3000); await tap(...await button(b, 'go')); await b.wait(900); await read(); await b.run('__yoru.closeup.close();0'); await b.wait(300); await read(); ok((await floor()) === 1 && (await is('hard')), N + '1階から つづける');
   await take(20.7, -3.5, 21.8, 1.42, -3.55); await dial(HARD_CODE); ok((await has('keyU')) && !(await is('box')), N + '1つ目の ふた → 階だんの かぎ'); await b.run('__yoru.closeup.close();0'); await read();
