@@ -50,6 +50,7 @@ export function floor3Events(g, data) {
     piano: () => { if (lost.talk('girl')) return; if (s.is('piano')) g.say(T.pianoQuiet); else g.closeup.open('piano', piano); },
     efude: t => { g.take(t); g.say([...T.items.efude.look, T.keepIt]); },
     jintai: () => {
+      s.set('sawJintai');
       if (lost.talk('jintai')) return;
       if (s.is('jintai')) g.say(T.jintaiSleeps);
       else if (!jintai.held().length && !jintai.v.placed.size) g.say(T.jintaiFirst);

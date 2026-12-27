@@ -9,6 +9,10 @@ export function isClear() { try { return localStorage.getItem(CLEAR) === '1'; } 
 const SEEN = 'yoru-seen';
 export function storeSeen() { try { localStorage.setItem(SEEN, '1'); } catch (e) { /* なくても よい */ } }
 export function isSeen() { try { return isClear() || localStorage.getItem(SEEN) === '1'; } catch (e) { return false; } }
+// おばけ図かん。met・seen＝{ 名前: 回数 }、fresh＝まだ 見ていない 新しい もの（core/zukan.js）
+const ZUKAN = 'yoru-zukan', counts = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([, n]) => Number.isInteger(n) && n > 0));
+export function loadZukan() { try { const o = JSON.parse(localStorage.getItem(ZUKAN)) || {}; return { met: counts(o.met), seen: counts(o.seen), fresh: Array.isArray(o.fresh) ? o.fresh.map(String) : [] }; } catch (e) { return { met: {}, seen: {}, fresh: [] }; } }
+export function storeZukan(o) { try { localStorage.setItem(ZUKAN, JSON.stringify(o)); } catch (e) { /* なくても 遊べる */ } }
 // まえに 遊んだ とき、階ごとに 出た びっくり（つぎは ちがう ものを 出す）
 const ODO = 'yoru-odoroki';
 export function loadOdoroki() { try { const o = JSON.parse(localStorage.getItem(ODO)) || {}, r = {}; for (const f of [3, 2, 1]) r[f] = Array.isArray(o[f]) ? o[f] : []; return r; } catch (e) { return {}; } }

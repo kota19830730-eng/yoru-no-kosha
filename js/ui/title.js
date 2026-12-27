@@ -2,6 +2,7 @@
 import { T } from '../text/ja.js';
 import { titleSvg } from './titleArt.js';
 import { make } from './closeup.js';
+import { zukanPage } from './zukan.js';
 import { loadSave, isClear, loadSetting, storeSetting, SETTING } from '../core/save.js';
 
 const $ = id => document.getElementById(id);
@@ -9,8 +10,8 @@ const $ = id => document.getElementById(id);
 const VALUES = { scare: [true, false], bright: [false, true], speed: [0, 1, 2], sound: [true, false] };
 
 // onStart(e, again)＝はじめる・つづける。onChange＝せっていが かわった
-export function createTitle({ touch, onStart, onChange, kept = () => false }) {
-  const menu = $('menu'), go = $('go'), again = $('again'), setting = $('setting'), top = $('top'), sheet = $('sheet');
+export function createTitle({ touch, onStart, onChange, kept = () => false, zukan, sound }) {
+  const menu = $('menu'), go = $('go'), again = $('again'), setting = $('setting'), top = $('top'), album = $('album'), sheet = $('sheet');
   const saved = loadSetting(), options = saved || { ...SETTING }; let known = !!saved, from = null, resting = false;
   const changed = () => { known = true; storeSetting(options); onChange(options); };
   const shut = () => { sheet.hidden = true; if (from) from.focus({ preventScroll: true }); from = null; };
@@ -42,6 +43,9 @@ export function createTitle({ touch, onStart, onChange, kept = () => false }) {
   setting.textContent = T.setting; setting.addEventListener('click', settings);
   // ひとやすみ から はじめの ページへ。kept()＝いま 遊んだ ぶんが のこっているか
   top.textContent = T.toTop; top.addEventListener('click', () => pickOne(top, T.topTitle, [[T.topWays[0][0], kept() ? T.topWays[0][1] : T.topLose], T.topWays[1]], ['topYes', 'topNo'], T.topFoot, (e, i) => i ? onStart(e, false) : location.reload()));
+  // 題の 画面から 図かんを 見る
+  const look = page => { from = album; sheet.className = 'zsheet'; zukanPage(sheet, { zukan, page, go: look, note: false, scare: options.scare }, shut); sheet.hidden = false; };
+  album.textContent = T.zukanTabs.ghosts; album.addEventListener('click', () => look('ghosts'));
   sheet.addEventListener('click', e => { if (e.target === sheet) shut(); });
   addEventListener('keydown', e => { if (e.code === 'Escape' && !sheet.hidden) shut(); });
 
@@ -53,7 +57,7 @@ export function createTitle({ touch, onStart, onChange, kept = () => false }) {
       if (paused) $('title').textContent = T.paused; else $('title').innerHTML = titleSvg(document.title);
       const back = !paused && !!loadSave(); $('reading').textContent = paused ? '' : isClear() ? T.titleClear : T.titleReading;
       $('help').replaceChildren(...(touch ? T.helpTouch : T.helpPC).flatMap(([k, t]) => [make('dt', '', k), make('dd', '', t)]));
-      go.textContent = paused ? T.resume : back ? T.goOn : T.start; again.hidden = !back; top.hidden = !paused;
+      go.textContent = paused ? T.resume : back ? T.goOn : T.start; again.hidden = !back; top.hidden = !paused; album.hidden = paused || !zukan.any();
     },
     hide() { menu.hidden = true; sheet.hidden = true; }
   };

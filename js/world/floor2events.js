@@ -24,8 +24,8 @@ export function floor2Events(g, data) {
       if (n) { g.sound('snap'); g.say([T.putBooks.replace('#', n)], open); } else if (shelf.missing() && !s.is('sawShelf')) { s.set('sawShelf'); g.say(T.shelfFirst, open); } else open();
     },
     upstairs: () => { if (!back) return g.say(T.look.upstairs); g.sound('door'); g.veilOver(() => g.leave(3)); },
-    portrait: t => { if (t.no === 3 && lost.talk('hat')) return; if (t.no === 4) g.say(s.is('portrait') ? T.womanDone : T.womanLook); else if (s.is('portrait')) g.say(T.portraitDoneLook); else if (!s.is('sawFaces')) { s.set('sawFaces'); g.say(T.portraitFirst); } else portraits.turn(t.no); },
-    statue: () => g.say(T.statueLook), sketch: () => g.closeup.open('sketch', { hard })
+    portrait: t => { if (t.no === 3 && lost.talk('hat')) return; if (t.no === 4) { s.set('sawLady'); g.say(s.is('portrait') ? T.womanDone : T.womanLook); } else if (s.is('portrait')) g.say(T.portraitDoneLook); else if (!s.is('sawFaces')) { s.set('sawFaces'); g.say(T.portraitFirst); } else portraits.turn(t.no); },
+    statue: () => { s.set('sawStatue'); g.say(T.statueLook); }, sketch: () => g.closeup.open('sketch', { hard })
   };
   for (const id of ['tanuki', 'tebukuro']) special['book_' + id] = t => { g.take(t); g.say([T.gotBook.replace('#', T.books[id])]); };
 

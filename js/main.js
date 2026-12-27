@@ -21,6 +21,7 @@ import { floor1 } from './world/floor1.js';
 import { floor1Events } from './world/floor1events.js';
 import { createProps1 } from './world/props1.js';
 import { loadSave, storeSave, storeClear, isClear, isSeen, storeSeen, loadOdoroki, storeOdoroki } from './core/save.js';
+import { createZukan } from './core/zukan.js';
 import { buildFloor } from './world/builder.js';
 import { createProps3 } from './world/props3.js';
 import { createLights } from './world/lights.js';
@@ -55,11 +56,12 @@ function boot() {
     onTap: tap,
     onItem: i => { if (!movie) game.showItem(i); }
   });
+  const zukan = createZukan();
   const message = createMessage($('message'), { sound, onChange: open => { input.setFrozen(open); document.body.classList.toggle('reading', open); } });
   const items = createItems($('items'), { onPick: i => { if (playing) game.showItem(i); } });
-  const closeup = createCloseup($('closeup'), { sound, onChange: open => { input.setModal(open); document.body.classList.toggle('closeup', open); if (!open && playing && !touch) input.lock(); } });
+  const closeup = createCloseup($('closeup'), { sound, zukan, scare: () => options.scare, onChange: open => { input.setModal(open); document.body.classList.toggle('closeup', open); if (!open && playing && !touch) input.lock(); } });
   const peek = createPeek($('peek')), ending = createEnding($('ending'), { sound }); let ended = false;
-  const title = createTitle({ touch, onStart: begin, onChange: apply, kept: () => kept }), options = Object.assign(title.options, { clear: isClear(), last: loadOdoroki(), onOdoroki: storeOdoroki }), stage = createStage(scene);
+  const title = createTitle({ touch, onStart: begin, onChange: apply, kept: () => kept, zukan, sound }), options = Object.assign(title.options, { clear: isClear(), last: loadOdoroki(), onOdoroki: storeOdoroki, onSeen: kind => { if (zukan.see(kind)) added = true; } }), stage = createStage(scene);
   function apply() { audio.setOn(options.sound); lights.set({ bright: options.bright, hand: begun }); }
   // ひとりごと（ヒント）。読まなくても じゃまに ならない
   let whisperLeft = 0;
@@ -76,6 +78,12 @@ function boot() {
   function keep() { const c = game.snapshot(); if (!c) return; const now = JSON.stringify([floorNo, c.items, c.flags, c.caught, c.mid]); if (now === stamp) return; stamp = now; storeSave(floorNo, c); kept = true; }
   // はじまりと おわりの 場面は さわらずに 見るので、そのあいだ だけ 画面が ひとりでに 消えない ように する
   let awake = null, asking = false;
+  // 図かんに 1まい ふえたら、おちついた ときに 小さく 知らせる
+  let added = false;
+  function collect() {
+    if (zukan.check(game.state)) added = true; const M = game.mysteries;
+    if (added && game.state.has('note') && !game.busy() && !game.hiding && whisper.hidden && !(M.patrol && M.patrol.v.mode) && !(M.odoroki && M.odoroki.v.kind) && !(M.kinjiro && M.kinjiro.v.mode === 'chase')) { added = false; onWhisper(T.zukanAdded); }
+  }
   function stayAwake(on) {
     if (!on) { if (awake) awake.release().catch(() => {}); awake = null; return; } if (awake || asking || !navigator.wakeLock) return;
     asking = true; navigator.wakeLock.request('screen').then(l => { awake = l; l.addEventListener('release', () => { if (awake === l) awake = null; }); }).catch(() => {}).finally(() => { asking = false; });
@@ -190,7 +198,7 @@ function boot() {
   function frame(now) {
     const raw = Math.max(0, (now - last) / 1000), dt = Math.min(raw, CFG.player.maxStep); last = now;
     if (soon) { const f = soon; soon = null; f(); }
-    if ((tick += raw) > 1) { tick = 0; stayAwake(playing && !!movie && !movie.waiting()); if (playing && !movie && !next) keep(); }
+    if ((tick += raw) > 1) { tick = 0; stayAwake(playing && !!movie && !movie.waiting()); if (playing && !movie && !next) { collect(); keep(); } }
     if (playing && movie) { const l = turned(input.takeLook()); movie.turn(l.x, l.y); movie.update(dt); audio.night(!movie.v.day); if (!movie.v.day) lights.place(cast.lamp(movie.v) || data.lamp); else lights.place(cast.lamp(movie.v)); }
     else if (playing) {
       const x = player.x, z = player.z;

@@ -24,7 +24,8 @@ export function createOdoroki(g, floor, data, calm) {
   const face = () => { v.yaw = Math.atan2(p.x - v.x, p.z - v.z); };
   // きみから a の 向きの、かべや つくえに じゃまされない 所
   const spot = (a, ...fars) => { for (const far of fars) { let ok = true; for (let d = 0.4; d < far + 0.1; d += 0.2) ok = ok && isFree(p.x + Math.sin(a) * d, p.z + Math.cos(a) * d, d > far - 0.2 ? 0.28 : 0.1, data.colliders); const x = p.x + Math.sin(a) * far, z = p.z + Math.cos(a) * far; if (ok && Math.abs(z) > 0.35 && z < 2.7) return [x, z]; } return null; };
-  const boo = (vol = 1, at = v.x) => g.sound('jolt', { vol, pan: pan(at) }), at = sec => t >= sec && mark < sec && (mark = sec, true); // at＝その 秒に なったら 1回
+  const seen = () => { if (v.seen) return; v.seen = true; if (g.options.onSeen) g.options.onSeen(v.kind); }; // 本当に 出た ときだけ（図かんに のる）
+  const boo = (vol = 1, at = v.x) => (seen(), g.sound('jolt', { vol, pan: pan(at) })), at = sec => t >= sec && mark < sec && (mark = sec, true); // at＝その 秒に なったら 1回
   const end = () => { v.kind = ''; v.show = false; v.flip = false; v.y = 0; g.dim = 0; };
 
   // start＝できる ときだけ true。run＝起きている あいだ
@@ -73,14 +74,14 @@ export function createOdoroki(g, floor, data, calm) {
       start() { const x = p.x + dir * 7.5; if (!open(x)) return false; const b = v.ball; b.x = x; b.z = r(1.2, 1.8); line = [p.x + dir * 2.5]; b.on = true; g.sound('hush', { sec: 6 }); return true; },
       run(dt) {
         const b = v.ball, d = line[0] - b.x, go = Math.sign(d) * Math.min(Math.abs(d), Math.max(0.25, Math.min(2.4, Math.abs(d) * 0.9)) * dt); b.x += go; b.roll += go / K.ball; if (at(0.4)) g.sound('temari', { pan: pan(b.x) });
-        if (at(6.5)) g.sound('patter', { pan: -pan(p.x + dir * 4), vol: 0.9 }); const { far, dot } = seeing(b.x, b.z); if (t > 9 && (far > 5 || dot < 0.1)) { b.on = false; end(); }
+        if (at(6.5)) g.sound('patter', { pan: -pan(p.x + dir * 4), vol: 0.9 }); const { far, dot } = seeing(b.x, b.z); if (t > 1 && far < 6 && dot > 0.75) seen(); if (t > 9 && (far > 5 || dot < 0.1)) { b.on = false; end(); }
       }
     }
   };
   function begin(c) {
     dir = Math.sign(ahead()[0]) || 1; line = []; t = 0; mark = 0; const inHall = p.z > 0.3; if (!ACTS[c.kind].room && !(inHall && Math.abs(ahead()[0]) > 0.75 && Math.abs(p.pitch) < 0.5)) return false; if (!inHall && p.z > -0.7) return false;
     if (!ACTS[c.kind].start()) return false;
-    v.kind = c.kind; v.who = c.who; v.count++; s.set('odo_' + c.kind); s.set('odoroki'); left = r(...K.again); hall = 0; if (g.options.onOdoroki) g.options.onOdoroki(floor, cards.done = [...(cards.done || []), c.kind]); cards.splice(cards.indexOf(c), 1); return true;
+    v.seen = false; v.kind = c.kind; v.who = c.who; v.count++; s.set('odo_' + c.kind); s.set('odoroki'); left = r(...K.again); hall = 0; if (g.options.onOdoroki) g.options.onOdoroki(floor, cards.done = [...(cards.done || []), c.kind]); cards.splice(cards.indexOf(c), 1); return true;
   }
   return { v, cards, ACTS, begin, whos: [...new Set(cards.map(c => c.who).filter(Boolean))], update(dt) {
     if (!g.options.scare) { if (v.kind) { v.prints = []; v.ball.on = false; end(); } return; }
