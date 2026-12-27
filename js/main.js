@@ -20,7 +20,7 @@ import { createProps2 } from './world/props2.js';
 import { floor1 } from './world/floor1.js';
 import { floor1Events } from './world/floor1events.js';
 import { createProps1 } from './world/props1.js';
-import { loadSave, storeSave, storeClear, isClear, isSeen, storeSeen } from './core/save.js';
+import { loadSave, storeSave, storeClear, isClear, isSeen, storeSeen, loadOdoroki, storeOdoroki } from './core/save.js';
 import { buildFloor } from './world/builder.js';
 import { createProps3 } from './world/props3.js';
 import { createLights } from './world/lights.js';
@@ -59,7 +59,7 @@ function boot() {
   const items = createItems($('items'), { onPick: i => { if (playing) game.showItem(i); } });
   const closeup = createCloseup($('closeup'), { sound, onChange: open => { input.setModal(open); document.body.classList.toggle('closeup', open); if (!open && playing && !touch) input.lock(); } });
   const peek = createPeek($('peek')), ending = createEnding($('ending'), { sound }); let ended = false;
-  const title = createTitle({ touch, onStart: begin, onChange: apply }), options = Object.assign(title.options, { clear: isClear() }), stage = createStage(scene);
+  const title = createTitle({ touch, onStart: begin, onChange: apply }), options = Object.assign(title.options, { clear: isClear(), last: loadOdoroki(), onOdoroki: storeOdoroki }), stage = createStage(scene);
   function apply() { audio.setOn(options.sound); lights.set({ bright: options.bright, hand: begun }); }
   // ひとりごと（ヒント）。読まなくても じゃまに ならない
   let whisperLeft = 0;
@@ -67,7 +67,7 @@ function boot() {
   // n 階を 作る。carry＝持ち物と 旗
   function loadFloor(n, carry, keepOld) {
     const old = floor && [floor, props], drop = () => { if (old) for (const o of old) o.dispose(); }; if (!keepOld) drop(); // keepOld＝同じ 階の 作り直し。あとで かたづけると はやい
-    const [make, events, createProps] = FLOORS[n]; floorNo = n; data = make(!!carry && carry.flags.includes('hard'), !!carry && carry.flags.includes('back')); floor = buildFloor(data); scene.add(floor.root); lights.place(data.lamp); player = createPlayer(data.start, data.colliders);
+    const [make, events, createProps] = FLOORS[n]; floorNo = n; data = make(!!carry && carry.flags.includes('hard'), !!carry && carry.flags.includes('back')); floor = buildFloor(data, n); scene.add(floor.root); lights.place(data.lamp); player = createPlayer(data.start, data.colliders);
     game = createGame({ data, player, message, closeup, sound, onItems: bag => items.draw(bag), onWhisper, options, events, carry, onLeave: to => { next = to; }, onEnd: finish });
     props = createProps(data, game); scene.add(props.root); renderer.compile(scene, camera); items.draw(game.bag()); whisper.hidden = true; whisperLeft = 0; if (keepOld) drop();
   }

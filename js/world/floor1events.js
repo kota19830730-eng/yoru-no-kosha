@@ -5,6 +5,7 @@ import { createKinjiro } from '../mysteries/kinjiro.js';
 import { createKimi } from '../mysteries/kimi.js';
 import { createCurtain, createEcho, createPhone } from '../mysteries/frights.js';
 import { createNerves, danger } from '../mysteries/nerves.js';
+import { createOdoroki } from '../mysteries/odoroki.js';
 import { createLost } from '../mysteries/lost.js';
 import { createKasane, PAPERS } from '../mysteries/kasane.js';
 import { noteOf } from '../core/note.js';
@@ -22,7 +23,7 @@ export function floor1Events(g, data) {
   };
   const kinjiro = createKinjiro(g, data);
   const kimi = createKimi(g, data, { kinjiro, note });
-  const nerves = createNerves(g, () => danger.kinjiro(g, kinjiro.v), () => !s.is('out') && kinjiro.v.mode !== 'chase');
+  const nerves = createNerves(g, () => danger.kinjiro(g, kinjiro.v), () => !s.is('out') && kinjiro.v.mode !== 'chase' && !odoroki.v.kind), odoroki = createOdoroki(g, 1, data, () => !s.is('out') && s.is('metKinjiro') && ['walk', 'still'].includes(kinjiro.v.mode) && Math.abs(kinjiro.v.x - g.player.x) > 6 && nerves.v.k < 0.06);
   const curtain = createCurtain(g, data), echo = createEcho(g, 'echo1', () => !s.is('out') && kinjiro.v.mode !== 'chase');
   const special = {
     // むずかしい：上の 階へ もどる
@@ -51,7 +52,7 @@ export function floor1Events(g, data) {
     }
   };
   return {
-    mysteries: { keybox, kinjiro, kimi, curtain, lost, kasane }, height: () => 0,
+    mysteries: { keybox, kinjiro, kimi, curtain, odoroki, lost, kasane }, height: () => 0,
     start() { if (!s.has('note')) s.give('note'); if (s.is('back')) { g.after(1, () => g.say(lost.all() ? T.floor1BackAll : T.floor1Back)); return; } g.after(1, () => g.say(T.floor1Intro, () => g.closeup.open('note', note()))); },
     inspect(t) {
       if (t.door === 'X') {
@@ -80,6 +81,6 @@ export function floor1Events(g, data) {
       if (!hard || !s.is('sawPole')) return 'pole';
       return s.is('sawUmbrella') ? 'code' : 'umbrella';
     },
-    update(dt) { nerves.update(dt); curtain.update(dt); phone.update(dt); echo.update(dt); kinjiro.update(dt); kimi.update(dt); }
+    update(dt) { nerves.update(dt); odoroki.update(dt); curtain.update(dt); phone.update(dt); echo.update(dt); kinjiro.update(dt); kimi.update(dt); }
   };
 }

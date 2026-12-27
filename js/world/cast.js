@@ -81,7 +81,7 @@ export function createCast(scene) {
     },
     update(dt, v) {
       time += dt; const day = v.day; pupils.update(dt, v); end.visible = day > 0; wear.value = day > 0 ? 0.3 : 1; for (const s of swaps) s.m.map = day > 0 ? s.day : s.night; if (hour) hour.m.map = day > 0 ? faces[v.dusk ? 0 : 1] : hour.night; tone.copy(NIGHT).lerp(v.dusk ? DUSK : MORN, day); fog.color.copy(tone); scene.background.copy(tone); fog.density = density * (1 - day * 0.86);
-      skies[0].visible = day > 0 && v.dusk > 0; skies[1].visible = day > 0 && !v.dusk; for (const b of beams) b.visible = day > 0; sun.color.setHex(v.dusk ? 0xff7a2e : 0x9a7a48).multiplyScalar(day); skies[0].material.color.setScalar(0.25 + 0.75 * day);
+      { const o = scene.getObjectByName('outside'); if (o) o.visible = !(day > 0); } skies[0].visible = day > 0 && v.dusk > 0; skies[1].visible = day > 0 && !v.dusk; for (const b of beams) b.visible = day > 0; sun.color.setHex(v.dusk ? 0xff7a2e : 0x9a7a48).multiplyScalar(day); skies[0].material.color.setScalar(0.25 + 0.75 * day);
       torch.visible = spill.visible = v.lamp === 1; shine.material.opacity = 0.62 + 0.2 * Math.sin(time * 2.1); note.visible = v.note > 0;
       // きみ
       kid.visible = v.cast === 1; if (kid.visible) {

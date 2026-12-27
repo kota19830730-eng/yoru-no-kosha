@@ -143,6 +143,8 @@ export const SOUNDS = {
   // ロッカーに 入る・出る（ギィ…バタン）
   hide(k, t) { const o = k.out(0.6, 0, 0.35); for (let i = 0; i < 6; i++) k.tone(o, t + i * 0.035, { type: 'triangle', f: 480 + i * 34 + r(-12, 12), gain: 0.1, decay: 0.04 }); for (const [d, a] of [[0.26, 1], [0.33, 0.35]]) { k.tone(o, t + d, { type: 'triangle', f: 190, to: 105, gain: 0.34 * a, decay: 0.13 }); k.hiss(o, t + d, { f: 1100, filter: 'bandpass', q: 2, gain: 0.4 * a, decay: 0.09 }); k.tone(o, t + d, { f: 690, gain: 0.05 * a, decay: 0.24 }); } },
   // 心ぞう（ドッ・クン）。タブレットの 小さな スピーカーでも きこえる 高さを まぜる
+  // まりが はずんで ころがる（トン…トン、トトト…）
+  temari(k, t, { pan = 0 } = {}) { const o = k.out(0.6, pan, 0.9); let d = 0, w = 0.5, a = 1; for (let i = 0; i < 9; i++) { k.tone(o, t + d, { f: 210, to: 120, gain: 0.34 * a, decay: 0.09 }); k.hiss(o, t + d, { f: 700, gain: 0.16 * a, decay: 0.04 }); d += w; w *= 0.8; a *= 0.85; } k.hiss(o, t + d, { f: 420, to: 260, gain: 0.09, attack: 0.3, decay: 1.4 }); },
   heart(k, t, { vol = 1 } = {}) { const o = k.out(0.95 * vol, 0, 0.12); for (const [d, a] of [[0, 1], [0.17, 0.68]]) { k.tone(o, t + d, { f: 92, to: 44, glide: 0.09, gain: 0.5 * a, attack: 0.008, decay: 0.15 }); k.tone(o, t + d, { type: 'triangle', f: 175, to: 92, glide: 0.06, gain: 0.24 * a, attack: 0.006, decay: 0.09 }); k.hiss(o, t + d, { f: 260, gain: 0.14 * a, attack: 0.008, decay: 0.06 }); } },
   // とおくで コン…コン…
   knock(k, t, { pan = 0 } = {}) { const o = k.out(0.34, pan, 1.6); for (const d of [0, 0.42, 1.5]) { k.tone(o, t + d, { type: 'triangle', f: 330, to: 190, gain: 0.34, attack: 0.002, decay: 0.08 }); k.hiss(o, t + d, { f: 1000, filter: 'bandpass', q: 2, gain: 0.2, attack: 0.002, decay: 0.04 }); } },

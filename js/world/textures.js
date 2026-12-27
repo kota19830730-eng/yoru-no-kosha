@@ -184,6 +184,12 @@ function facing(g, x, y, k, afraid) {
 // ハンカチ（すみに 音ぷの ししゅう）
 export const hanky = () => make(192, 192, (g, w, h) => { g.fillStyle = '#d9b9bd'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f2e6dd'; g.lineWidth = 8; g.strokeRect(12, 12, w - 24, h - 24); g.strokeStyle = 'rgba(120,70,80,.3)'; g.lineWidth = 3; g.beginPath(); g.moveTo(96, 0); g.lineTo(100, h); g.moveTo(0, 92); g.lineTo(w, 98); g.stroke(); g.fillStyle = g.strokeStyle = '#6d3a4a'; g.lineWidth = 6; g.beginPath(); g.ellipse(134, 154, 13, 9, -0.3, 0, 7); g.fill(); g.beginPath(); g.moveTo(145, 150); g.lineTo(145, 112); g.lineTo(161, 122); g.stroke(); });
 // まどの 白い 手形（子どもの 両手・ゆびが ながれている）
+// 古い まり：赤い 糸の もよう
+export const temari = () => make(256, 128, (g, w, h) => {
+  const r = rng(5); g.fillStyle = '#6d1f1b'; g.fillRect(0, 0, w, h); const C = ['#c9b98a', '#2f4a52', '#8d3a2c'];
+  for (let k = 0; k < 3; k++) for (let i = 0; i < 8; i++) { g.strokeStyle = C[k]; g.lineWidth = 2.4; g.beginPath(); for (let x = 0; x <= 32; x += 2) { const y = h / 2 + Math.sin(x / 32 * Math.PI) * (46 - k * 11) * (i % 2 ? 1 : -1); g.lineTo(i * 32 + x, y); } g.stroke(); }
+  g.fillStyle = C[0]; g.fillRect(0, h / 2 - 3, w, 6); for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(20,12,8,${r() * 0.35})`; g.fillRect(r() * w, r() * h, 1 + r() * 9, 1 + r() * 3); }
+});
 export const hands = () => make(592, 400, (g, w, h) => {
   g.clearRect(0, 0, w, h); const r = rng(29); g.lineCap = 'round';
   for (const [cx, cy, d, a] of [[170, 190, 1, -0.16], [420, 214, -1, 0.22]]) {

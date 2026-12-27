@@ -5,6 +5,7 @@ import { batch } from './builder.js';
 import { makeGirl, makeJintai } from './figures.js';
 import { stairLabel } from '../mysteries/kaidan.js';
 import { createSeals } from './seals.js';
+import { odorokiView } from './odoroki.js';
 import { girlView, patrolView } from './frights.js';
 import { hideView } from './hideview.js';
 import { createMirrorView } from './mirrorview.js';
@@ -59,7 +60,7 @@ export function createProps3(data, game) {
   const len = S.n * S.run, rail = Math.hypot(len, S.n * S.rise);
   for (const z of [S.z0 + 0.06, S.z1 - 0.06]) { const m = mesh(new THREE.BoxGeometry(rail, 0.045, 0.045), keep(new THREE.MeshLambertMaterial({ color: 0x9a6b42 }))); m.position.set(S.x + len / 2, 0.8 - S.n * S.rise / 2, z); m.rotation.z = -Math.atan2(S.rise, S.run); }
 
-  const girl = girlView(game, keep, root), patrol = patrolView(game, keep, root), hides = hideView(game, keep, root, data);
+  const girl = girlView(game, keep, root), patrol = patrolView(game, keep, root), hides = hideView(game, keep, root, data), odoroki = odorokiView(game, keep, root);
   let time = 0;
   return { root, reflect: createMirrorView(root, keep),
     update(dt) {
@@ -67,7 +68,7 @@ export function createProps3(data, game) {
       keys.forEach((m, i) => { const k = piano.v.keys[i]; m.position.y = -0.012 * Math.min(1, k * 3); m.material.emissiveIntensity = k * 0.9; });
       // 顔を こちらへ 向けてから、ふわっと きえる
       const w = piano.v.ghost <= 0 && lost.waits('girl'), g = w ? 1 : piano.v.ghost; ghost.set(w ? 0.85 : g > 0 ? Math.min(1, (1 - g) * 6) * Math.min(1, g * 1.6) : 0, time); ghost.root.position.set(P.x, 0.03 + (1 - g) * 0.45, P.z + 0.78); ghost.root.rotation.y = Math.PI - ease(Math.min(1, (1 - g) * 1.6)) * 0.7; ghost.head.rotation.y = -ease(Math.min(1, (1 - g) * 1.6)) * 0.9;
-      girl(dt); patrol(dt);
+      girl(dt); patrol(dt); odoroki(dt);
       const t = Math.atan2(Math.sin(jintai.v.yaw - body.rotation.y), Math.cos(jintai.v.yaw - body.rotation.y)); body.rotation.y += is('jintai') ? t * Math.min(1, dt * 2) : t;
       const roam = !jintai.v.hide && jintai.v.roam; body.position.set(roam ? roam[0] : J.x, 0, roam ? roam[1] : J.z);
       const sleep = is('jintai') && !lost.waits('jintai'); faces[0].visible = !sleep; faces[1].visible = sleep; head.rotation.z = is('jintai') ? 0.2 + Math.sin(time * 0.9) * 0.03 : roam ? 0.5 : 0.24; head.position.y = roam ? 1.47 : 1.5; // 首が かしいでいる

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import * as TX from './textures.js';
 import { aged } from './clay.js';
+import { createOutside } from './outside.js';
 import { SHAPES } from '../mysteries/jintai.js';
 
 const TILE = { wall: 3, hall: 2, room: 2, ceil: 1, plain: 1 }; // 模様 1まいが 何メートルか
@@ -57,7 +58,7 @@ export function partGeometry(name, size, depth = 14) {
 
 const TURN = { '+z': 0, '-z': Math.PI, '+x': Math.PI / 2, '-x': -Math.PI / 2 };
 
-export function buildFloor(data) {
+export function buildFloor(data, level = 3) {
   const root = new THREE.Group(), trash = [];
   const keep = o => { trash.push(o); return o; };
   const add = (geo, mat) => { const m = new THREE.Mesh(keep(geo), mat); root.add(m); return m; };
@@ -158,19 +159,15 @@ export function buildFloor(data) {
   for (const b of data.glass) gb.box(b);
   add(gb.build(), keep(new THREE.MeshPhongMaterial({ color: 0x9db8dc, transparent: true, opacity: 0.12, depthWrite: false, specular: 0xffffff, shininess: 60 }))).renderOrder = 2;
 
-  // 外の 夜空と 月
-  const [x0, z0, x1, z1] = data.bounds, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, R = 45;
-  const dome = add(new THREE.CylinderGeometry(R, R, R * Math.PI / 2, 48, 1, true), keep(new THREE.MeshBasicMaterial({ map: keep(TX.sky()), side: THREE.BackSide, fog: false })));
-  dome.position.set(cx, 1.35, cz);
-  const moon = add(new THREE.PlaneGeometry(12, 12), keep(new THREE.MeshBasicMaterial({ ...glowing, map: keep(TX.moon()), fog: false })));
-  moon.position.set(cx + 6, 10.5, cz + 40); moon.lookAt(cx, 1.35, cz);
+  // まどの 外（校庭と 空）
+  const outside = createOutside(data, level); root.add(outside.root);
 
   let time = 0;
   return { root,
     update(dt) {
-      time += dt;
+      time += dt; outside.update(dt);
       for (const { d, l, m } of leaves) { const k = d.t || 0; m.position[d.axis] = l.slide * k * k * (3 - 2 * k); }
       for (const f of found) { f.g.visible = !f.t.gone && !f.t.hidden; const k = Math.pow(Math.max(0, Math.sin(time * 3.5)), 3); f.s.material.opacity = 0.25 + k * 0.75; f.s.scale.setScalar(0.07 + k * 0.13); }
     },
-    dispose() { root.removeFromParent(); for (const o of trash) o.dispose(); } };
+    dispose() { root.removeFromParent(); outside.dispose(); for (const o of trash) o.dispose(); } };
 }

@@ -4,19 +4,20 @@ import { T } from '../text/ja.js';
 import { CFG } from '../config.js';
 import { isFree } from '../core/collision.js';
 
-export const GIRL = [-11.6, 1.45], HAND = [13.8, 1.55, 2.982], CURTAIN = { x: 4.2, z: -4.42, n: 7, w: 0.26 };
+// 人かげと 手形は 遊ぶたびに 3つの 場所の どれか
+export const GIRL = [[-9.8, 1.45], [-11.6, 1.45], [-14.2, 1.45]], HAND = [11.35, 13.8, 16.25], HAND_AT = [1.55, 2.982], CURTAIN = { x: 4.2, z: -4.42, n: 7, w: 0.26 };
 const on = g => g.options.scare && !g.busy();
 const facing = (p, x, z) => { const dx = x - p.x, dz = z - p.z, far = Math.hypot(dx, dz) || 1; return { far, dot: (-dx * Math.sin(p.yaw) - dz * Math.cos(p.yaw)) / far }; };
 
 // 3階：西の ろうかの おくに 立っている。近づくと ふっと きえる
 export function createGirl(g) {
-  const s = g.state, p = g.player, v = { here: false, seen: 0, wave: s.is('again') }; // wave＝2周目：手を ふってくれる
+  const s = g.state, p = g.player, v = { at: GIRL[g.random() * 3 | 0], here: false, seen: 0, wave: s.is('again') }; // wave＝2周目：手を ふってくれる
   return { v, update(dt) {
     if (!v.here) {
       if ((v.wave ? !g.busy() : on(g)) && s.is('chime') && !s.is('girl') && g.doors.W.t > 0.6 && p.z > 0.2 && p.x < 3 && p.x > -5) { s.set('girl'); v.here = true; }
       return;
     }
-    const { far, dot } = facing(p, ...GIRL); if (dot > 0.9) { if (!v.seen && !v.wave) g.sound('sting'); v.seen += dt; }
+    const { far, dot } = facing(p, ...v.at); if (dot > 0.9) { if (!v.seen && !v.wave) g.sound('sting'); v.seen += dt; }
     if (p.z < 0) v.here = false; else if (far < 6.4 && v.seen > 0.6) { v.here = false; g.sound(v.wave ? 'hop' : 'gasp'); g.after(0.25, () => g.whisper(v.wave ? T.girlAgain : T.girlGasp)); }
   } };
 }
@@ -44,10 +45,10 @@ export function lookMirror(g) {
 }
 // 2階：通りすぎた まどを、外から たたく
 export function createHand(g) {
-  const s = g.state, p = g.player, v = { shown: s.is('hand') }; let east = false;
+  const s = g.state, p = g.player, v = { x: HAND[g.random() * 3 | 0], shown: s.is('hand') }; let east = false;
   return { v, update() {
-    if (v.shown || p.z < 0.2) return; if (p.x > 15.2) east = true;
-    if (east && p.x < 12.2 && p.x > 9 && on(g)) { v.shown = true; s.set('hand'); const pan = facing(p, HAND[0], HAND[2]).dot > 0 ? 0.2 : -0.4; g.sound('bang', { pan }); g.sound('jolt', { pan, vol: 0.6 }); }
+    if (v.shown || p.z < 0.2) return; if (p.x > v.x + 1.4) east = true;
+    if (east && p.x < v.x - 1.6 && p.x > v.x - 4.8 && on(g)) { v.shown = true; s.set('hand'); const pan = facing(p, v.x, HAND_AT[1]).dot > 0 ? 0.2 : -0.4; g.sound('bang', { pan }); g.sound('jolt', { pan, vol: 0.6 }); }
   } };
 }
 // 1階：ほけん室の カーテンが ひとりでに 開く。中は 空っぽ
@@ -73,7 +74,7 @@ const sendBack = (g, to, first, again, flag) => { g.sound('jolt'); g.sound('caug
 export function createPatrol(g, data, ready = () => true) {
   const s = g.state, p = g.player, K = { ...CFG.patrol, ...(s.is('hard') ? CFG.patrolHard : {}) };
   // mode：'' いない・warn 音だけ・walk 近づく・look のぞきこむ・gone きえる。k＝見える こさ
-  const v = { mode: '', x: 0, z: 1.5, dir: 1, k: 0, times: 0, peek: false }; let left = K.first, t = 0, moved = 0, step = 0, px = p.x, pz = p.z;
+  const v = { mode: '', x: 0, z: 1.5, dir: 1, k: 0, times: 0, peek: false }; let left = K.first * (0.7 + 0.9 * g.random()), t = 0, moved = 0, step = 0, px = p.x, pz = p.z;
   const hall = () => p.z > 0.15 && p.x > -20.6 && p.x < 25.6;
   function side() { // ひろい ほうから 来る。西の とびらが しまっていれば こえない
     const lo = p.x > 0 && !g.doors.W.open ? 0.8 : -20, hi = p.x < 0 && !g.doors.W.open ? -0.8 : 25, room = d => d > 0 ? hi - p.x : p.x - lo, back = Math.sin(p.yaw) > 0 ? 1 : -1; // back＝せなかがわ

@@ -3,11 +3,11 @@ import * as THREE from 'three';
 import * as TX from './textures.js';
 import { makeGirl, makeStatue, makeWatcher } from './figures.js';
 import { batch } from './builder.js';
-import { GIRL, HAND, CURTAIN } from '../mysteries/frights.js';
+import { HAND_AT, CURTAIN } from '../mysteries/frights.js';
 
 // 3階：ろうかの おくの 人かげ。かみで 顔が 見えない。2周目は 手を ふる
 export function girlView(game, keep, root) {
-  const v = game.mysteries.girl.v, m = makeGirl(keep, { glow: 2.4 }), g = m.root; g.position.set(GIRL[0], 0, GIRL[1]); root.add(g); let k = 0, time = 0;
+  const v = game.mysteries.girl.v, m = makeGirl(keep, { glow: 2.4 }), g = m.root; g.position.set(v.at[0], 0, v.at[1]); root.add(g); let k = 0, time = 0;
   return dt => {
     time += dt; k += ((v.here ? 1 : 0) - k) * Math.min(1, dt * (v.here ? 1.5 : 7)); m.set(k, time); if (!g.visible) return; if (!v.here) g.position.x -= dt * k * 2;
     g.rotation.y = Math.atan2(game.player.x - g.position.x, game.player.z - g.position.z); m.head.rotation.set(0.2, 0, v.wave ? 0.1 : 0.16 + Math.sin(time * 0.7) * 0.03);
@@ -16,7 +16,7 @@ export function girlView(game, keep, root) {
 }
 // 2階：まどの 白い 手形
 export function handView(game, keep, root) {
-  const v = game.mysteries.hand.v, m = new THREE.Mesh(keep(new THREE.PlaneGeometry(0.74, 0.5)), keep(new THREE.MeshBasicMaterial({ map: keep(TX.hands()), transparent: true, depthWrite: false, opacity: 0.8 }))); m.position.set(...HAND); m.rotation.y = Math.PI; m.renderOrder = 3; root.add(m);
+  const v = game.mysteries.hand.v, m = new THREE.Mesh(keep(new THREE.PlaneGeometry(0.74, 0.5)), keep(new THREE.MeshBasicMaterial({ map: keep(TX.hands()), transparent: true, depthWrite: false, opacity: 0.8 }))); m.position.set(v.x, ...HAND_AT); m.rotation.y = Math.PI; m.renderOrder = 3; root.add(m);
   return () => { m.visible = v.shown; };
 }
 // 1階：カーテン。左へ よせられて 開く

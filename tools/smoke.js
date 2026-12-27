@@ -45,19 +45,31 @@ const KANJI = '一右雨円王音下火花貝学気九休玉金空月犬見五�
   const { floor2 } = await load('js/world/floor2.js'), { floor2Events } = await load('js/world/floor2events.js'), { ORDER } = await load('js/mysteries/shelf.js'), { TARGET, SKETCH, START } = await load('js/mysteries/portraits.js');
   const { floor1 } = await load('js/world/floor1.js'), { floor1Events } = await load('js/world/floor1events.js');
   const { createGame } = await load('js/core/game.js'), { floor3Events } = await load('js/world/floor3events.js'), { pick } = await load('js/core/interact.js');
-  function play({ scare = true, floor = 3, carry, hard = false } = {}) {
+  function play({ scare = true, floor = 3, carry, hard = false, more = {} } = {}) {
     if (hard) carry = carry ? { ...carry, flags: ['hard', ...carry.flags] } : { items: [], flags: ['hard'], fresh: true };
     const data = { 3: floor3, 2: floor2, 1: floor1 }[floor](hard, !!carry && carry.flags.includes('back')), left = [], player = createPlayer(data.start, data.colliders), log = [], sounds = [], whispers = [];
     let pg = null, th = null;
     const message = { isOpen: () => !!pg, open(p, t) { pg = [...p]; th = t; log.push(...p); }, advance() { pg.shift(); if (!pg.length) { const f = th; pg = th = null; if (f) f(); } } };
     const closeup = { kind: '', api: null, isOpen: () => !!closeup.kind, open(k, a) { closeup.kind = k; closeup.api = a; }, close() { closeup.kind = ''; } };
-    const game = createGame({ data, player, message, closeup, sound: n => { sounds.push(n); if (n === 'jolt' && !scare) ok(false, 'びっくり なしなのに 大きな音'); }, onItems() {}, onWhisper: w => whispers.push(w), options: { scare }, events: { 3: floor3Events, 2: floor2Events, 1: floor1Events }[floor], carry, onLeave: n => left.push(n), onEnd: () => left.push('end') });
+    const game = createGame({ data, player, message, closeup, sound: n => { sounds.push(n); if (n === 'jolt' && !scare) ok(false, 'びっくり なしなのに 大きな音'); }, onItems() {}, onWhisper: w => whispers.push(w), options: { scare, vary: false, random: () => 0.34, ...more }, events: { 3: floor3Events, 2: floor2Events, 1: floor1Events }[floor], carry, onLeave: n => left.push(n), onEnd: () => left.push('end') });
     const read = () => { while (message.isOpen()) message.advance(); };
     const run = s => { for (let i = 0; i < s * 30; i++) { game.update(1 / 30); read(); } };
     const get = id => data.things.find(t => t.id === id || t.door === id);
     // その物の 近くまで 行って 見つめて しらべる
     const use = (id, x, z) => { player.x = x; player.z = z; const b = get(id).b, v = [(b[0] + b[3]) / 2 - x, (b[1] + b[4]) / 2 - CFG.player.eye, (b[2] + b[5]) / 2 - z], n = Math.hypot(...v); const t = game.target(v.map(k => k / n)); game.act(v.map(k => k / n)); return t && (t.id === id || t.door === id); };
     return { left, data, player, game, closeup, whispers, log, sounds, read, run, get, use };
+  }
+  // 遊ぶたびに かわる びっくり
+  {
+    const N = '遊ぶたび：', ready = (P, f) => { P.read(); for (const q of ['chime', 'girl', 'metKinjiro', 'locker', 'patrol', 'hand', 'thud']) P.game.state.set(q); if (f !== 1) P.game.mysteries[f === 3 ? 'patrol' : 'statue'].v[f === 3 ? 'times' : 'caught'] = 99; if (f === 1) P.game.mysteries.kinjiro.still(); };
+    const hall = (P, x = 12, yaw = -Math.PI / 2) => Object.assign(P.player, { x, z: 1.5, yaw, pitch: 0, vx: 0, vz: 0 }), done = { 3: new Set(), 2: new Set(), 1: new Set() }, stuck = [];
+    for (let n = 0; n < 60; n++) for (const f of [3, 2, 1]) {
+      const P = play({ floor: f, carry: f === 3 ? undefined : { items: ['note'], flags: [] }, more: { vary: true, random: Math.random } }), o = P.game.mysteries.odoroki; P.run(2); ready(P, f);
+      for (const c of [...o.cards]) { hall(P); if (!o.begin(c)) { stuck.push(f + c.kind); continue; } done[f].add(c.kind); o.cards.length = 0; P.run(3); P.player.yaw += Math.PI; P.run(4); hall(P, 20); P.run(26); if (P.game.dim > 0) P.run(2.5); /* 「ふり」の 暗さが 重なった とき */ if (o.v.kind || o.v.show || P.game.dim > 0) stuck.push(f + c.kind + ' おわらない'); }
+    }
+    ok(!stuck.length, N + 'どれも 始まって おわる', [...new Set(stuck)].join()); ok(done[3].size === 7 && done[2].size === 6 && done[1].size === 7, N + 'ぜんぶの しゅるいが 出る', [3, 2, 1].map(f => done[f].size).join());
+    let same = 0; for (let n = 0; n < 50; n++) for (const f of [3, 2, 1]) { const last = { [f]: ['dash', 'dark'] }, P = play({ floor: f, carry: f === 3 ? undefined : { items: ['note'], flags: ['odo_ball', 'odo_window'] }, more: { vary: true, random: Math.random, last } }); if (P.game.mysteries.odoroki.cards.some(c => last[f].includes(c.kind)) || P.game.mysteries.odoroki.cards.length !== 2) same++; } ok(!same, N + 'まえと 同じ ものは 出ない');
+    for (const scare of [true, false]) { const got = []; for (const f of [3, 2, 1]) { const P = play({ scare, floor: f, carry: f === 3 ? undefined : { items: ['note'], flags: [] }, more: { vary: true, random: Math.random, onOdoroki: (a, k) => got.push(a + k[k.length - 1]) } }); P.run(2); ready(P, f); for (let i = 0; i < 40; i++) { hall(P, 8 + i % 3 * 4, i % 2 ? Math.PI / 2 : -Math.PI / 2); P.run(5); } } ok(got.length === (scare ? 6 : 0), N + (scare ? '歩いていると 階ごとに 2つ 出る' : 'びっくり なしなら 出ない'), got.join()); }
   }
   const flood = (colliders, from) => {
     const g = 0.05, seen = new Set(), k = (i, j) => i + ',' + j, q = [[Math.round(from[0] / g), Math.round(from[1] / g)]]; seen.add(k(...q[0]));

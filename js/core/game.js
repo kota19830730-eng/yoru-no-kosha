@@ -25,7 +25,7 @@ export function createGame({ data, player, message, closeup, sound, onItems, onW
 
   const hideK = CFG.hide;
   const game = {
-    state, doors, player, closeup, options, bag, busy, veil: veil ? 1 : 0,
+    state, doors, player, closeup, options, bag, busy, random: options.random || Math.random, veil: veil ? 1 : 0,
     leave: floor => onLeave(floor), from: carry && carry.from,
     // はじめから 開いた ままに する（もどってきた 階）
     openNow(id) { const d = doors[id]; d.open = true; d.moving = false; d.t = 1; block(d, false); },
