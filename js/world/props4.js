@@ -5,6 +5,7 @@ import { batch } from './builder.js';
 import { shape, aged, shadow } from './clay.js';
 import { makeYotsuba } from './figures.js';
 import { hideView } from './hideview.js';
+import { kyushokuView } from './tsukamaru.js';
 import { FUDA, KANA } from '../mysteries/yotsuba.js';
 import { T } from '../text/ja.js';
 
@@ -54,16 +55,18 @@ export function createProps4(data, game) {
   const names = [false, true].map(on => keep(new THREE.MeshLambertMaterial({ map: keep(TX.decals.nameplate({ name: on ? T.plateName : '' })) }))), plates = ['B1', 'B2'].map(id => { const d = game.doors[id], m = mesh(new THREE.PlaneGeometry(0.42, 0.21), names[0]), x = (d.closed[0] + d.closed[2]) / 2; m.position.set(x, 1.05, d.closed[3] + 0.012); return { d, m, x }; });
 
   // ---- 8つめの 子：ワゴンを おす すがたと、名前を よばれた すがた
-  const pusher = makeYotsuba(keep), push = new THREE.Group(), cart = makeWagon(keep); cart.position.z = 0.66; push.add(pusher.root, cart); push.visible = false; root.add(push);
+  const pusher = makeYotsuba(keep), push = new THREE.Group(), cart = makeWagon(keep); cart.position.z = 0.66; push.add(pusher.root, cart); push.visible = false; root.add(push); const meal = kyushokuView(game, keep, cart);
   const kid = makeYotsuba(keep); kid.root.visible = false; root.add(kid.root);
+  // よそう：右手を 上げて おろす
+  const serve = () => { const { t, K } = wagon.scene.v, q = K.scoops.map(s => (t - s + 0.35) / 0.5).find(u => u > 0 && u < 1), a = q === undefined ? 0 : Math.sin(q * Math.PI); for (const s of [0, 1]) { pusher.k.leg(s, 0, 0); pusher.k.arm(s, 0.92 + (s ? a * 0.75 : 0), 0.1, 0.42 + (s ? a * 0.5 : 0)); } pusher.root.position.y = 0; };
   let time = 0, walk = 0, was = false;
   return { root,
     update(dt) {
       time += dt; hides(); hands.forEach(([a, b, c], i) => { const k = time + i * 9; c.rotation.z = Math.floor(k) * Math.PI / 30 + ease(Math.min(1, (k % 1) * 6)) * Math.PI / 30; b.rotation.z = -44 * Math.PI / 30 + k * 0.05; a.rotation.z = -4.73 * Math.PI / 6 + k * 0.05 / 12; });
       for (const id of FUDA) fu[id].visible = !yotsuba.got(id);
       for (const { d, m, x } of plates) { m.position.x = x + d.leaves[0].slide * ease(d.t || 0); m.material = names[+is('called')]; }
-      const w = wagon.v; push.visible = w.mode === 'roll';
-      if (push.visible) { push.position.set(w.x, 0, w.z); push.rotation.y = w.dir * Math.PI / 2; walk += dt * 9; pusher.push(walk); const a = Math.atan2(game.player.x - w.x, game.player.z - w.z) - push.rotation.y, q = Math.atan2(Math.sin(a), Math.cos(a)); pusher.k.bones.head.rotation.set(0.05, Math.max(-1.15, Math.min(1.15, q)) * Math.min(1, w.seen * 4 + 0.15), Math.sin(time * 1.3) * 0.05); cart.rotation.z = Math.sin(walk * 2.3) * 0.006; cart.position.y = Math.abs(Math.sin(walk * 1.7)) * 0.006; }
+      const w = wagon.v; const show = w.mode === 'show'; push.visible = w.mode === 'roll' || show; meal(time);
+      if (push.visible) { push.position.set(w.x, 0, w.z); push.rotation.y = w.dir * Math.PI / 2; if (!show) walk += dt * 9; pusher.push(walk); if (show) serve(); const a = Math.atan2(game.player.x - w.x, game.player.z - w.z) - push.rotation.y, q = Math.atan2(Math.sin(a), Math.cos(a)); pusher.k.bones.head.rotation.set(0.05, Math.max(-1.15, Math.min(1.15, q)) * Math.min(1, w.seen * 4 + 0.15), Math.sin(time * 1.3) * 0.05); cart.rotation.z = Math.sin(walk * 2.3) * 0.006; cart.position.y = Math.abs(Math.sin(walk * 1.7)) * 0.006; }
       const v = yotsuba.v; kid.root.visible = v.show; if (!v.show) { was = false; return; }
       kid.root.position.set(v.x, 0, v.z); if (!was) { kid.root.rotation.y = v.yaw; was = true; } turnTo(kid.root, v.yaw, Math.min(1, dt * 5)); kid.stand(time, v.soft, v.calm);
     },

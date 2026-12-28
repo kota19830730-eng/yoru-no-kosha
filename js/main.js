@@ -203,7 +203,7 @@ function boot() {
   }
 
   const turned = l => { const k = CFG.lookSpeed[options.speed]; l.x *= k; l.y *= k; return l; };
-  let last = performance.now();
+  let last = performance.now(), lidNow = 0; // lidNow＝いまの まぶた（つかまった あとの 場面）
   function frame(now) {
     const raw = Math.max(0, (now - last) / 1000), dt = Math.min(raw, CFG.player.maxStep); last = now;
     if (soon) { const f = soon; soon = null; f(); }
@@ -225,7 +225,8 @@ function boot() {
     veil.style.opacity = game.veil; veil.classList.toggle('morning', !!game.white);
     if (begun) { camera.position.set(player.x, player.y + CFG.player.eye, player.z); camera.rotation.set(player.pitch, player.yaw, 0); }
     if (movie) { const v = movie.v, l = movie.look; camera.position.set(v.px, v.py, v.pz); camera.rotation.set(v.pitch + l.y, v.yaw + l.x, 0); if (playing) { cast.update(dt, v); if (frontDoor()) frontDoor().t = v.door; } veil.style.opacity = v.fade; veil.classList.toggle('morning', v.white > 0.5); lids.style.setProperty('--lid', v.lid); }
-    const fov = baseFov * (movie ? movie.v.zoom : 1); if (Math.abs(fov - camera.fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    else if (game.lid !== lidNow) lids.style.setProperty('--lid', lidNow = game.lid);
+    const fov = baseFov * (movie ? movie.v.zoom : game.zoom); if (Math.abs(fov - camera.fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     stage.update(dt, camera, floorNo, !begun);
     camera.updateMatrixWorld();
     if (game.torchOff && !handed) { handed = true; lights.set({ bright: options.bright, hand: false }); } // ライトを 返した

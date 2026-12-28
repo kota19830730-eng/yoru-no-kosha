@@ -44,9 +44,9 @@ export function createGame({ data, player, message, closeup, sound, onItems, onW
     // 画面を しずかに くらくして、くらい あいだに run
     veilOver(run) { if (!veil) veil = { t: 0, run }; },
     // とけた 瞬間の 見せ場：暗く なって、よく 見える 所 at に 立つ。おわる までは 歩けない（見回せる）。おわったら showEnd
-    showing: false,
+    showing: false, skipShow: null, lid: 0, zoom: 1, // skipShow＝とばせる 場面、lid＝まぶた（1で とじる）、zoom＝目を よせる
     miseba(at, run) { game.veilOver(() => { closeup.close(); Object.assign(player, { pitch: 0, ...at, vx: 0, vz: 0 }); game.showing = true; run(); }); },
-    showEnd() { game.showing = false; },
+    showEnd() { game.showing = false; game.skipShow = null; },
     // ロッカーに かくれる・出る。hiding＝{ x, t 入ってからの 秒, yaw・pitch 中での 首の うごき }
     hiding: null,
     hide(x) { game.hiding = { x, t: 0, yaw: 0, pitch: 0 }; Object.assign(player, { x, z: hideK.z, yaw: Math.PI, pitch: 0, vx: 0, vz: 0 }); state.set('hid'); sound('hide'); },
@@ -79,6 +79,7 @@ export function createGame({ data, player, message, closeup, sound, onItems, onW
     // E キー・ボタン・タップ。dir があれば その向きを しらべる
     act(dir) {
       if (message.isOpen()) { message.advance(); return true; }
+      if (game.showing && game.skipShow) { game.skipShow(); return true; }
       if (game.hiding) return !dir && game.comeOut(); // 画面を さわった だけでは 出ない
       const t = game.target(dir);
       if (!t) return false; if (t.id === 'hide') { if (!(story.mysteries.ban && story.mysteries.ban.open(t.at))) game.hide(t.at); return true; }

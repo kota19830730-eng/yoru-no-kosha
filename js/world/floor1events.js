@@ -2,6 +2,7 @@
 import { T } from '../text/ja.js';
 import { createKeybox } from '../mysteries/keybox.js';
 import { createKinjiro } from '../mysteries/kinjiro.js';
+import { createYomu } from '../mysteries/yomu.js';
 import { createKimi } from '../mysteries/kimi.js';
 import { createCurtain, createEcho, createPhone } from '../mysteries/frights.js';
 import { createNerves, danger } from '../mysteries/nerves.js';
@@ -19,12 +20,11 @@ export function floor1Events(g, data) {
   const lost = createLost(g, 1), kasane = createKasane(g), sheets = () => g.closeup.open('kasane', kasane);
   Object.assign(keybox, { sheets: () => keybox.inner() && !keybox.v.open && kasane.count() > 0, openSheets: () => { g.closeup.close(); sheets(); } });
   g.met = () => { g.sound('stomp', { vol: 0.8 }); g.say(g.options.scare ? T.kinjiroMeet : T.kinjiroMeetSoft); };
-  // つかまった：暗く なって、ほけん室で 目が さめる。持ち物は なくならない
+  // つかまった：いっしょに 本を 読まされ、ねむって、ほけん室で 目が さめる（yomu.js）。持ち物は なくならない
   g.caught = () => {
-    g.sound('jolt', { vol: 0.8 }); g.sound('caught');
-    g.veilOver(() => { Object.assign(g.player, { ...data.safe, pitch: 0, vx: 0, vz: 0 }); kinjiro.reset(); g.after(0.5, () => { g.say(s.is('caughtOnce') ? T.caughtAgain : T.caughtFirst); s.set('caughtOnce'); }); });
+    g.sound('jolt', { vol: 0.8 }); g.sound('caught'); yomu.run();
   };
-  const kinjiro = createKinjiro(g, data), kaesu = createKaesu(g, data, kinjiro), futa = createFuta(g, data), peel = createPeel(g, data, ['kinjiro']); keybox.reveal = futa.run;
+  const kinjiro = createKinjiro(g, data), yomu = createYomu(g, data, kinjiro), kaesu = createKaesu(g, data, kinjiro), futa = createFuta(g, data), peel = createPeel(g, data, ['kinjiro']); keybox.reveal = futa.run;
   const kimi = createKimi(g, data, { kinjiro, note });
   const nerves = createNerves(g, () => danger.kinjiro(g, kinjiro.v), () => !s.is('out') && kinjiro.v.mode !== 'chase' && !odoroki.v.kind && !ban.v.mode), far = () => !s.is('out') && s.is('metKinjiro') && ['walk', 'still'].includes(kinjiro.v.mode) && Math.abs(kinjiro.v.x - g.player.x) > 6 && nerves.v.k < 0.06, odoroki = createOdoroki(g, 1, data, () => far() && !ban.v.mode);
   const ban = createBan(g, data, () => !s.is('out') && s.is('metKinjiro') && !g.dim && !odoroki.v.kind && ['walk', 'still'].includes(kinjiro.v.mode) && Math.abs(kinjiro.v.x - g.player.x) > 5.5); // きんじろうが 近い ときは 出さない
@@ -55,7 +55,7 @@ export function floor1Events(g, data) {
   };
   if (g.mid && s.has('page') && !s.is('kinjiro')) { Object.assign(g.player, data.safe); kinjiro.reset(); } // 追われている とちゅう：ほけん室から
   return {
-    mysteries: { kaesu, futa, peel, keybox, kinjiro, kimi, curtain, odoroki, ban, utsuroi, lost, kasane }, height: () => 0,
+    mysteries: { yomu, kaesu, futa, peel, keybox, kinjiro, kimi, curtain, odoroki, ban, utsuroi, lost, kasane }, height: () => 0,
     canSave: () => !s.is('out'), // げんかんが あいたら さいごまで ひとつづき
     start() { if (!s.has('note')) s.give('note'); if (s.is('back')) { g.after(1, () => g.say(lost.all() ? T.floor1BackAll : T.floor1Back)); return; } g.after(1, () => g.say(T.floor1Intro, () => g.closeup.open('note', note()))); },
     inspect(t) {
@@ -85,6 +85,6 @@ export function floor1Events(g, data) {
       if (!hard || !s.is('sawPole')) return 'pole';
       return s.is('sawUmbrella') ? 'code' : 'umbrella';
     },
-    update(dt) { kaesu.update(dt); futa.update(dt); peel.update(dt); nerves.update(dt); utsuroi.update(dt); odoroki.update(dt); ban.update(dt); curtain.update(dt); phone.update(dt); echo.update(dt); kinjiro.update(dt); kimi.update(dt); }
+    update(dt) { yomu.update(dt); kaesu.update(dt); futa.update(dt); peel.update(dt); nerves.update(dt); utsuroi.update(dt); odoroki.update(dt); ban.update(dt); curtain.update(dt); phone.update(dt); echo.update(dt); kinjiro.update(dt); kimi.update(dt); }
   };
 }

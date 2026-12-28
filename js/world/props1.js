@@ -12,6 +12,7 @@ import { tobidasuView } from './tobidasu.js';
 import { CFG } from '../config.js';
 import { T } from '../text/ja.js';
 import { memo } from './papers1.js';
+import { yomuView } from './yomu.js';
 import { pageView, boxView } from './miseba2.js';
 
 export function createProps1(data, game) {
@@ -20,7 +21,7 @@ export function createProps1(data, game) {
   const mesh = (geo, mat, to, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(keep(geo), mat); m.position.set(x, y, z); to.add(m); return m; };
 
   // ---- きんじろう（雨で よごれた 古い 石。まえ＝+z）
-  const kin = makeKinjiro(keep), { root: man, body, head, glow, halo, legs } = kin; root.add(man);
+  const kin = makeKinjiro(keep), { root: man, body, head, glow, halo, legs } = kin; root.add(man); const book = yomuView(game, keep, body);
 
   // ---- かぎばこの ふた と 中の フック
   const [bx, by, bz] = data.keybox, lid = new THREE.Group(); lid.position.set(bx - 0.13, by, bz - 0.4); root.add(lid);
@@ -54,12 +55,12 @@ export function createProps1(data, game) {
   return { root,
     update(dt) {
       hides(dt); cloth(dt); odoroki(dt); jump(dt);
-      time += dt; paper(time); inside(time); seals(); crowd(dt); if (is('friends')) clock += (6 - clock) * Math.min(1, dt * 0.55); hands[0].rotation.z = -clock * Math.PI / 6; hands[1].rotation.z = -clock * Math.PI * 2; gone.visible = is('shoes'); const v = kinjiro.v, still = v.mode === 'still', show = v.show, happy = still || !!show && show.smile; kin.smile.visible = happy; kin.stern.visible = !happy; for (const e of kin.eyes) e.visible = !still && v.glow > 0.05;
+      time += dt; paper(time); book(); inside(time); seals(); crowd(dt); if (is('friends')) clock += (6 - clock) * Math.min(1, dt * 0.55); hands[0].rotation.z = -clock * Math.PI / 6; hands[1].rotation.z = -clock * Math.PI * 2; gone.visible = is('shoes'); const v = kinjiro.v, still = v.mode === 'still', show = v.show, happy = still || !!show && show.smile; kin.smile.visible = happy; kin.stern.visible = !happy; for (const e of kin.eyes) e.visible = !still && v.glow > 0.05;
       const w = v.stride / CFG.kinjiro.step * Math.PI, s = still ? 0 : Math.sin(w);
       man.position.set(v.x, still ? data.pedestal[1] : show ? show.y : 0, v.z); man.rotation.y = v.yaw; legs[0].rotation.x = s * 0.42; legs[1].rotation.x = -s * 0.42;
       body.position.y = still ? 0 : Math.abs(Math.cos(w)) * 0.025; body.rotation.z = still ? 0 : Math.cos(w) * 0.035; body.rotation.x = show ? show.nod * 0.2 : 0;
       // 本を 読んでいる → 気づくと 顔を 上げる
-      head.rotation.x = show && show.smile ? 0.1 + show.nod * 0.4 : 0.42 * (1 - v.glow); glow.color.copy(cold).lerp(hot, v.glow); halo.opacity = Math.max(0, v.glow - 0.25) * 0.8;
+      head.rotation.x = show && show.smile ? 0.1 + show.nod * 0.4 : 0.42 * (1 - v.glow) + (show ? show.nod * 0.08 : 0); glow.color.copy(cold).lerp(hot, v.glow); halo.opacity = Math.max(0, v.glow - 0.25) * 0.8;
       if (lid2) { const a = futa.v.lid * -1.75, X = bx - 0.092, Z = bz - 0.37, c = Math.cos(a), q = Math.sin(a); lid2.rotation.y = a; lid2.position.set(X - (X * c + Z * q), 0, Z - (Z * c - X * q)); }
       swing = Math.max(swing, futa.v.lid); swing += ((is('box1') ? 1 : futa.v.lid) - swing) * Math.min(1, dt * 5); lid.rotation.y = -swing * 1.9;
     },

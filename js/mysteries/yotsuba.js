@@ -4,7 +4,8 @@
 import { T } from '../text/ja.js';
 import { CFG } from '../config.js';
 import { isFree } from '../core/collision.js';
-import { facing, pan, sendBack } from './frights.js';
+import { facing, pan } from './frights.js';
+import { createTsukamaru, KYUSHOKU } from './tsukamaru.js';
 
 export const FUDA = ['ba', 'tsu', 'yo'], KANA = { ba: 'ば', tsu: 'つ', yo: 'よ' }, NAME = ['yo', 'tsu', 'ba'];
 
@@ -57,8 +58,10 @@ export function createYotsuba(g, data) {
 export function createWagon(g, data, ready) {
   const s = g.state, p = g.player, K = { ...CFG.wagon, ...(s.is('hard') ? CFG.wagonHard : {}) }, v = { mode: '', x: 0, z: 1.5, dir: 1, times: 0, seen: 0 }; let left = K.first, t = 0, step = 0;
   const end = () => { v.mode = ''; v.seen = 0; left = K.again; };
-  return { v, update(dt) {
-    if (g.busy()) return; if (!g.options.scare) { v.mode = ''; return; }
+  // つかまえた あと：山もりの きゅう食
+  const scene = createTsukamaru(g, 'cart', KYUSHOKU, { seat: { x: 12.25, z: 1.5, yaw: Math.PI / 2, pitch: -0.13 }, begin() { Object.assign(v, { mode: 'show', x: 10.3, z: 1.5, dir: 1, seen: 1 }); g.zoom = 0.8; }, end });
+  return { v, scene, update(dt) {
+    scene.update(dt); if (g.busy()) return; if (!g.options.scare) { v.mode = ''; return; }
     const hall = p.z > 0.1;
     if (!v.mode) {
       if (!hall || p.x < 1.5 || p.x > 24.5 || !ready() || v.times >= K.times || (left -= dt) > 0) return;
@@ -68,7 +71,7 @@ export function createWagon(g, data, ready) {
     t += dt; const sound = far => { if ((step -= dt) <= 0) { step = 0.95; g.sound('wagon', { pan: pan(p, v.mode === 'warn' ? p.x - v.dir * 9 : v.x, v.z), vol: Math.max(0.25, 1 - far / 13) }); } };
     if (v.mode === 'warn') { sound(9 - t); if (t > K.warn) { v.mode = 'roll'; v.x = Math.max(0.9, Math.min(25.1, p.x - v.dir * K.from)); v.z = p.z > 1.5 ? 0.95 : 2.1; } return; }
     const { far, dot } = facing(p, v.x, v.z); v.x += v.dir * K.speed * dt; sound(far);
-    if (hall && !g.hiding && far < 11 && dot > K.dot) { if ((v.seen += dt) > K.slip) { end(); sendBack(g, data.start, T.cartCaught, T.cartCaughtAgain, 'cartCaught'); return; } } else v.seen = Math.max(0, v.seen - dt * 0.6);
+    if (hall && !g.hiding && far < 11 && dot > K.dot) { if ((v.seen += dt) > K.slip) { end(); scene.go(data.start); return; } } else v.seen = Math.max(0, v.seen - dt * 0.6);
     if (v.x < 0.9 || v.x > 25.1 || (v.x - p.x) * v.dir > 8) { end(); g.whisper(T.cartGone); }
   } };
 }

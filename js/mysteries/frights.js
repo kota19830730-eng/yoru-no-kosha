@@ -1,5 +1,6 @@
 // びっくり演出（どれも 1回だけ・「びっくり なし」なら 出ない・出なくても なぞは とける）。
 // 3階：ろうかの 人かげ・かがみ　2階：まどの 手形　1階：カーテン。見せ方は world/frights.js と closeup4.js の mirror。
+import { createTsukamaru, KAGE, EKAKI, ramp } from './tsukamaru.js';
 import { T } from '../text/ja.js';
 import { CFG } from '../config.js';
 import { isFree } from '../core/collision.js';
@@ -68,8 +69,6 @@ export function createCurtain(g, data) {
 
 // ---- こわい 相手（びっくり なしなら 出ない・つかまっても すこし もどるだけ）
 export const pan = (p, x, z) => { const dx = x - p.x, dz = z - p.z, far = Math.hypot(dx, dz) || 1; return Math.max(-0.8, Math.min(0.8, (dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw)) / far)); };
-// cry＝先に 声を 出す 相手（声が ドンッに 消されない ように、ドンッを すこし おくらせる）
-export const sendBack = (g, to, first, again, flag, cry) => { const o = cry ? { wait: 0.3 } : undefined; g.state.caught.other++; if (cry) g.sound(cry); g.sound('jolt', o); g.sound('caught', o); g.veilOver(() => { Object.assign(g.player, { ...to, pitch: 0, vx: 0, vz: 0 }); g.after(0.5, () => { g.say(g.state.is(flag) ? again : first); g.state.set(flag); }); }); };
 
 // 3階：見まわりの かげ。鈴の 音が したら 止まる（だるまさんが ころんだ）。へやに 入っても やりすごせる
 export function createPatrol(g, data, ready = () => true) {
@@ -81,9 +80,12 @@ export function createPatrol(g, data, ready = () => true) {
     const lo = p.x > 0 && !g.doors.W.open ? 0.8 : -20, hi = p.x < 0 && !g.doors.W.open ? -0.8 : 25, room = d => d > 0 ? hi - p.x : p.x - lo, back = Math.sin(p.yaw) > 0 ? 1 : -1; // back＝せなかがわ
     return room(back) > 5 ? back : room(-back) > 5 ? -back : 0;
   }
-  return { v, update(dt) {
-    const d = Math.hypot(p.x - px, p.z - pz); px = p.x; pz = p.z;
-    v.k += ((v.mode === 'walk' || v.mode === 'look' ? 1 : 0) - v.k) * Math.min(1, dt * 3);
+  // つかまえた あと：帳めんに 名前を 書こうと する
+  const scene = createTsukamaru(g, 'patrol', KAGE, { seat: { x: 12.4, z: 1.5, yaw: Math.PI / 2, pitch: 0.26 }, begin() { Object.assign(v, { mode: 'show', x: 10.6, z: 1.5, k: 1, peek: false }); }, end() { v.mode = 'gone'; v.k = 0; },
+    tick(t, K) { g.zoom = 1 - (K.show ? 0.18 * ramp(t, K.show, 0.9) * (1 - ramp(t, K.hide, 0.6)) : 0); g.dim = K.lean ? 0.45 * ramp(t, K.lean, 0.9) * (1 - ramp(t, K.lean + 1.5, 0.6)) : 0; if (K.leave && t > K.leave) v.mode = 'gone'; } });
+  return { v, scene, update(dt) {
+    scene.update(dt); const d = Math.hypot(p.x - px, p.z - pz); px = p.x; pz = p.z;
+    v.k += ((['walk', 'look', 'show'].includes(v.mode) ? 1 : 0) - v.k) * Math.min(1, dt * 3);
     if (g.busy()) return;
     if (!g.options.scare) { v.mode = ''; return; }
     if (!v.mode) {
@@ -100,9 +102,9 @@ export function createPatrol(g, data, ready = () => true) {
     if (v.mode === 'gone') { if (t > 0.8) { v.mode = ''; left = K.again; } return; }
     if (!hall()) { if (t > 6) { v.mode = 'gone'; t = 0; } else if (v.mode === 'walk') v.x -= v.dir * K.speed * dt; return; } // へやの 前を 通りすぎる
     if (d < 0.4 && d > dt * 0.35) moved += dt; else moved = Math.max(0, moved - dt * 0.5);
-    if (moved > K.slip) { v.mode = 'gone'; t = 0; moved = 0; sendBack(g, data.start, T.patrolCaught, T.patrolCaughtAgain, 'patrolCaught', 'koeA'); return; }
+    if (moved > K.slip) { v.mode = 'gone'; t = 0; moved = 0; scene.go(data.start, 'koeA'); return; }
     const far = Math.abs(p.x - v.x), h = g.hiding, near = h ? 0.04 : K.near;
-    if (v.peek && !h) { v.peek = false; if (far < 1.6) { v.mode = 'gone'; t = 0; sendBack(g, data.start, T.patrolCaught, T.patrolCaughtAgain, 'patrolCaught', 'koeA'); return; } } // のぞいている 目の前に 出てしまった
+    if (v.peek && !h) { v.peek = false; if (far < 1.6) { v.mode = 'gone'; t = 0; scene.go(data.start, 'koeA'); return; } } // のぞいている 目の前に 出てしまった
     if (v.mode === 'walk') {
       if ((step -= dt) <= 0) { step = 0.7; g.sound('keys', { pan: pan(p, v.x, v.z), vol: Math.max(0.4, 1 - far / 12) }); }
       if (far > near) v.x += Math.sign(p.x - v.x) * Math.min(far - near, K.speed * dt); if (far <= near + 0.02) { v.mode = 'look'; v.peek = !!h; t = 0; g.sound('breath'); if (h) { g.after(0.7, () => { if (g.hiding && v.peek) g.sound('koeN'); }); g.after(2.2, () => { if (g.hiding && v.peek) g.sound('rattle'); }); } else g.sound('koeN', { pan: pan(p, v.x, v.z) }); }
@@ -118,8 +120,12 @@ export function createStatue(g, data) {
   const box = data.things.find(t => t.id === 'statue');
   const stand = () => { const r = 0.16; box.b = [v.x - r, 0, v.z - r, v.x + r, 1.62, v.z + r]; wall[0] = v.x - r; wall[1] = v.z - r; wall[2] = v.x + r; wall[3] = v.z + r; };
   stand();
-  return { v, update(dt) {
-    v.moving = false; if (g.busy() || !g.options.scare || v.caught >= K.times || p.x < 0.4) return;
+  // つかまえた あと：絵の モデルに される。まばたきで 目を とじた ときだけ 動く
+  const near = [1.95, 1.6, 1.45, 1.3, 1.45], X = 8.7;
+  const scene = createTsukamaru(g, 'statue', EKAKI, { seat: { x: X, z: -1.6, yaw: Math.PI / 2, pitch: -0.02 }, begin() { Object.assign(v, { x: X - near[0], z: -1.6, yaw: Math.PI / 2 }); }, end() { v.x = hx; v.z = hz; v.yaw = data.statueYaw || Math.PI / 2; stand(); },
+    tick(t, K) { g.lid = Math.max(0, ...K.blinks.map(b => 1 - Math.abs(t - b) / 0.2)); g.lid = Math.min(1, g.lid * 1.6); const n = K.blinks.filter(b => t >= b).length, pose = K.poses[n]; v.x = X - near[['wait', 'reach', 'draw', 'peek', 'show'].indexOf(pose)]; if (pose === 'show') g.zoom = 1 - 0.2 * ramp(t, K.blinks[n - 1] + 0.3, 0.9); } });
+  return { v, scene, update(dt) {
+    scene.update(dt); v.moving = false; if (g.busy() || !g.options.scare || v.caught >= K.times || p.x < 0.4) return;
     const { far, dot } = facing(p, v.x, v.z), hall = p.z > 0.1;
     if (!hall) { // へやに いる あいだに、とびらの 近くまで 来ている
       if (v.awake && !inRoom && p.z < -1.2) { inRoom = true; const door = p.x > 12 ? 22.9 : 8.9; v.x = door - 4.4; v.z = 2.1; v.yaw = Math.PI / 2; stand(); } unseen = 0; return;
@@ -128,7 +134,7 @@ export function createStatue(g, data) {
     if (!v.awake) { if (far < 13 && dot > 0.9) v.awake = true; return; }
     if (dot > 0.5) { unseen = 0; if (crept > 0.9 && dot > 0.86 && !s.is('statue')) { s.set('statue'); g.sound('jolt'); g.say(T.statueFirst); } return; }
     if ((unseen += dt) < K.wait) return;
-    if (far < K.touch) { v.caught++; unseen = 0; sendBack(g, data.respawn || data.start, T.statueCaught, T.statueCaughtAgain, 'statueCaught'); s.set('statue'); v.x = hx; v.z = hz; stand(); return; }
+    if (far < K.touch) { v.caught++; unseen = 0; scene.go(data.respawn || data.start); s.set('statue'); v.x = hx; v.z = hz; stand(); return; }
     const go = Math.min(far, K.speed * dt); v.x += (p.x - v.x) / far * go; v.z += (p.z - v.z) / far * go; v.z = Math.max(0.45, Math.min(2.6, v.z)); v.yaw = Math.atan2(p.x - v.x, p.z - v.z); crept += go; v.moving = true; stand();
     if ((step -= dt) <= 0) { step = 0.55; g.sound('grind', { pan: pan(p, v.x, v.z), vol: Math.max(0.25, 1 - far / 10) }); }
   } };
