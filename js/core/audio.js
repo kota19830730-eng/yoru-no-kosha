@@ -146,6 +146,7 @@ export const SOUNDS = {
   // びっくりの 音：ドンッ＋キィッ（ふきょう和音）。さいごは リミッターが おさえるので われない
   jolt(k, t, { pan = 0, vol = 1, kind = '' } = {}) {
     if (KIMATTA.has(kind)) { JOLTS[kind](k, t, k.out(0.4 * vol, pan, 0.8)); return; } // 相手ごとの 音（jolts.js）
+    if (kind === 'suck') t += 0.52; // 天じょう：suck の「すってから ドン」に 合わせて 早く よばれる。元の 音は すがたが 出る 時まで まつ
     const o = k.out(0.62 * vol, pan, 0.8), low = k.ctx.createBiquadFilter(); low.type = 'lowpass'; low.frequency.setValueAtTime(6500, t); low.frequency.exponentialRampToValueAtTime(900, t + 1.3); low.connect(o);
     k.tone(o, t, { f: 118, to: 36, glide: 0.35, gain: 0.95, attack: 0.003, decay: 0.75 }); k.tone(o, t, { type: 'triangle', f: 196, to: 74, glide: 0.2, gain: 0.5, attack: 0.002, decay: 0.3 }); k.hiss(o, t, { f: 2600, gain: 0.9, attack: 0.002, decay: 0.09 });
     for (const [f, d] of [[932, 0], [987, 0.012], [1397, 0.004], [1480, 0.02], [1976, 0.008], [2093, 0.026]]) for (const [a, l] of [[0, 0.32], [0.19, 1.1]]) k.tone(low, t + d + a, { type: 'sawtooth', f: f * (a ? 1.06 : 0.94), to: f * (a ? 0.93 : 1.06), glide: l, gain: a ? 0.12 : 0.17, attack: 0.006, decay: l });
