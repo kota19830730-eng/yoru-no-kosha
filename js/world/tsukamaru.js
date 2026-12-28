@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { write } from './ink.js';
 import { cut, soft, ramp } from '../mysteries/tsukamaru.js';
+import { KAGE, breathe, trudge, blend, add, scale } from './moves.js';
 
 const mix = (a, b, k) => a + (b - a) * k;
 const paint = (keep, w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = keep(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
@@ -16,15 +17,16 @@ export function kageView(game, keep, m) {
     g.fillStyle = '#2b2018'; for (let i = 0; i < 4; i++) { const x = 59 + i * 70; [...'きょうもいた'].forEach((c, n) => write(g, c, x, 50 + n * 38, 38, { seed: seed + i * 7 + n, wild: 0.4 })); g.save(); g.translate(x, 335); for (let k = 0; k < 9; k++) { g.beginPath(); g.ellipse(Math.sin(k * 2 + i) * 8, k * 12 - 48, 19, 10, Math.sin(k + i) * 0.6, 0, 7); g.fill(); } g.restore(); }
   });
   const cover = keep(new THREE.MeshLambertMaterial({ color: 0x3b2a20 })), wood = keep(new THREE.MeshLambertMaterial({ color: 0xa8843c })); for (const s of [-1, 1]) { const half = new THREE.Group(); half.rotation.y = -s * 0.14; book.add(half); box(0.2, 0.26, 0.012, cover, half, s * 0.1, 0, -0.008); sheet(0.188, 0.244, page(s + 3), half, s * 0.097, 0, 0.0005); }
-  const pencil = box(0.009, 0.15, 0.009, wood, m.root);
+  const pencil = box(0.009, 0.16, 0.009, wood, m.fingers.wrist, -0.012, -0.135, -0.045); pencil.rotation.set(1.15, 0, 0.25);
   // もとの うごきの あとに よぶ
-  return time => {
-    const { t, K } = scene.v, on = t >= 0; book.visible = on && !K.leave; pencil.visible = on && !!K.write && t < (K.show || K.end); if (!on) return; const g = m.root;
+  return (time, dt) => {
+    const { t, K } = scene.v, on = t >= 0; book.visible = on && !K.leave; pencil.visible = on && !!K.write && t < (K.show || K.end); if (!on) return false; const g = m.root;
     const show = K.show ? ramp(t, K.show, 0.7) * (1 - ramp(t, K.hide, 0.5)) : 0, lean = K.lean ? ramp(t, K.lean, 1.1) * (1 - ramp(t, K.lean + 1.5, 0.7)) : 0, gone = K.leave ? ramp(t, K.leave, 1.8) : 0, busy = K.write && t > K.write && t < (K.show || K.end);
-    g.position.set(v.x - gone * 2.4, 0, v.z); g.rotation.set(0.1 + lean * 0.22, Math.PI / 2 + gone * 1.2, K.seek && t > K.seek && t < K.leave ? Math.sin(time * 9) * 0.03 : Math.sin(time * 1.1) * 0.012);
+    g.position.set(v.x - gone * 2.4, 0, v.z); g.rotation.set(0, Math.PI / 2 + gone * 1.5, 0); const seek = K.seek && t > K.seek && t < K.leave;
+    // さがす：体を よじって、そでを ぱたぱた
+    m.pose(gone ? KAGE.walk : seek ? { ...KAGE.look, lean: 0.12, hz: 0.1 } : add(blend(KAGE.write, KAGE.look, lean), { lean: lean * 0.12, a1f: show * 0.25, hx: -show * 0.2 }), add(breathe(time), gone ? scale(trudge(gone * 4), 1) : {}, busy ? { a1w: Math.sin(time * 19) * 0.13, a1t: Math.sin(time * 31) * 0.05, a1c: Math.sin(time * 19 + 1) * 0.08, hy: Math.sin(time * 2.2) * 0.08 } : {}, seek ? { twist: Math.sin(time * 4.2) * 0.35, hy: Math.sin(time * 4.2 - 0.6) * 0.5, a1f: Math.sin(time * 8.4) * 0.4, a1e: Math.sin(time * 8.4 + 1) * 0.4, a0o: Math.sin(time * 4.2) * 0.15 } : {}), dt);
     book.position.set(mix(0.12, 0, show), mix(1.3, 1.52, show), mix(0.44, 0.74, show)); book.rotation.set(mix(0.9, -0.1, show), Math.PI * (1 - show), 0, 'YXZ'); // 書く ときは うらがわ、見せる ときは こちら
-    // えんぴつは ひとりでに 動く
-    const wx = busy ? Math.sin(time * 19) * 0.022 : 0, wy = busy ? Math.sin(time * 31) * 0.012 : 0; pencil.position.set(0.1 + wx, 1.47 + wy, 0.36); pencil.rotation.set(0.35, 0, -0.45);
+    return true;
   };
 }
 

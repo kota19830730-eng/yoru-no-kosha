@@ -3,11 +3,13 @@ import * as THREE from 'three';
 import * as TX from './textures.js';
 import { batch } from './builder.js';
 import { makeGirl, makeJintai, makeWatcher, makeYotsuba } from './figures.js';
+import * as M from './moves.js';
 import { CROWD, WATCH, NEAR, EIGHTH } from '../mysteries/kimi.js';
 
 // 記ねんしゃしんの ときの ならび
 const PHOTO = [[27.05, -1.5], [27.75, -1.05], [26.4, -0.85], [26.75, -1.75], [26.3, -1.95]];
 
+const { scale } = M;
 export function createCrowd(game, keep, root) {
   const v = game.mysteries.kimi.v, all = new THREE.Group(); all.visible = false; root.add(all);
   const mesh = (geo, mat, to) => { const m = new THREE.Mesh(keep(geo), mat); to.add(m); return m; }, paint = keep(new THREE.MeshLambertMaterial({ vertexColors: true })), ink = keep(new THREE.MeshBasicMaterial({ color: 0x14100e }));
@@ -33,7 +35,7 @@ export function createCrowd(game, keep, root) {
   const ux = W / 312, uy = H / 396, look = [-22, 22].map(x => { const m = mesh(new THREE.CircleGeometry(6.8 * ux, 16), ink, frame); m.position.set(x * ux, 14 * uy, 0.004); return m; });
 
   // 6 見まわりの かげ。いちばん うしろ。おわりに ライトを 返して もらう
-  const tall = new THREE.Group(), watcher = makeWatcher(keep), light1 = new THREE.Group(); tall.position.set(WATCH[0], 0, WATCH[1]); tall.add(watcher.root); all.add(tall); watcher.root.add(light1);
+  const tall = new THREE.Group(), watcher = makeWatcher(keep), light1 = new THREE.Group(); tall.position.set(WATCH[0], 0, WATCH[1]); tall.add(watcher.root); all.add(tall); watcher.bones.hold('e1').add(light1);
   light1.position.set(0.382, 0.93, 0.25); light1.rotation.y = Math.PI; for (const [r0, r1, l, z, col] of [[0.024, 0.024, 0.15, 0.03, 0xc79a2c], [0.024, 0.038, 0.05, -0.068, 0x2b2b2e]]) { const m = mesh(new THREE.CylinderGeometry(r0, r1, l, 16), keep(new THREE.MeshLambertMaterial({ color: col })), light1); m.rotation.x = Math.PI / 2; m.position.z = z; }
   const lit = light([TX.halo(), TX.halo()], 0.34, 0.34); lit.position.z = -0.12; light1.add(lit); let nod = 0; const spot = [...WATCH];
 
@@ -56,10 +58,14 @@ export function createCrowd(game, keep, root) {
       g.position.z = at[i][1]; g.position.x = at[i][0] + Math.sin(time * 31 + i * 2) * 0.008 * fear; g.position.y = Math.abs(Math.sin(time * 6 + i)) * 0.13 * hops[i];
       const want = Math.atan2(P.x - g.position.x, P.z - g.position.z); g.rotation.y += Math.atan2(Math.sin(want - g.rotation.y), Math.cos(want - g.rotation.y)) * Math.min(1, dt * 5);
     });
-    if (v.calm) orb.material.map = orb.smile; girl.set(0.9, time); girl.faces[0].visible = !v.calm; girl.faces[1].visible = v.calm; girl.head.rotation.z = Math.sin(time * 1.1) * 0.06;
-    mouth.visible = v.calm; jin.faces[0].visible = !v.calm; jin.faces[1].visible = v.calm; jin.head.rotation.z = v.calm ? Math.sin(time * 1.6) * 0.1 : 0;
+    if (v.calm) orb.material.map = orb.smile; girl.set(0.9, time);
+    // こわがって いる ときは 手を むねに よせて ふるえ、なかよく なると 体を ゆらす。話す ときは みぶり
+    { const say = i => { const q = hops[i], a = Math.sin(time * 5.2 + i), c = Math.sin(time * 3.4 + i); return { a0f: q * (0.55 + a * 0.3), a1f: q * (0.7 - a * 0.35), a0e: q * (0.8 + c * 0.3), a1e: q * (0.75 - c * 0.35), a0o: q * 0.12, a1o: q * 0.12, twist: q * c * 0.14, hx: q * a * 0.07 }; }, sway = (i, k = 1) => ({ side: Math.sin(time * 1.6 + i) * 0.07 * k, hipZ: -Math.sin(time * 1.6 + i) * 0.05 * k, a0f: Math.sin(time * 1.6 + i) * 0.14 * k, a1f: -Math.sin(time * 1.6 + i) * 0.14 * k });
+      girl.pose(fear ? M.blend(M.GIRL.stand, M.GIRL.shock, 0.62 * (1 - hops[0])) : { lean: 0.04, a0e: 0.2, a1e: 0.2, a0c: 0.3, a1c: 0.3 }, M.add(M.breathe(time), fear ? M.shiver(time, 0.8) : sway(0), say(0), { hz: Math.sin(time * 1.1) * 0.06 }), dt);
+      jin.pose(fear ? { a0f: 0.5, a1f: 0.5, a0t: 0.5, a1t: 0.5, a0e: 1.9, a1e: 1.9, lean: 0.08, y: -0.03 } : { a1f: 0.1 }, M.add(fear ? M.shiver(time, 1.4) : sway(1, 1.2), scale(say(1), fear ? 0.4 : 1), { hz: v.calm ? Math.sin(time * 1.6) * 0.1 : 0 }), dt); } girl.faces[0].visible = !v.calm; girl.faces[1].visible = v.calm;
+    mouth.visible = v.calm; jin.faces[0].visible = !v.calm; jin.faces[1].visible = v.calm;
     orb.position.y = 1.62 + Math.sin(time * 1.5) * 0.07; frame.position.y = 1.22 + Math.sin(time * 1.1 + 2) * 0.05; frame.rotation.z = Math.sin(time * 0.9) * 0.04; girl.root.position.y = 0.08 + Math.sin(time * 1.2 + 1) * 0.04;
-    { const talking = v.who === 6 || v.who === -1, aim = v.lens ? [27.8, -1.72] : v.near ? NEAR : WATCH, to = spot.map((q, i) => spot[i] += (aim[i] - q) * (v.lens ? 1 : Math.min(1, dt * 2.5))), yaw = Math.atan2(P.x - to[0], P.z - to[1]); nod += ((talking ? 1 : 0) - nod) * K; tall.position.set(to[0] + Math.sin(time * 27) * 0.006 * fear, Math.sin(time * 3.2) * 0.035 * nod, to[1]); tall.rotation.y += Math.atan2(Math.sin(yaw - tall.rotation.y), Math.cos(yaw - tall.rotation.y)) * Math.min(1, dt * 5); tall.rotation.z = Math.sin(time * 1.3) * 0.03 * (v.calm ? 1 : 0.3); watcher.set(1, time); light1.visible = v.torch || !!v.lens; }
+    { const talking = v.who === 6 || v.who === -1, aim = v.lens ? [27.8, -1.72] : v.near ? NEAR : WATCH, to = spot.map((q, i) => spot[i] += (aim[i] - q) * (v.lens ? 1 : Math.min(1, dt * 2.5))), yaw = Math.atan2(P.x - to[0], P.z - to[1]); nod += ((talking ? 1 : 0) - nod) * K; tall.position.set(to[0] + Math.sin(time * 27) * 0.006 * fear, Math.sin(time * 3.2) * 0.035 * nod, to[1]); tall.rotation.y += Math.atan2(Math.sin(yaw - tall.rotation.y), Math.cos(yaw - tall.rotation.y)) * Math.min(1, dt * 5); tall.rotation.z = Math.sin(time * 1.3) * 0.03 * (v.calm ? 1 : 0.3); watcher.set(1, time); { const walk = Math.min(1, Math.hypot(aim[0] - to[0], aim[1] - to[1]) * 1.6), has = v.torch || v.lens ? 1 : 0; watcher.pose({ ...M.KAGE.walk, a1f: 0.1 + 0.55 * has + 0.4 * nod * (1 - has), a1e: 0.5 * has + 0.5 * nod * (1 - has), a1c: 0.12 + 0.5 * has, hx: 0.16, a0f: 0.25 }, M.add(M.breathe(time, 1.3), M.scale(M.trudge(time * 1.5), walk), { hx: Math.sin(time * 3.2) * 0.07 * nod, lean: Math.sin(time * 3.2) * 0.03 * nod, a1f: Math.sin(time * 2.6) * 0.14 * nod * (1 - has) }), dt); } light1.visible = v.torch || !!v.lens; }
     if (four) { const at = v.lens ? [27.15, -0.1] : EIGHTH, o = four.root; jump += ((v.who === 7 || v.who === -1 ? 1 : 0) - jump) * K; o.position.set(at[0], Math.abs(Math.sin(time * 6 + 7)) * 0.1 * jump, at[1]); const yaw = Math.atan2(P.x - at[0], P.z - at[1]); o.rotation.y += Math.atan2(Math.sin(yaw - o.rotation.y), Math.cos(yaw - o.rotation.y)) * Math.min(1, dt * 5); four.stand(time, 1, v.calm); }
     const blink = Math.sin(time * 0.9) > 0.985 ? 0.1 : 1; for (const e of [...eyes, ...look]) e.scale.y = blink;
   };

@@ -5,6 +5,7 @@ import * as TX from './textures.js';
 import { write } from './ink.js';
 import { batch } from './builder.js';
 import { makeGirl, makeJintai, makeWatcher, wavingArm } from './figures.js';
+import * as M from './moves.js';
 import { createPupils } from './pupils.js';
 import { makeKid } from './kid.js';
 import { wear } from './clay.js';
@@ -94,17 +95,20 @@ export function createCast(scene) {
       held.visible = v.cast === 1 && v.lamp === 2; held.position.set(8.05, 0.98 + 0.12 * Math.max(0, v.kid - 1), -3.86); held.scale.setScalar(0.3 + 0.9 * Math.max(0, v.kid - 1));
       if (!ghosts) return; const { dim, all, who, girl, jin, orb, tall, watcher } = ghosts; dim.visible = v.cast > 1; all.visible = v.cast === 1 || v.cast === 2; if (!all.visible) return;
       girl.set(0.9, time); girl.faces[0].visible = v.cast === 1; girl.faces[1].visible = v.cast === 2;
-      { const k = Math.min(1, v.run * 1.2), want = k > 0 ? Math.PI / 2 : Math.PI + (v.who === 'w' ? 1.5 : 0.35); tall.visible = v.cast === 1 && k < 1; if (tall.visible) { watcher.set(1 - k * 0.4, time); tall.position.x = tall.home + k * k * 6; tall.position.y = v.who === 'w' ? Math.sin(time * 3) * 0.02 : 0; tall.rotation.y += (want - tall.rotation.y) * Math.min(1, dt * 5); } }
+      { const k = Math.min(1, v.run * 1.2), want = k > 0 ? Math.PI / 2 : Math.PI + (v.who === 'w' ? 1.5 : 0.35); tall.visible = v.cast === 1 && k < 1; if (tall.visible) { watcher.set(1 - k * 0.4, time); watcher.pose({ ...M.KAGE.walk, ...(k > 0 ? { lean: 0.4, a1f: 0.5, a0f: 0.5 } : v.who === 'w' ? { a1f: 0.6, a1e: 0.7 } : {}) }, M.add(M.breathe(time, 1.3), k > 0 ? M.trudge(time * 3) : {}, v.who === 'w' ? { a1f: Math.sin(time * 3) * 0.16, hx: Math.sin(time * 3) * 0.05 } : {}), dt); tall.position.x = tall.home + k * k * 6; tall.position.y = v.who === 'w' ? Math.sin(time * 3) * 0.02 : 0; tall.rotation.y += (want - tall.rotation.y) * Math.min(1, dt * 5); } }
       if (v.cast === 1) {
         who.forEach((g, i) => {
           const k = i ? Math.max(0, Math.min(1, v.run * 1.35 - [0, 0, 0.3, 0.14][i])) : v.last, go = k * k * 7.5, quick = k > 0 && k < 1; g.visible = k < 1;
           g.position.set(g.home[0] + go + Math.sin(time * 27 + i * 2) * (i === 1 && v.kid > 0.5 && !v.run ? 0.012 : 0.003), quick ? Math.abs(Math.sin(time * 13 + i)) * 0.14 : 0, g.home[1] + Math.min(1, k * 3) * 0.75);
           const want = quick ? Math.PI / 2 : Math.PI + (v.who === 'gjs'[i] ? [-1.75, 2, 2.5][i] : [-0.3, 0.25, -0.2, 0][i]); g.rotation.y += (want - g.rotation.y) * Math.min(1, dt * 9); if (!quick) g.position.y = i === 2 ? v.who === 's' ? 0.84 + Math.abs(Math.sin(time * 5)) * 0.16 : Math.abs(Math.sin(time * 2.6)) * 0.12 : 0;
         });
-        orb.position.y = 1.62 + Math.sin(time * 1.5) * 0.05; girl.root.position.y = 0.06 + Math.sin(time * 1.2) * 0.03; girl.head.rotation.z = Math.sin(time * 1.1) * 0.05; jin.head.rotation.y = Math.sin(time * 0.8) * 0.12;
+        orb.position.y = 1.62 + Math.sin(time * 1.5) * 0.05; girl.root.position.y = 0.06 + Math.sin(time * 1.2) * 0.03;
+        { const away = i => { const k = i ? Math.max(0, Math.min(1, v.run * 1.35)) : v.last; return k > 0 && k < 1; }, talk = c => v.who === c ? 1 : 0; // まどから 中を のぞく・しーっ・にげる
+          girl.pose(away(0) ? M.GIRL.run : talk('g') ? { ...M.GIRL.stand, a1f: 0.72, a1t: 0.46, a1e: 2.2, a1w: -0.1, a1c: 0.25 } : { lean: 0.28, hx: -0.05, a0f: 0.9, a1f: 0.8, a0e: 1.1, a1e: 1.2, a0w: -0.6, a1w: -0.6 }, away(0) ? M.runLive(time * 5) : M.add(M.breathe(time), { hz: Math.sin(time * 1.1) * 0.05 }), dt);
+          jin.pose(away(1) ? { a0f: 1.8, a1f: 1.8, a0e: 0.8, a1e: 0.8, lean: 0.15 } : { lean: 0.16, a0f: 0.4, a1f: 0.5, a0e: 0.9, a1e: 1.0 }, away(1) ? { side: Math.sin(time * 13) * 0.16, a0f: Math.sin(time * 13) * 0.5, a1f: -Math.sin(time * 13) * 0.5 } : M.add(M.breathe(time), v.kid > 0.5 ? M.shiver(time, 1.2) : {}, { hy: Math.sin(time * 0.8) * 0.12, a1f: talk('j') * Math.sin(time * 4) * 0.3 }), dt); }
       } else { // 朝：1人だけ 手を ふりに 来て、ころぶ
         const g = who[0], w = v.wave, f = v.fall; who.forEach((o, i) => { o.visible = i === 0 && f < 0.9; }); g.position.set(7.4 - w * 1.05 + f * 0.25, 0.3 - f * 1.3, 0.5); g.rotation.set(0, 2.65, -f * 0.7);
-        ghosts.bye(w, time * 9.5); girl.head.rotation.z = (0.08 + Math.sin(time * 9.5 - 0.7) * 0.025) * w;
+        girl.pose(f > 0.02 ? { ...M.GIRL.boo, lean: -0.3 } : { lean: 0.05, a0e: 0.2 }, M.add(M.breathe(time), { hz: (0.08 + Math.sin(time * 9.5 - 0.7) * 0.025) * w, side: Math.sin(time * 9.5) * 0.02 * w, y: Math.abs(Math.sin(time * 4.75)) * 0.03 * w }), dt, 1.5); ghosts.bye(f > 0.05 ? 0 : w, time * 9.5);
       }
     },
     dispose() { wear.value = 1; for (const s of swaps) s.m.map = s.night; if (hour) hour.m.map = hour.night; root.removeFromParent(); for (const o of trash) o.dispose(); fog.color.copy(before); scene.background.copy(back); fog.density = density; }

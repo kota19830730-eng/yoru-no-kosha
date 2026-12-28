@@ -4,6 +4,7 @@ import * as TX from './textures.js';
 import { batch } from './builder.js';
 import { shape, aged, shadow } from './clay.js';
 import { makeYotsuba } from './figures.js';
+import { lunge } from './frights.js';
 import { hideView } from './hideview.js';
 import { kyushokuView } from './tsukamaru.js';
 import { FUDA, KANA } from '../mysteries/yotsuba.js';
@@ -65,8 +66,8 @@ export function createProps4(data, game) {
       time += dt; hides(); hands.forEach(([a, b, c], i) => { const k = time + i * 9; c.rotation.z = Math.floor(k) * Math.PI / 30 + ease(Math.min(1, (k % 1) * 6)) * Math.PI / 30; b.rotation.z = -44 * Math.PI / 30 + k * 0.05; a.rotation.z = -4.73 * Math.PI / 6 + k * 0.05 / 12; });
       for (const id of FUDA) fu[id].visible = !yotsuba.got(id);
       for (const { d, m, x } of plates) { m.position.x = x + d.leaves[0].slide * ease(d.t || 0); m.material = names[+is('called')]; }
-      const w = wagon.v; const show = w.mode === 'show'; push.visible = w.mode === 'roll' || show; meal(time);
-      if (push.visible) { push.position.set(w.x, 0, w.z); push.rotation.y = w.dir * Math.PI / 2; if (!show) walk += dt * 9; pusher.push(walk); if (show) serve(); const a = Math.atan2(game.player.x - w.x, game.player.z - w.z) - push.rotation.y, q = Math.atan2(Math.sin(a), Math.cos(a)); pusher.k.bones.head.rotation.set(0.05, Math.max(-1.15, Math.min(1.15, q)) * Math.min(1, w.seen * 4 + 0.15), Math.sin(time * 1.3) * 0.05); cart.rotation.z = Math.sin(walk * 2.3) * 0.006; cart.position.y = Math.abs(Math.sin(walk * 1.7)) * 0.006; }
+      const w = wagon.v; const show = w.mode === 'show'; const grab = lunge(game, 'cart', w.x, w.z, 1.75, 4.2); push.visible = w.mode === 'roll' || show || !!grab; meal(time);
+      if (push.visible) { push.position.set(grab ? grab[0] : w.x, 0, grab ? grab[1] : w.z); push.rotation.y = grab ? Math.atan2(game.player.x - w.x, game.player.z - w.z) : w.dir * Math.PI / 2; if (!show) walk += dt * (grab ? 16 : 9); pusher.push(walk, show ? 0 : Math.min(1, w.seen * 5), grab ? grab[2] : 0); if (show) serve(); const a = Math.atan2(game.player.x - w.x, game.player.z - w.z) - push.rotation.y, q = Math.atan2(Math.sin(a), Math.cos(a)); pusher.k.bones.head.rotation.set(0.05, Math.max(-1.15, Math.min(1.15, q)) * Math.min(1, w.seen * 4 + 0.15), Math.sin(time * 1.3) * 0.05 + (show ? 0 : Math.min(1, w.seen * 5) * 0.34)); cart.rotation.z = Math.sin(walk * 2.3) * 0.006; cart.position.y = Math.abs(Math.sin(walk * 1.7)) * 0.006; }
       const v = yotsuba.v; kid.root.visible = v.show; if (!v.show) { was = false; return; }
       kid.root.position.set(v.x, 0, v.z); if (!was) { kid.root.rotation.y = v.yaw; was = true; } turnTo(kid.root, v.yaw, Math.min(1, dt * 5)); kid.stand(time, v.soft, v.calm);
     },

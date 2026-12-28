@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>お化けの 動きを 見る（確認用）</title><style>body{margin:0;background:#070b17}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three'; import * as F from '../js/world/figures.js'; import * as M from '../js/world/moves.js';
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.6; document.body.append(r.domElement); window.__yoru = 1; window.M = M;
+// row(名前, [[base, live, 向き], ...], 高さ, きょり)＝かっこうを よこに ならべる
+window.row = (name, list, y = 0.9, far = 3.4, gap = 1.1, arg) => {
+  const s = new THREE.Scene(); s.background = new THREE.Color(0x18213a); s.add(new THREE.HemisphereLight(0x8aa4d8, 0x4a4c60, 2.4)); const t = new THREE.DirectionalLight(0xffe9c4, 2.6); t.position.set(1, 2, 3); s.add(t);
+  list.forEach(([b, l, yaw = -0.5, after], i) => { const o = F[name](x => x, arg), g = o.root || o.body; g.position.x = (i - (list.length - 1) / 2) * gap; g.rotation.y = yaw; s.add(g); if (o.set) o.set(1, 1); for (let n = 0; n < 2; n++) { o.pose(b, l, 0.02); if (after) after(o, F); } });
+  const c = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.05, 50); c.position.set(0, y + 0.1, far); c.lookAt(0, y, 0); r.setSize(innerWidth, innerHeight); r.render(s, c); return r.info.render.calls;
+};
+</script>

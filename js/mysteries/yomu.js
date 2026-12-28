@@ -27,7 +27,7 @@ export function createYomu(g, data, kinjiro) {
     v,
     run() {
       const [x, z] = Y.at; v.kind = k.caught === 1 ? 'long' : k.caught === 3 ? 'doze' : 'short';
-      g.miseba({ x: x + Y.far, z: z - 0.06, yaw: Math.PI / 2, pitch: 0.02 }, () => {
+      g.grab('kinjiro', { x: k.x, z: k.z, up: -0.12 }, () => g.miseba({ x: x + Y.far, z: z - 0.06, yaw: Math.PI / 2, pitch: 0.02 }, () => {
         const K = Y[v.kind], words = T.yomu[v.kind]; down = 0; v.waking = false; slept = false; v.flips = K.flips; g.whisper('');
         Object.assign(k, { mode: 'show', x, z, yaw: Math.PI / 2, glow: v.kind === 'long' ? 1 : 0.3, show: { y: 0, nod: 0, smile: false } });
         g.skipShow = () => { if (v.t > 1 && !v.waking) finish(); };
@@ -37,7 +37,7 @@ export function createYomu(g, data, kinjiro) {
           ...(K.snore || []).map((q, i) => [q, () => { g.sound('ibiki'); if (!i) g.whisper(words[1]); }]), K.go && [K.go, () => g.whisper(words[2])],
           [K.end, finish]
         ]);
-      });
+      }));
     },
     update(dt) {
       if (!cues.update(dt)) return; const t = v.t, K = Y[v.kind];

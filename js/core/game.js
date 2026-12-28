@@ -45,7 +45,10 @@ export function createGame({ data, player, message, closeup, sound, onItems, onW
     veilOver(run) { if (!veil) veil = { t: 0, run }; },
     // とけた 瞬間の 見せ場：暗く なって、よく 見える 所 at に 立つ。おわる までは 歩けない（見回せる）。おわったら showEnd
     showing: false, skipShow: null, lid: 0, zoom: 1, // skipShow＝とばせる 場面、lid＝まぶた（1で とじる）、zoom＝目を よせる
-    miseba(at, run) { game.veilOver(() => { closeup.close(); Object.assign(player, { pitch: 0, ...at, vx: 0, vz: 0 }); game.showing = true; run(); }); },
+    // つかまえる 瞬間：歩けなく なり、相手の ほうを むく。手が とどいたら run（つぎは かならず miseba）。k＝0〜1
+    grabbing: null,
+    grab(who, at, run) { const t = Math.atan2(player.x - at.x, player.z - at.z) - player.yaw; game.showing = true; game.skipShow = null; game.grabbing = { who, k: 0, yaw: player.yaw, turn: Math.atan2(Math.sin(t), Math.cos(t)), pitch: player.pitch, up: at.up || 0, run }; },
+    miseba(at, run) { game.veilOver(() => { game.grabbing = null; closeup.close(); Object.assign(player, { pitch: 0, ...at, vx: 0, vz: 0 }); game.showing = true; run(); }); },
     showEnd() { game.showing = false; game.skipShow = null; },
     // ロッカーに かくれる・出る。hiding＝{ x, t 入ってからの 秒, yaw・pitch 中での 首の うごき }
     hiding: null,
@@ -91,6 +94,9 @@ export function createGame({ data, player, message, closeup, sound, onItems, onW
       if (veil) {
         veil.t += dt / CFG.veil; if (veil.t >= 1 && veil.run) { const f = veil.run; veil.run = null; f(); }
         game.veil = Math.max(0, 1 - Math.abs(veil.t - 1) * 1.15); if (veil.t >= 2) { veil = null; game.veil = 0; }
+      }
+      if (game.grabbing) {
+        const q = game.grabbing, e = Math.min(1, q.k * 1.7), u = e * e * (3 - 2 * e); q.k = Math.min(1, q.k + dt / CFG.grab); player.yaw = q.yaw + q.turn * u; player.pitch = q.pitch + (q.up - q.pitch) * u; if (q.k === 1 && q.run) { const f = q.run; q.run = null; f(); }
       }
       for (const d of data.doors) {
         if (!d.moving) continue;

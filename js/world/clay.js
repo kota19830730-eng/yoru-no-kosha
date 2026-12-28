@@ -76,7 +76,7 @@ export function skin(name, { low = 0, awake = 1, sway = 0, fade = false, two = f
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx); float det=dot(sx,r1); vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2); float lim=abs(det)*1.2; float gl=length(g); if(gl>lim) g*=lim/gl; normal=normalize(abs(det)*normal-g); }`)
       .replace('#include <specularmap_fragment>', 'float specularStrength=gloss*smoothstep(.1,.8,ao);')
-      .replace('#include <opaque_fragment>', `float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),${ghost ? '1.6' : '3.2'}); vec3 rimC=vec3(${[rim.r, rim.g, rim.b].map(F)});
+      .replace('#include <opaque_fragment>', `float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),${ghost ? '1.6' : '3.2'})${ghost ? '' : '*smoothstep(-.3,-.02,dot(normal,normalize(vViewPosition)))'}; vec3 rimC=vec3(${[rim.r, rim.g, rim.b].map(F)});
         ${ghost ? `outgoingLight=rimC*(edge*.62${name === 'skin' ? '*smoothstep(.03,.14,c.g*ao)+.03+1.7*c.g*ao*ao' : '+.03+.95*c.g*ao'})*uGlow*uK*(.8+.2*noise3(vP*7.+vec3(0.,-uTime*.6,0.)));` : `outgoingLight=outgoingLight*mix(.45,1.,ao)+rimC*edge*${F(S.rim[1])}*uGlow*rimk*(.25+.75*ao);`}
         #include <opaque_fragment>`);
   };

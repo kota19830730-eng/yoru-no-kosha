@@ -59,7 +59,7 @@ export function createWagon(g, data, ready) {
   const s = g.state, p = g.player, K = { ...CFG.wagon, ...(s.is('hard') ? CFG.wagonHard : {}) }, v = { mode: '', x: 0, z: 1.5, dir: 1, times: 0, seen: 0 }; let left = K.first, t = 0, step = 0;
   const end = () => { v.mode = ''; v.seen = 0; left = K.again; };
   // つかまえた あと：山もりの きゅう食
-  const scene = createTsukamaru(g, 'cart', KYUSHOKU, { seat: { x: 12.25, z: 1.5, yaw: Math.PI / 2, pitch: -0.13 }, begin() { Object.assign(v, { mode: 'show', x: 10.3, z: 1.5, dir: 1, seen: 1 }); g.zoom = 0.8; }, end });
+  const scene = createTsukamaru(g, 'cart', KYUSHOKU, { from: () => ({ x: v.x, z: v.z, up: -0.06 }), seat: { x: 12.25, z: 1.5, yaw: Math.PI / 2, pitch: -0.13 }, begin() { Object.assign(v, { mode: 'show', x: 10.3, z: 1.5, dir: 1, seen: 1 }); g.zoom = 0.8; }, end });
   return { v, scene, update(dt) {
     scene.update(dt); if (g.busy()) return; if (!g.options.scare) { v.mode = ''; return; }
     const hall = p.z > 0.1;

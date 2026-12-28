@@ -17,6 +17,7 @@ export const CFG = {
   kinjiro: { walk: 0.85, chase: 1.5, gentle: 0.95, see: 5, lose: 7.5, touch: 0.62, polite: 1.4, step: 0.62, tired: 0.15 },
   kinjiroHard: { chase: 1.72, see: 6.5, lose: 9, tired: 0.08 }, // むずかしい（主人公の 2.0 より かならず おそく）
   // 見まわりの かげ（3階）：はじめて 来るまで・つぎまでの 秒（ろうかに いる 時間）、鈴の 音から 来るまで、歩く 速さ、見つかる 動き（秒）
+  grab: 0.55, // つかまえる 瞬間の 長さ（秒）
   patrol: { first: 16, again: 70, warn: 2.6, speed: 1.9, look: 1.3, from: 9, near: 1.7, slip: 0.4, times: 3 },
   patrolHard: { again: 45, slip: 0.2, times: 99 },
   // きゅう食の ワゴン（4階）：はじめて・つぎの 秒、音だけの 秒、速さ、出てくる きょり。dot＝見ている 向き（大きいほど せまい）、slip＝見て よい 秒

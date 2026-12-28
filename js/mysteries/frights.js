@@ -81,11 +81,11 @@ export function createPatrol(g, data, ready = () => true) {
     return room(back) > 5 ? back : room(-back) > 5 ? -back : 0;
   }
   // つかまえた あと：帳めんに 名前を 書こうと する
-  const scene = createTsukamaru(g, 'patrol', KAGE, { seat: { x: 12.4, z: 1.5, yaw: Math.PI / 2, pitch: 0.26 }, begin() { Object.assign(v, { mode: 'show', x: 10.6, z: 1.5, k: 1, peek: false }); }, end() { v.mode = 'gone'; v.k = 0; },
+  const scene = createTsukamaru(g, 'patrol', KAGE, { from: () => ({ x: v.x, z: v.z, up: 0.16 }), seat: { x: 12.4, z: 1.5, yaw: Math.PI / 2, pitch: 0.26 }, begin() { Object.assign(v, { mode: 'show', x: 10.6, z: 1.5, k: 1, peek: false }); }, end() { v.mode = 'gone'; v.k = 0; },
     tick(t, K) { g.zoom = 1 - (K.show ? 0.18 * ramp(t, K.show, 0.9) * (1 - ramp(t, K.hide, 0.6)) : 0); g.dim = K.lean ? 0.45 * ramp(t, K.lean, 0.9) * (1 - ramp(t, K.lean + 1.5, 0.6)) : 0; if (K.leave && t > K.leave) v.mode = 'gone'; } });
   return { v, scene, update(dt) {
     scene.update(dt); const d = Math.hypot(p.x - px, p.z - pz); px = p.x; pz = p.z;
-    v.k += ((['walk', 'look', 'show'].includes(v.mode) ? 1 : 0) - v.k) * Math.min(1, dt * 3);
+    v.k += ((g.grabbing || ['walk', 'look', 'show'].includes(v.mode) ? 1 : 0) - v.k) * Math.min(1, dt * 3);
     if (g.busy()) return;
     if (!g.options.scare) { v.mode = ''; return; }
     if (!v.mode) {

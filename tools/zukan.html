@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><title>図かんの 写真を 撮る（tools/zukan.js が つかう）</title>
 <script type="importmap">{"imports":{"three":"../vendor/three/three.module.js"}}</script>
 <script type="module">
-import * as THREE from 'three'; import * as F from '../js/world/figures.js'; import * as TX from '../js/world/textures.js'; import { poseable } from '../js/world/statuepose.js'; import { paint } from '../js/world/portrait.js'; import { write } from '../js/world/ink.js';
+import * as THREE from 'three'; import * as F from '../js/world/figures.js'; import * as TX from '../js/world/textures.js'; import { poseable } from '../js/world/statuepose.js'; import * as M from '../js/world/moves.js'; import { paint } from '../js/world/portrait.js'; import { write } from '../js/world/ink.js';
 const W = 360, H = 430, r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.25; r.setSize(W * 2, H * 2, false);
 const paper = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
 const vig = (g, y = 0.45, a = 0.75) => { const v = g.createRadialGradient(W / 2, H * y, W * 0.3, W / 2, H / 2, W * 0.85); v.addColorStop(0, 'rgba(4,6,14,0)'); v.addColorStop(1, `rgba(4,6,14,${a})`); g.fillStyle = v; g.fillRect(0, 0, W, H); };
@@ -21,7 +21,7 @@ const spot = (k, a = 0.98) => g => { const v = g.createRadialGradient(W / 2, H *
 
 window.PHOTOS = {
   piano: () => shoot('makeGirl', { ghost: true }, { y: 0.86, far: 2.05, yaw: 0.25, torch: 2.5, pose: o => o.set(0.55, 1) }),
-  jintai: () => shoot('makeJintai', 0, { y: 1.13, far: 1.75, yaw: -0.25, pose: o => o.head.rotation.set(0, 0.1, 0.12) }),
+  jintai: () => shoot('makeJintai', 0, { y: 1.13, far: 1.75, yaw: -0.25, pose: o => o.pose({ hy: 0.1, hz: 0.12, a0f: 0.5, a0e: 1.2, a1o: 0.15, a1e: 0.2 }, null, 0) }),
   kaidan: () => shoot(null, 0, { room: false, y: 0.62, eye: 1.5, far: 2.5, torch: 12, set(s) {
     const top = mat(0x6d727a), side = mat(0x565b63), wall = mat(0x3a4250); slab(s, -0.95, 1, -1, 0.1, 5, 6, wall); slab(s, 0.95, 1, -1, 0.1, 5, 6, wall);
     ['5', '6', '7', '', '8', '9'].forEach((n, i) => { slab(s, 0, i * 0.19, 0.75 - i * 0.34, 1.8, 0.19, 0.36, side); slab(s, 0, i * 0.19 + 0.095, 0.75 - i * 0.34, 1.8, 0.012, 0.37, top); if (!n) return; const q = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.17), new THREE.MeshLambertMaterial({ transparent: true, map: new THREE.CanvasTexture(paper(128, 128, g => { g.fillStyle = '#f4f2e6'; write(g, n, 64, 64, 118, { seed: i + 3, wild: 0.6 }); })) })); q.position.set(0, i * 0.19, 0.75 - i * 0.34 + 0.187); s.add(q); });
@@ -32,17 +32,17 @@ window.PHOTOS = {
     for (let k = 0; k < 2; k++) { for (let i = 0; i < 9; i++) { const h = [0, 12, 5, 20, 8][(i * 2 + k) % 5]; g.fillStyle = col[(i * 3 + k) % 8]; g.fillRect(i * 42 - 6, k * 250 + 18 + h, 37, 212 - h); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(i * 42 + 23, k * 250 + 18 + h, 8, 212 - h); g.fillStyle = 'rgba(226,205,150,.35)'; g.fillRect(i * 42 - 6, k * 250 + 50 + h, 37, 3); g.fillRect(i * 42 - 6, k * 250 + 190, 37, 3); } g.fillStyle = '#3d281a'; g.fillRect(0, k * 250 + 230, W, 18); g.fillStyle = '#1b110a'; g.fillRect(0, k * 250 + 248, W, 6); }
     g.fillStyle = 'rgba(6,8,18,.5)'; g.fillRect(0, 0, W, H); const f = g.createRadialGradient(180, 215, 4, 180, 215, 150); f.addColorStop(0, '#fffbe6'); f.addColorStop(0.16, 'rgba(255,240,190,.9)'); f.addColorStop(1, 'rgba(255,220,140,0)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = f; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; vig(g); return c; },
   lady: () => { const c = shoot(null, 0), g = c.getContext('2d'); g.drawImage(paper(312, 396, q => paint(q, 4)), 38, 28, 284, 360); vig(g, 0.46, 0.85); return c; },
-  kinjiro: () => shoot('makeKinjiro', 0, { y: 0.88, far: 2.05, yaw: -0.12, torch: 8, pose(o) { o.glow.color.setHex(0xffb54a); o.halo.opacity = 0.75; } }),
-  watcher: () => shoot('makeWatcher', 0, { y: 1.5, far: 2.35, yaw: 0.2, pose: o => o.set(1, 1) }),
+  kinjiro: () => shoot('makeKinjiro', 0, { y: 0.88, far: 2.05, yaw: -0.12, torch: 8, pose(o) { o.pose({ ...M.KIN.chase, hx: 0.02 }, null, 0); o.glow.color.setHex(0xffb54a); o.halo.opacity = 0.75; } }),
+  watcher: () => shoot('makeWatcher', 0, { y: 1.5, far: 2.35, yaw: 0.2, pose(o) { o.set(1, 1); o.pose(M.KAGE.look, null, 0); } }),
   statue: () => shoot('makeStatue', 0, { y: 1.12, far: 2.05, yaw: -0.1, pose(o) { poseable(q => q, o).set('tilt'); } }),
   // 4階の 子（名前を よばれた あと）
   yotsuba: () => shoot('makeYotsuba', 0, { y: 1.02, far: 1.5, yaw: 0.12, torch: 6, pose(o) { for (let i = 0; i < 90; i++) o.stand(1.2, 1, true); } }),
   // 遊ぶたびに かわる びっくり
-  window: () => shoot('makeGirl', { glow: 2 }, { room: false, y: 1.25, far: 2.3, torch: 5, set: frame, pose(o, g) { o.set(1, 1); g.position.set(0.27, 0.5, 0); o.head.rotation.set(0.1, 0, 0.2); o.root.shade.visible = false; } }),
-  ceiling: () => shoot('makeGirl', { glow: 2 }, { y: 1.6, eye: 1.5, far: 1.9, torch: 7, pose(o, g) { o.set(1, 1); g.rotation.set(0, 0.15, Math.PI); g.position.y = 2.72; o.head.rotation.set(0.1, 0, 0.12); o.root.shade.visible = false; } }),
-  dash: () => { const c = shoot('makeWatcher', 0, { y: 1.35, far: 2.9, yaw: 1.35, pose: o => o.set(1, 1) }); return paper(W, H, g => { g.drawImage(c, 0, 0); for (let k = 1; k < 7; k++) { g.globalAlpha = 0.24 - k * 0.03; g.drawImage(c, -k * 13, 0); } g.globalAlpha = 1; vig(g); }); },
-  dark: () => shoot('makeStatue', 0, { y: 1.42, far: 0.98, yaw: 0.12, torch: 5, after: spot(0.52) }),
-  behind: () => shoot('makeJintai', 0, { y: 1.4, far: 1.05, yaw: 0.45, torch: 4, pose: o => o.head.rotation.set(0, -0.3, 0.42), after: spot(0.75, 0.9) }),
+  window: () => shoot('makeGirl', { glow: 2 }, { room: false, y: 1.25, far: 2.3, torch: 5, set: frame, pose(o, g) { o.set(1, 1); o.pose({ ...M.GIRL.glass, a1f: 1.5 }, null, 0); g.position.set(0.27, 0.5, 0); o.root.shade.visible = false; } }),
+  ceiling: () => shoot('makeGirl', { glow: 2 }, { y: 1.6, eye: 1.5, far: 1.9, torch: 7, pose(o, g) { o.set(1, 1); o.pose(M.GIRL.hang, null, 0); o.hairTip.scale.set(1.12, -0.62, 1.12); g.rotation.set(0, 0.15, Math.PI); g.position.y = 2.72; o.root.shade.visible = false; } }),
+  dash: () => { const c = shoot('makeWatcher', 0, { y: 1.35, far: 2.9, yaw: 1.35, pose(o) { o.set(1, 1); o.pose({ ...M.KAGE.walk, lean: 0.55, hx: -0.3, a0f: 0.9, a0o: 0.3, a1f: 0.7, a1e: 0.4, hy: -0.8 }, M.trudge(0.6), 0); } }); return paper(W, H, g => { g.drawImage(c, 0, 0); for (let k = 1; k < 7; k++) { g.globalAlpha = 0.24 - k * 0.03; g.drawImage(c, -k * 13, 0); } g.globalAlpha = 1; vig(g); }); },
+  dark: () => shoot('makeStatue', 0, { y: 1.42, far: 0.98, yaw: 0.12, torch: 5, pose(o) { poseable(q => q, o).set('loom'); }, after: spot(0.52) }),
+  behind: () => shoot('makeJintai', 0, { y: 1.4, far: 1.05, yaw: 0.45, torch: 4, pose: o => o.pose({ ...M.JIN.loom, lean: 0.1, hy: -0.3, hz: 0.42 }, null, 0), after: spot(0.75, 0.9) }),
   hands: () => shoot(null, 0, { room: false, y: 1.25, far: 2.3, torch: 5, set(s) { frame(s); const m = new THREE.MeshBasicMaterial({ map: TX.hands(), transparent: true, opacity: 0.85 }); for (const [x, y, k] of [[0.24, 1.5, 0.85], [0.28, 0.98, 0.7]]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(0.74 * k, 0.5 * k), m); q.position.set(x, y, 0.42); s.add(q); } } }),
   ball: () => shoot(null, 0, { y: 0.28, far: 1.5, torch: 7, set(s) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.16, 32, 24), new THREE.MeshPhongMaterial({ map: TX.temari(), specular: 0x333333, shininess: 12 })); b.position.set(0.05, 0.16, 0.2); b.rotation.set(0.5, 0.6, 0.4); s.add(b); const d = new THREE.Mesh(new THREE.CircleGeometry(0.2, 24), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.5 })); d.rotation.x = -Math.PI / 2; d.scale.x = 1.3; d.position.set(0.02, 0.004, 0.2); s.add(d); } })
 };

@@ -4,7 +4,8 @@ import * as TX from './textures.js';
 import { batch } from './builder.js';
 import { createSeals } from './seals.js';
 import { odorokiView } from './odoroki.js';
-import { curtainView } from './frights.js';
+import { curtainView, lunge } from './frights.js';
+import * as M from './moves.js';
 import { makeKinjiro } from './figures.js';
 import { createCrowd } from './crowd.js';
 import { hideView } from './hideview.js';
@@ -21,7 +22,7 @@ export function createProps1(data, game) {
   const mesh = (geo, mat, to, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(keep(geo), mat); m.position.set(x, y, z); to.add(m); return m; };
 
   // ---- きんじろう（雨で よごれた 古い 石。まえ＝+z）
-  const kin = makeKinjiro(keep), { root: man, body, head, glow, halo, legs } = kin; root.add(man); const book = yomuView(game, keep, body);
+  const kin = makeKinjiro(keep), { root: man, glow, halo } = kin; root.add(man); const book = yomuView(game, keep, kin.book); let paces = kinjiro.v.stride, moving = 0, since = 0;
 
   // ---- かぎばこの ふた と 中の フック
   const [bx, by, bz] = data.keybox, lid = new THREE.Group(); lid.position.set(bx - 0.13, by, bz - 0.4); root.add(lid);
@@ -56,11 +57,13 @@ export function createProps1(data, game) {
     update(dt) {
       hides(dt); cloth(dt); odoroki(dt); jump(dt);
       time += dt; paper(time); book(); inside(time); seals(); crowd(dt); if (is('friends')) clock += (6 - clock) * Math.min(1, dt * 0.55); hands[0].rotation.z = -clock * Math.PI / 6; hands[1].rotation.z = -clock * Math.PI * 2; gone.visible = is('shoes'); const v = kinjiro.v, still = v.mode === 'still', show = v.show, happy = still || !!show && show.smile; kin.smile.visible = happy; kin.stern.visible = !happy; for (const e of kin.eyes) e.visible = !still && v.glow > 0.05;
-      const w = v.stride / CFG.kinjiro.step * Math.PI, s = still ? 0 : Math.sin(w);
-      man.position.set(v.x, still ? data.pedestal[1] : show ? show.y : 0, v.z); man.rotation.y = v.yaw; legs[0].rotation.x = s * 0.42; legs[1].rotation.x = -s * 0.42;
-      body.position.y = still ? 0 : Math.abs(Math.cos(w)) * 0.025; body.rotation.z = still ? 0 : Math.cos(w) * 0.035; body.rotation.x = show ? show.nod * 0.2 : 0;
-      // 本を 読んでいる → 気づくと 顔を 上げる
-      head.rotation.x = show && show.smile ? 0.1 + show.nod * 0.4 : 0.42 * (1 - v.glow) + (show ? show.nod * 0.08 : 0); glow.color.copy(cold).lerp(hot, v.glow); halo.opacity = Math.max(0, v.glow - 0.25) * 0.8;
+      const go = v.stride - paces, hold = lunge(game, 'kinjiro', v.x, v.z, 1.5, 2.4), P = game.player, far = Math.hypot(P.x - v.x, P.z - v.z), chase = v.mode === 'chase', stand = still || !!show && !go; paces = v.stride; moving += ((go > 0.0005 && go < 0.5 && !still ? 1 : 0) - moving) * Math.min(1, dt * 7); since = chase || v.mode === 'search' ? since + dt : 0;
+      const back = !hold && chase && game.options.scare ? Math.max(0, 1.5 - far) / (far || 1) : 0; // 顔が 大うつしに ならない ように、見た目だけ すこし はなす
+      man.position.set(hold ? hold[0] : v.x + (v.x - P.x) * back, still ? data.pedestal[1] : show ? show.y : 0, hold ? hold[1] : v.z + (v.z - P.z) * back); man.rotation.y = hold ? Math.atan2(P.x - v.x, P.z - v.z) : v.yaw;
+      // 本を 読みながら 歩く → 気づくと 首だけ ギギッと 上げる → 片手を のばして 追う。ロッカーの 前では のぞきこむ
+      const raise = since ? M.creak(since, 0.45, 3) : 1, nod = show ? show.nod : 0, close = M.soft((3 - far) / 1.8), read = { ...M.KIN.read, hx: show && show.smile ? 0.1 + nod * 0.4 : 0.42 * (1 - v.glow) + nod * 0.08, lean: nod * 0.28 };
+      const base = hold ? M.KIN.grab : chase && game.options.scare ? { ...M.scale(M.blend(M.KIN.chase, M.KIN.grab, close * 0.6), M.soft((since - 0.3) / 0.3)), hx: 0.42 - 0.54 * raise } : v.mode === 'search' && moving < 0.3 ? { ...M.KIN.peer, hy: Math.sin(time * 1.6) * 0.3 } : read;
+      kin.pose(base, M.add(M.scale(M.stomp(v.stride / CFG.kinjiro.step), still ? 0 : moving), stand ? {} : M.breathe(time, 0.5)), dt, hold ? 3 : 1.3); glow.color.copy(cold).lerp(hot, v.glow); halo.opacity = Math.max(0, v.glow - 0.25) * 0.8;
       if (lid2) { const a = futa.v.lid * -1.75, X = bx - 0.092, Z = bz - 0.37, c = Math.cos(a), q = Math.sin(a); lid2.rotation.y = a; lid2.position.set(X - (X * c + Z * q), 0, Z - (Z * c - X * q)); }
       swing = Math.max(swing, futa.v.lid); swing += ((is('box1') ? 1 : futa.v.lid) - swing) * Math.min(1, dt * 5); lid.rotation.y = -swing * 1.9;
     },

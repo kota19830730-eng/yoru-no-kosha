@@ -25,7 +25,7 @@ export const KYUSHOKU = { // scoops よそう 秒・from はじめから ある 
 };
 
 // who＝T の 名前と 回数の 名前、seat＝立つ 所、begin・end＝相手を おく・もとに もどす、tick(t, K, dt)＝毎コマ
-export function createTsukamaru(g, who, PLAN, { seat, begin, end, tick = () => {} }) {
+export function createTsukamaru(g, who, PLAN, { seat, begin, end, tick = () => {}, from }) { // from()＝手を のばして くる 相手の 場所（なければ すぐ 暗く なる）
   const v = { t: -1, kind: '', K: null }, cues = createCues(v), s = g.state, flag = who + 'Caught', words = T.tsukamaru[who]; let out = false;
   function finish(to) {
     if (out) return; out = true; const twist = v.kind === 'twist';
@@ -38,10 +38,11 @@ export function createTsukamaru(g, who, PLAN, { seat, begin, end, tick = () => {
       if (g.busy()) return; // 2重に 始めない
       const o = cry ? { wait: 0.3 } : undefined, n = s.caught[who] = (s.caught[who] || 0) + 1; s.caught.other++; if (cry) g.sound(cry); g.sound('jolt', { ...o, kind: { patrol: 'keys', statue: 'stone' }[who] || 'dishes' }); g.sound('caught', o);
       v.kind = n === 1 ? 'long' : n === 3 ? 'twist' : 'short'; const K = v.K = PLAN[v.kind];
-      g.miseba(seat, () => {
+      const show = () => g.miseba(seat, () => {
         out = false; g.whisper(''); begin(K); g.skipShow = () => { if (v.t > 1) finish(to); };
         cues.start([...K.words.map(([t, i]) => [t, () => g.whisper(words[v.kind][i])]), ...K.sounds.map(([t, name, opt]) => [t, () => g.sound(name, opt)]), ...(K.scoops || []).map(t => [t, () => g.sound('moru')]), [K.end, () => finish(to)]]);
       });
+      if (from) g.grab(who, from(), show); else show();
     },
     update(dt) { if (cues.update(dt)) tick(v.t, v.K, dt); }
   };
