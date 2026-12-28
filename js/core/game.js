@@ -81,7 +81,7 @@ export function createGame({ data, player, message, closeup, sound, onItems, onW
       if (message.isOpen()) { message.advance(); return true; }
       if (game.hiding) return !dir && game.comeOut(); // 画面を さわった だけでは 出ない
       const t = game.target(dir);
-      if (!t) return false; if (t.id === 'hide') { game.hide(t.at); return true; }
+      if (!t) return false; if (t.id === 'hide') { if (!(story.mysteries.ban && story.mysteries.ban.open(t.at))) game.hide(t.at); return true; }
       story.inspect(t); return true;
     },
     showItem(i) { const o = bag()[i]; if (o && !busy()) story.showItem(o.id); },

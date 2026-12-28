@@ -146,6 +146,21 @@ export const SOUNDS = {
     k.tone(o, t, { f: 118, to: 36, glide: 0.35, gain: 0.95, attack: 0.003, decay: 0.75 }); k.tone(o, t, { type: 'triangle', f: 196, to: 74, glide: 0.2, gain: 0.5, attack: 0.002, decay: 0.3 }); k.hiss(o, t, { f: 2600, gain: 0.9, attack: 0.002, decay: 0.09 });
     for (const [f, d] of [[932, 0], [987, 0.012], [1397, 0.004], [1480, 0.02], [1976, 0.008], [2093, 0.026]]) for (const [a, l] of [[0, 0.32], [0.19, 1.1]]) k.tone(low, t + d + a, { type: 'sawtooth', f: f * (a ? 1.06 : 0.94), to: f * (a ? 0.93 : 1.06), glide: l, gain: a ? 0.12 : 0.17, attack: 0.006, decay: l });
   },
+  // ロッカーの 中で カタ…（小さく）
+  kata(k, t, { pan = 0 } = {}) { const o = k.out(0.7, pan, 0.8); for (const [d, a] of [[0, 1], [0.09, 0.6], [0.2, 0.8]]) { k.tone(o, t + d, { type: 'triangle', f: r(270, 310), to: 170, gain: 0.2 * a, decay: 0.07 }); k.hiss(o, t + d, { f: 1700, filter: 'bandpass', q: 3, gain: 0.3 * a, decay: 0.05 }); k.tone(o, t + d, { f: 820, gain: 0.04 * a, decay: 0.16 }); } },
+  // バン！！ 鉄の とびらが いきおいよく 開いて、よこの かべに ぶつかる
+  batan(k, t, { pan = 0 } = {}) {
+    const o = k.out(0.95, pan, 0.75);
+    for (const [d, a] of [[0, 1], [0.1, 0.9]]) {
+      k.tone(o, t + d, { f: 150, to: 44, glide: 0.2, gain: 0.95 * a, attack: 0.002, decay: 0.38 }); k.tone(o, t + d, { type: 'triangle', f: 260, to: 96, glide: 0.1, gain: 0.6 * a, attack: 0.002, decay: 0.2 }); k.hiss(o, t + d, { f: 5200, to: 900, gain: 1.1 * a, attack: 0.001, decay: 0.16 });
+      for (const [f, g, l] of [[318, 0.2, 0.5], [527, 0.17, 0.62], [811, 0.14, 0.5], [1290, 0.1, 0.36], [2075, 0.07, 0.24]]) k.tone(o, t + d, { type: 'triangle', f: f * (d ? 1.04 : 1), gain: g * a, attack: 0.001, decay: l });
+    }
+    for (let i = 0; i < 6; i++) { const s = t + 0.32 + i * (0.1 - i * 0.008), a = 0.3 * (1 - i / 7); k.tone(o, s, { type: 'triangle', f: 420, to: 300, gain: a * 0.5, decay: 0.06 }); k.hiss(o, s, { f: 1900, filter: 'bandpass', q: 2, gain: a, decay: 0.05 }); } // びりびり
+  },
+  // うしろから はだしの 足音 ひた…（1歩）
+  hita(k, t, { pan = 0, vol = 1 } = {}) { const o = k.out(0.95 * vol, pan, 0.7); k.hiss(o, t, { f: 1500, to: 500, gain: 0.4, attack: 0.003, decay: 0.08 }); k.tone(o, t, { f: 140, to: 74, gain: 0.34, decay: 0.09 }); k.hiss(o, t + 0.07, { f: 2300, filter: 'bandpass', q: 2.5, gain: 0.16, attack: 0.02, decay: 0.07 }); },
+  // ふりむいた とき：つめたい 高い ひびき（大きく しない）
+  hiya(k, t) { const o = k.out(0.5, 0, 1.4); for (const [f, d] of [[1109, 0], [1175, 0.03], [1661, 0.05]]) k.tone(o, t + d, { f, to: f * 0.94, glide: 1.4, gain: 0.11, attack: 0.09, decay: 1.5 }); k.tone(o, t, { f: 98, to: 62, gain: 0.34, attack: 0.05, decay: 0.9 }); k.hiss(o, t, { f: 2600, to: 700, filter: 'bandpass', q: 1.4, gain: 0.2, attack: 0.12, decay: 1 }); },
   // ロッカーに 入る・出る（ギィ…バタン）
   hide(k, t) { const o = k.out(0.6, 0, 0.35); for (let i = 0; i < 6; i++) k.tone(o, t + i * 0.035, { type: 'triangle', f: 480 + i * 34 + r(-12, 12), gain: 0.1, decay: 0.04 }); for (const [d, a] of [[0.26, 1], [0.33, 0.35]]) { k.tone(o, t + d, { type: 'triangle', f: 190, to: 105, gain: 0.34 * a, decay: 0.13 }); k.hiss(o, t + d, { f: 1100, filter: 'bandpass', q: 2, gain: 0.4 * a, decay: 0.09 }); k.tone(o, t + d, { f: 690, gain: 0.05 * a, decay: 0.24 }); } },
   // 心ぞう（ドッ・クン）。タブレットの 小さな スピーカーでも きこえる 高さを まぜる
@@ -247,7 +262,7 @@ export function createAudio() {
     // しーん と させる（びっくりの まえ・あと）。sec 秒で もどる
     hush(sec = 3) { if (!still) return; const g = still.gain, t = kit.ctx.currentTime; wait = Math.max(wait, sec + 3); g.cancelScheduledValues(t); g.setTargetAtTime(0, t, 0.08); g.setTargetAtTime(1, t + sec, 0.9); },
     // opt.wait＝なん秒 おくらせて 鳴らすか（会話の 紙が 出ていて g.after が 止まる ときも つかえる）
-    play(name, opt) { if (name === 'hush') { this.hush(opt && opt.sec); return; } if (name === 'jolt') this.hush(2.5); if (kit && on && kit.ctx.state === 'running') SOUNDS[name](kit, kit.ctx.currentTime + 0.01 + (opt && opt.wait || 0), opt); },
+    play(name, opt) { if (name === 'hush') { this.hush(opt && opt.sec); return; } if (name === 'jolt' || name === 'batan') this.hush(2.5); if (kit && on && kit.ctx.state === 'running') SOUNDS[name](kit, kit.ctx.currentTime + 0.01 + (opt && opt.wait || 0), opt); },
     night(on) { if (wind) wind.gain.setTargetAtTime(on ? 1 : 0.12, kit.ctx.currentTime, 0.4); }, // 夜の 風と ひくい 音。ひるまは ほとんど けす
     update(dt) { if (wind && (wait -= dt) < 0) { wait = r(15, 32); this.play(Math.random() < 0.6 ? 'creak' : 'drip'); } },
     get on() { return on; },

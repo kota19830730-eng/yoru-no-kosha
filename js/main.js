@@ -54,7 +54,7 @@ function boot() {
   let data, player, floor, game, props, floorNo = 0, next = null;
   const lights = createLights(scene, { x: 0, y: 0, z: 0, color: 0x7dffb4, power: 0.8, distance: 7 });
 
-  const audio = createAudio(), sound = (n, o) => { audio.play(n, o); if (n === 'jolt' && options.sound && navigator.vibrate) navigator.vibrate(140); }; // びっくりは 手にも つたわる（できる 端末だけ）
+  const audio = createAudio(), sound = (n, o) => { audio.play(n, o); if ((n === 'jolt' || n === 'batan') && options.sound && navigator.vibrate) navigator.vibrate(140); }; // びっくりは 手にも つたわる（できる 端末だけ）
   let playing = false, begun = false, first = false; // first＝はじまりの 場面から
   const input = createInput(canvas, $('stick'), {
     onUnlock: () => setPlaying(false),
@@ -89,7 +89,7 @@ function boot() {
   let added = false, handed = false;
   function collect() {
     if (zukan.check(game.state)) added = true; const M = game.mysteries;
-    if (added && game.state.has('note') && !game.busy() && !game.hiding && whisper.hidden && !(M.patrol && M.patrol.v.mode) && !(M.odoroki && M.odoroki.v.kind) && !(M.wagon && M.wagon.v.mode) && !(M.kinjiro && M.kinjiro.v.mode === 'chase')) { added = false; onWhisper(T.zukanAdded); }
+    if (added && game.state.has('note') && !game.busy() && !game.hiding && whisper.hidden && !(M.patrol && M.patrol.v.mode) && !(M.odoroki && M.odoroki.v.kind) && !(M.ban && M.ban.v.mode) && !(M.hita && M.hita.v.mode) && !(M.wagon && M.wagon.v.mode) && !(M.kinjiro && M.kinjiro.v.mode === 'chase')) { added = false; onWhisper(T.zukanAdded); }
   }
   function stayAwake(on) {
     if (!on) { if (awake) awake.release().catch(() => {}); awake = null; return; } if (awake || asking || !navigator.wakeLock) return;

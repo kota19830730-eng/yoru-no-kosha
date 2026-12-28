@@ -8,6 +8,7 @@ import { curtainView } from './frights.js';
 import { makeKinjiro } from './figures.js';
 import { createCrowd } from './crowd.js';
 import { hideView } from './hideview.js';
+import { tobidasuView } from './tobidasu.js';
 import { CFG } from '../config.js';
 import { T } from '../text/ja.js';
 import { memo } from './papers1.js';
@@ -48,11 +49,11 @@ export function createProps1(data, game) {
   const ink = lam(0x23262b), face = new THREE.Group(); face.position.set(29.898, 2.2, -0.45); face.rotation.y = -Math.PI / 2; root.add(face); const hands = [[0.085, 0.015, 0], [0.13, 0.01, 0.003]].map(([l, w, z]) => { const q = new THREE.Group(), m = mesh(new THREE.PlaneGeometry(w, l), ink, q, 0, l / 2 - 0.01, z); m.material = ink; face.add(q); return q; }); let clock = 4 + 44 / 60;
   const crowd = createCrowd(game, keep, root);
 
-  const hides = hideView(game, keep, root, data), cloth = curtainView(game, keep, root, data), odoroki = odorokiView(game, keep, root);
+  const hides = hideView(game, keep, root, data), cloth = curtainView(game, keep, root, data), odoroki = odorokiView(game, keep, root), jump = tobidasuView(game, keep, root);
   const cold = new THREE.Color(0), hot = new THREE.Color(0xffd98a);
   return { root,
     update(dt) {
-      hides(); cloth(dt); odoroki(dt);
+      hides(dt); cloth(dt); odoroki(dt); jump(dt);
       time += dt; paper(time); inside(time); seals(); crowd(dt); if (is('friends')) clock += (6 - clock) * Math.min(1, dt * 0.55); hands[0].rotation.z = -clock * Math.PI / 6; hands[1].rotation.z = -clock * Math.PI * 2; gone.visible = is('shoes'); const v = kinjiro.v, still = v.mode === 'still', show = v.show, happy = still || !!show && show.smile; kin.smile.visible = happy; kin.stern.visible = !happy; for (const e of kin.eyes) e.visible = !still && v.glow > 0.05;
       const w = v.stride / CFG.kinjiro.step * Math.PI, s = still ? 0 : Math.sin(w);
       man.position.set(v.x, still ? data.pedestal[1] : show ? show.y : 0, v.z); man.rotation.y = v.yaw; legs[0].rotation.x = s * 0.42; legs[1].rotation.x = -s * 0.42;

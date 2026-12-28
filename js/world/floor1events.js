@@ -6,6 +6,7 @@ import { createKimi } from '../mysteries/kimi.js';
 import { createCurtain, createEcho, createPhone } from '../mysteries/frights.js';
 import { createNerves, danger } from '../mysteries/nerves.js';
 import { createOdoroki } from '../mysteries/odoroki.js';
+import { createBan } from '../mysteries/tobidasu.js';
 import { createLost } from '../mysteries/lost.js';
 import { createUtsuroi } from '../mysteries/utsuroi.js';
 import { createKasane, PAPERS } from '../mysteries/kasane.js';
@@ -25,9 +26,10 @@ export function floor1Events(g, data) {
   };
   const kinjiro = createKinjiro(g, data), kaesu = createKaesu(g, data, kinjiro), futa = createFuta(g, data), peel = createPeel(g, data, ['kinjiro']); keybox.reveal = futa.run;
   const kimi = createKimi(g, data, { kinjiro, note });
-  const nerves = createNerves(g, () => danger.kinjiro(g, kinjiro.v), () => !s.is('out') && kinjiro.v.mode !== 'chase' && !odoroki.v.kind), odoroki = createOdoroki(g, 1, data, () => !s.is('out') && s.is('metKinjiro') && ['walk', 'still'].includes(kinjiro.v.mode) && Math.abs(kinjiro.v.x - g.player.x) > 6 && nerves.v.k < 0.06);
-  const curtain = createCurtain(g, data), echo = createEcho(g, 'echo1', () => !s.is('out') && kinjiro.v.mode !== 'chase');
-  const utsuroi = createUtsuroi(g, 1, data, () => !s.is('out') && kinjiro.v.mode !== 'chase' && !odoroki.v.kind);
+  const nerves = createNerves(g, () => danger.kinjiro(g, kinjiro.v), () => !s.is('out') && kinjiro.v.mode !== 'chase' && !odoroki.v.kind && !ban.v.mode), far = () => !s.is('out') && s.is('metKinjiro') && ['walk', 'still'].includes(kinjiro.v.mode) && Math.abs(kinjiro.v.x - g.player.x) > 6 && nerves.v.k < 0.06, odoroki = createOdoroki(g, 1, data, () => far() && !ban.v.mode);
+  const ban = createBan(g, data, () => !s.is('out') && s.is('metKinjiro') && !g.dim && !odoroki.v.kind && ['walk', 'still'].includes(kinjiro.v.mode) && Math.abs(kinjiro.v.x - g.player.x) > 5.5); // きんじろうが 近い ときは 出さない
+  const curtain = createCurtain(g, data), echo = createEcho(g, 'echo1', () => !s.is('out') && !ban.v.mode && kinjiro.v.mode !== 'chase');
+  const utsuroi = createUtsuroi(g, 1, data, () => !s.is('out') && kinjiro.v.mode !== 'chase' && !odoroki.v.kind && !ban.v.mode);
   const special = {
     // むずかしい：上の 階へ もどる
     upstairs: () => {
@@ -53,7 +55,7 @@ export function floor1Events(g, data) {
   };
   if (g.mid && s.has('page') && !s.is('kinjiro')) { Object.assign(g.player, data.safe); kinjiro.reset(); } // 追われている とちゅう：ほけん室から
   return {
-    mysteries: { kaesu, futa, peel, keybox, kinjiro, kimi, curtain, odoroki, utsuroi, lost, kasane }, height: () => 0,
+    mysteries: { kaesu, futa, peel, keybox, kinjiro, kimi, curtain, odoroki, ban, utsuroi, lost, kasane }, height: () => 0,
     canSave: () => !s.is('out'), // げんかんが あいたら さいごまで ひとつづき
     start() { if (!s.has('note')) s.give('note'); if (s.is('back')) { g.after(1, () => g.say(lost.all() ? T.floor1BackAll : T.floor1Back)); return; } g.after(1, () => g.say(T.floor1Intro, () => g.closeup.open('note', note()))); },
     inspect(t) {
@@ -83,6 +85,6 @@ export function floor1Events(g, data) {
       if (!hard || !s.is('sawPole')) return 'pole';
       return s.is('sawUmbrella') ? 'code' : 'umbrella';
     },
-    update(dt) { kaesu.update(dt); futa.update(dt); peel.update(dt); nerves.update(dt); utsuroi.update(dt); odoroki.update(dt); curtain.update(dt); phone.update(dt); echo.update(dt); kinjiro.update(dt); kimi.update(dt); }
+    update(dt) { kaesu.update(dt); futa.update(dt); peel.update(dt); nerves.update(dt); utsuroi.update(dt); odoroki.update(dt); ban.update(dt); curtain.update(dt); phone.update(dt); echo.update(dt); kinjiro.update(dt); kimi.update(dt); }
   };
 }

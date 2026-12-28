@@ -30,6 +30,10 @@ export const CFG = {
   heart: { slow: 1.05, fast: 0.46 }, feint: { first: [28, 50], again: [45, 85], after: 22, times: 5 },
   // 遊ぶたびに かわる びっくり：はじめて・つぎの 秒、1つの 階での 回数、できない とき もう1つへ かえる 秒、まりの 大きさ
   odoroki: { first: [16, 40], again: [30, 65], times: 2, swap: 9, ball: 0.11 },
+  // ロッカーから バン！！（1階）：はじめての 秒、鳴りだす きょり、しずかに する 秒、とび出す きょり、にげる 速さ
+  ban: { first: 14, see: 5.4, quiet: 1.7, from: 2.35, speed: 4 },
+  // うしろの 足音（2階）：はじめての 秒、足音の 数と 間、立つ きょり、見つめる 秒
+  hita: { first: 22, steps: 6, beat: 0.62, gap: 1.6, hold: 1.4 },
   // 目を はなすと 変わる 学校：階ごとの 数、ちゃんと 見た きょり・秒、見えない 向き（小さいほど うしろ）・秒、つぎまでの 秒、とびらの すきま
   utsuroi: { times: { 3: 4, 2: 3, 1: 2 }, see: 5, look: 0.5, hidden: 0.35, away: 1.6, gap: 12, ajar: 0.34 },
   fog: { color: 0x070b17, density: 0.085 },

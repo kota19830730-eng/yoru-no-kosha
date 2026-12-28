@@ -5,6 +5,7 @@ import { batch } from './builder.js';
 import { createSeals } from './seals.js';
 import { makeBust } from './figures.js';
 import { odorokiView } from './odoroki.js';
+import { tobidasuView } from './tobidasu.js';
 import { handView, statueView } from './frights.js';
 import { booksView, bowView } from './miseba.js';
 import { T } from '../text/ja.js';
@@ -34,11 +35,11 @@ export function createProps2(data, game, floor) {
   const orb = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: keep(TX.moon()), color: 0xffe2a0, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }))); root.add(orb);
   const seals = createSeals(data.seals, data.sealTurn, T.seals2, ['shelf', 'portrait'], keep, root, game.mysteries.peel);
 
-  const hand = handView(game, keep, root), statue = statueView(game, keep, root), odoroki = odorokiView(game, keep, root), books = booksView(game, keep, root), bow = bowView(data, game, keep, root, floor);
+  const hand = handView(game, keep, root), statue = statueView(game, keep, root), odoroki = odorokiView(game, keep, root), jump = tobidasuView(game, keep, root), books = booksView(game, keep, root), bow = bowView(data, game, keep, root, floor);
   let time = 0;
   return { root,
     update(dt) {
-      hand(dt); statue(dt); odoroki(dt); const moved = game.mysteries.utsuroi.v.done['2_busts']; if (moved) for (const m of busts) m.rotation.y = Math.atan2(moved.to[0] - m.position.x, moved.to[1] - m.position.z);
+      hand(dt); statue(dt); odoroki(dt); jump(dt); const moved = game.mysteries.utsuroi.v.done['2_busts']; if (moved) for (const m of busts) m.rotation.y = Math.atan2(moved.to[0] - m.position.x, moved.to[1] - m.position.z);
       books(dt); bow.update(); time += dt; seals(); const solved = is('portrait'), p = game.player;
       for (const q of faces) {
         let u = 0, v = 0;

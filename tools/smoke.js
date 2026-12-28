@@ -55,7 +55,7 @@ const KANJI = '一右雨円王音下火花貝学気九休玉金空月犬見五�
     let pg = null, th = null;
     const message = { isOpen: () => !!pg, open(p, t) { pg = [...p]; th = t; log.push(...p); }, advance() { pg.shift(); if (!pg.length) { const f = th; pg = th = null; if (f) f(); } } };
     const closeup = { kind: '', api: null, isOpen: () => !!closeup.kind, open(k, a) { closeup.kind = k; closeup.api = a; }, close() { closeup.kind = ''; } };
-    const game = createGame({ data, player, message, closeup, sound: n => { sounds.push(n); heard.add(n); if (n === 'jolt' && !scare) ok(false, 'びっくり なしなのに 大きな音'); if (!scare && ['gasp', 'koeN', 'koeA', 'koeMu', 'koeKusu'].includes(n)) ok(false, 'びっくり なしなのに おばけの 声', n); }, onItems() {}, onWhisper: w => whispers.push(w), options: { scare, vary: false, random: () => 0.34, ...more }, events: { 4: floor4Events, 3: floor3Events, 2: floor2Events, 1: floor1Events }[floor], carry, onLeave: n => left.push(n), onEnd: () => left.push('end') });
+    const game = createGame({ data, player, message, closeup, sound: n => { sounds.push(n); heard.add(n); if ((n === 'jolt' || n === 'batan') && !scare) ok(false, 'びっくり なしなのに 大きな音'); if (!scare && ['gasp', 'koeN', 'koeA', 'koeMu', 'koeKusu'].includes(n)) ok(false, 'びっくり なしなのに おばけの 声', n); }, onItems() {}, onWhisper: w => whispers.push(w), options: { scare, vary: false, random: () => 0.34, ...more }, events: { 4: floor4Events, 3: floor3Events, 2: floor2Events, 1: floor1Events }[floor], carry, onLeave: n => left.push(n), onEnd: () => left.push('end') });
     const read = () => { while (message.isOpen()) message.advance(); };
     // 2秒 いじょう 待つ ときは、見せ場（ことばと おふだが つづく ことも ある）が おわって おちつくまで 待つ
     const tick = () => { game.update(1 / 30); read(); }, run = s => { let was = false; for (let i = 0; i < s * 30; i++) { tick(); was = was || game.showing; } if (s < 2 || !was) return; for (let i = 0, calm = 0; i < 1800 && calm < 60; i++) { tick(); calm = game.showing || game.busy() ? 0 : calm + 1; } };
@@ -66,14 +66,14 @@ const KANJI = '一右雨円王音下火花貝学気九休玉金空月犬見五�
   }
   // 遊ぶたびに かわる びっくり
   {
-    const N = '遊ぶたび：', ready = (P, f) => { P.read(); for (const q of ['chime', 'girl', 'metKinjiro', 'locker', 'patrol', 'hand', 'thud']) P.game.state.set(q); if (f !== 1) P.game.mysteries[f === 3 ? 'patrol' : 'statue'].v[f === 3 ? 'times' : 'caught'] = 99; if (f === 1) P.game.mysteries.kinjiro.still(); };
+    const N = '遊ぶたび：', ready = (P, f) => { P.read(); for (const q of ['chime', 'girl', 'metKinjiro', 'locker', 'patrol', 'hand', 'thud', 'ban', 'hita']) P.game.state.set(q); if (f !== 1) P.game.mysteries[f === 3 ? 'patrol' : 'statue'].v[f === 3 ? 'times' : 'caught'] = 99; if (f === 1) P.game.mysteries.kinjiro.still(); };
     const hall = (P, x = 12, yaw = -Math.PI / 2) => Object.assign(P.player, { x, z: 1.5, yaw, pitch: 0, vx: 0, vz: 0 }), done = { 3: new Set(), 2: new Set(), 1: new Set() }, stuck = [], shots = new Set();
     for (let n = 0; n < 60; n++) for (const f of [3, 2, 1]) {
       const P = play({ floor: f, carry: f === 3 ? undefined : { items: ['note'], flags: [] }, more: { vary: true, random: Math.random, onSeen: k => shots.add(k) } }), o = P.game.mysteries.odoroki; P.run(2); ready(P, f);
       for (const c of [...o.cards]) { hall(P); if (!o.begin(c)) { stuck.push(f + c.kind); continue; } done[f].add(c.kind); o.cards.length = 0; if (c.kind === 'window') hall(P, o.v.x + 1); P.run(3); P.player.yaw += Math.PI; P.run(4); hall(P, 20); P.run(26); if (P.game.dim > 0) P.run(2.5); /* 「ふり」の 暗さが 重なった とき */ if (o.v.kind || o.v.show || P.game.dim > 0) stuck.push(f + c.kind + ' おわらない'); }
     }
     ok(shots.size === 7, '図かん：びっくりは 7つとも 見られる', [...shots].join());
-    ok(!stuck.length, N + 'どれも 始まって おわる', [...new Set(stuck)].join()); ok(done[3].size === 7 && done[2].size === 6 && done[1].size === 7, N + 'ぜんぶの しゅるいが 出る', [3, 2, 1].map(f => done[f].size).join());
+    ok(!stuck.length, N + 'どれも 始まって おわる', [...new Set(stuck)].join()); ok(done[3].size === 7 && done[2].size === 5 && done[1].size === 7, N + 'ぜんぶの しゅるいが 出る', [3, 2, 1].map(f => done[f].size).join());
     let same = 0; for (let n = 0; n < 50; n++) for (const f of [3, 2, 1]) { const last = { [f]: ['dash', 'dark'] }, P = play({ floor: f, carry: f === 3 ? undefined : { items: ['note'], flags: ['odo_ball', 'odo_window'] }, more: { vary: true, random: Math.random, last } }); if (P.game.mysteries.odoroki.cards.some(c => last[f].includes(c.kind)) || P.game.mysteries.odoroki.cards.length !== 2) same++; } ok(!same, N + 'まえと 同じ ものは 出ない');
     for (const scare of [true, false]) { const got = []; if (!scare) shots.clear(); for (const f of [3, 2, 1]) { const P = play({ scare, floor: f, carry: f === 3 ? undefined : { items: ['note'], flags: [] }, more: { vary: true, random: Math.random, onOdoroki: (a, k) => got.push(a + k[k.length - 1]), onSeen: k => shots.add(k) } }); P.run(2); ready(P, f); for (let i = 0; i < 40; i++) { hall(P, 8 + i % 3 * 4, i % 2 ? Math.PI / 2 : -Math.PI / 2); P.run(5); } } if (!scare) ok(!shots.size, '図かん：びっくり なしなら のらない'); ok(got.length === (scare ? 6 : 0), N + (scare ? '歩いていると 階ごとに 2つ 出る' : 'びっくり なしなら 出ない'), got.join()); }
   }
@@ -111,7 +111,7 @@ const KANJI = '一右雨円王音下火花貝学気九休玉金空月犬見五�
   // 目を はなすと 変わる 学校
   {
     const N = '目を はなすと：', KIND = { 3: 'chairs,door,paper,poster', 2: 'busts,door,poster', 1: 'poster' }, bad = [], kinds = { 3: new Set(), 2: new Set(), 1: new Set() };
-    const make = (f, scare = true, flags = []) => { const P = play({ scare, floor: f, carry: f === 3 && !flags.length ? undefined : { items: ['note'], flags }, more: { vary: true, random: Math.random } }), M = P.game.mysteries; P.run(2); P.read(); for (const q of ['chime', 'girl', 'metKinjiro', 'locker', 'hand', 'thud']) P.game.state.set(q); if (f !== 1) M[f === 3 ? 'patrol' : 'statue'].v[f === 3 ? 'times' : 'caught'] = 99; else M.kinjiro.still(); M.odoroki.cards.length = 0; return P; };
+    const make = (f, scare = true, flags = []) => { const P = play({ scare, floor: f, carry: f === 3 && !flags.length ? undefined : { items: ['note'], flags }, more: { vary: true, random: Math.random } }), M = P.game.mysteries; P.run(2); P.read(); for (const q of ['chime', 'girl', 'metKinjiro', 'locker', 'hand', 'thud', 'ban', 'hita']) P.game.state.set(q); if (f !== 1) M[f === 3 ? 'patrol' : 'statue'].v[f === 3 ? 'times' : 'caught'] = 99; else M.kinjiro.still(); M.odoroki.cards.length = 0; return P; };
     // 物の 前に 立って 見る → 背を むける
     const look = (P, q, away) => { const [x, z] = q.at[q.at.length - 1], px = q.room ? (q.room[0] + q.room[1]) / 2 : x, pz = q.room ? Math.max(-7, Math.min(-1.2, z + 2)) : 2; Object.assign(P.player, { x: px, z: pz, yaw: Math.atan2(px - x, pz - z), pitch: 0, vx: 0, vz: 0 }); P.run(0.8); if (away) { const c = q.at.reduce((a, b) => [a[0] + b[0] / q.at.length, a[1] + b[1] / q.at.length], [0, 0]); Object.assign(P.player, { x: q.room ? 12 : px, z: 1.5 }); if (q.room) P.player.z = 1.8; P.player.yaw = Math.atan2(c[0] - P.player.x, c[1] - P.player.z); P.run(2.2); } };
     for (let n = 0; n < 40; n++) for (const f of [3, 2, 1]) {
@@ -401,6 +401,22 @@ const KANJI = '一右雨円王音下火花貝学気九休玉金空月犬見五�
     }
     ok([...goals].every(k => k === '' || (T.hintsHard[k] || T.hints[k])?.length) && Object.keys(T.hintsHard).filter(k => k !== 'stairs' && !/^at_(teacher|locker|song|exit)$/.test(k)).every(k => goals.has(k)), N + 'ヒントの 文が ぜんぶ つかわれる', Object.keys(T.hintsHard).filter(k => !goals.has(k)).join(' '));
     ok(CFG.player.speed > CFG.kinjiroHard.chase && CFG.player.speed > CFG.statueHard.speed, N + '歩けば にげきれる 速さ');
+  }
+  // ロッカーから バン！！（1階）と、うしろの 足音（2階）
+  {
+    const N = 'とび出す・うしろ：', make = (f, scare = true, flags = [], vary = true) => { const P = play({ scare, floor: f, carry: { items: ['note'], flags: ['metKinjiro', ...flags] }, more: { vary, random: Math.random } }), M = P.game.mysteries; P.run(2); P.read(); P.closeup.close(); M.odoroki.cards.length = 0; M.utsuroi.cards.length = 0; for (const q of ['hand', 'echo1', 'echo2']) P.game.state.set(q); if (f === 1) M.kinjiro.still(); else M.statue.v.caught = 99; return P; };
+    // ろうかを 行ったり 来たり。each＝1こまごと
+    const walk = (P, a, b, sec, each = () => {}) => { let to = b; for (let i = 0; i < sec * 30; i++) { const d = to - P.player.x; if (Math.abs(d) < 0.2) to = to === a ? b : a; Object.assign(P.player, { z: 1.5, yaw: d > 0 ? -Math.PI / 2 : Math.PI / 2, pitch: 0 }); P.player.x += Math.sign(d) * 2 / 30; P.game.update(1 / 30); P.read(); if (each(P)) return true; } return false; }, bad = [], seen = new Set();
+    for (let n = 0; n < 60; n++) {
+      const P = make(1), v = P.game.mysteries.ban.v; P.player.x = 1; walk(P, 1, 20, 90, () => { if (v.mode === 'out' && v.t < 0.1) { seen.add(v.at); const d = Math.hypot(v.at - P.player.x, 0.5 - P.player.z), c = ((v.at - P.player.x) * -Math.sin(P.player.yaw)) / d; if (d < 0.7 || d > 3.6 || c < 0.7) bad.push('見えない ' + d.toFixed(1)); } });
+      const c = q => P.sounds.filter(w => w === q).length; if (c('batan') !== 1 || c('gasp') !== 1 || !P.game.state.is('ban') || v.mode || v.show || v.door || !P.whispers.includes(T.banGone)) bad.push('バン ' + c('batan') + v.mode);
+      const Q = make(2), w = Q.game.mysteries.hita.v; Q.player.x = 2; let turned = false; for (let k = 0; k < 6 && !turned; k++) { if (!walk(Q, 2, 24, 60, () => w.mode === 'follow')) break; const back = Math.sin(Q.player.yaw); for (let i = 0; i < 30 * 8 && w.mode === 'follow' && !turned; i++) { const x = Q.player.x - back * 2 / 30; if (x > 1 && x < 25) Q.player.x = x; Q.game.update(1 / 30); Q.read(); turned = w.steps >= 2 + n % 5; } } if (!turned) { bad.push('足音が 来ない'); continue; }
+      Q.sounds.length = 0; Q.player.yaw += Math.PI; Q.run(0.2); const far = Math.hypot(w.x - Q.player.x, w.z - Q.player.z); if (!w.show || far < 1.1 || far > 2.4 || !isFree(w.x, w.z, 0.2, Q.data.colliders)) bad.push('うしろに いない ' + far.toFixed(1)); Q.run(4); if (w.show || w.mode || Q.sounds.includes('jolt') || !Q.sounds.includes('hiya')) bad.push('きえない ' + [w.show, w.mode, w.t.toFixed(1), Q.sounds.slice(-6)]); Q.sounds.length = 0; walk(Q, 2, 24, 60); if (Q.sounds.includes('hita')) bad.push('2回目');
+    }
+    ok(!bad.length && seen.size === 3, N + '1回だけ・見える 所に 出て おわる', [...new Set(bad)].join(' / ') + [...seen]);
+    for (const f of [1, 2]) { const P = make(f, false); P.player.x = 2; walk(P, 2, 20, 90); ok(!['kata', 'batan', 'hita', 'hiya'].some(q => P.sounds.includes(q)), N + f + '階・びっくり なしでは 出ない'); }
+    { const P = make(1), b = P.game.mysteries.ban; Object.assign(P.player, { x: 10.4, z: 1.3 }); b.start(10.4); P.run(0.3); P.game.act([0, -0.196, -0.98]); ok(b.v.mode === 'out' && !P.game.hiding, N + '鳴っている ロッカーを あけると とび出す'); P.run(6); P.game.act([0, -0.196, -0.98]); ok(!!P.game.hiding, N + 'そのあとは また かくれられる'); }
+    { const P = make(1), b = P.game.mysteries.ban, k = P.game.mysteries.kinjiro.v; Object.assign(P.player, { x: 14, z: 1.5, yaw: Math.PI / 2 }); b.start(10.4); P.run(0.3); Object.assign(k, { x: 19, z: 1.5, yaw: -Math.PI / 2, mode: 'chase' }); P.run(0.3); ok(!b.v.mode && !P.game.state.is('ban'), N + '追われている ときは やめる'); Object.assign(P.player, { x: 10.4, z: 1.3 }); P.game.act([0, -0.196, -0.98]); ok(!!P.game.hiding, N + 'にげこめる'); }
   }
   // ---- こわい 相手：見まわりの かげ・石こうの 人・うしろの もけい
   for (const hard of [false, true]) {

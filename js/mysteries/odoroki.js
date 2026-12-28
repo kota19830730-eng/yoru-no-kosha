@@ -5,7 +5,7 @@ import { isFree } from '../core/collision.js';
 
 // だれが 出るか。石こうの 人・見まわりの かげは、本人が いる 階では 出さない（こわい 相手と まちがえる）
 export const WHO = { window: ['girl'], ceiling: ['girl'], dash: ['girl', 'watcher'], dark: ['girl', 'watcher', 'statue', 'jintai'], behind: ['girl', 'statue', 'jintai'], hands: [], ball: [] };
-const HOME = { 3: ['watcher', 'jintai'], 2: ['statue'], 1: [] }, NOT = { 3: [], 2: ['hands'], 1: [] }; // 2階には 手形の びっくりが もう ある
+const HOME = { 3: ['watcher', 'jintai'], 2: ['statue'], 1: [] }, NOT = { 3: [], 2: ['hands', 'behind'], 1: [] }; // 2階には 手形と、うしろの 足音（tobidasu.js）が もう ある
 export const KINDS = Object.keys(WHO);
 
 // calm()＝いま おどろかせて よいか
