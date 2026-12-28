@@ -1,14 +1,17 @@
 // おばけ図かんの ページ（ノートの つづき・題の 画面からも 開く）。左に 写真、右に くわしい こと。写真は tools/zukan.js で 撮った もの。
 import { T } from '../text/ja.js';
-import { write } from '../world/ink.js';
+import { write, inkWidth } from '../world/ink.js';
 import { SCARES } from '../core/zukan.js';
 import { make, FLOWER } from './closeup.js';
 
 const photo = (id, name) => { const i = make('img'); i.src = 'img/zukan/' + id + '.jpg'; i.alt = name; i.draggable = false; return i; };
-// けいせんの 上に 手書きの メモ
-function memo(lines) {
+// けいせんの 上に 手書きの メモ。truth＝わけを 知った：うわさに 線を 引いて、赤えんぴつで「ほんとうは…」
+function memo(all, truth) {
+  const lines = truth ? [all[0], T.zukanTruth, ...truth] : all;
   const w = 430, s = 25, c = make('canvas', 'zmemo'), g = c.getContext('2d'); c.width = w * 2; c.height = (lines.length * 41 + 8) * 2; g.scale(2, 2); c.setAttribute('role', 'img'); c.setAttribute('aria-label', lines.join('。'));
-  lines.forEach((l, i) => { const y = 22 + i * 41; g.strokeStyle = 'rgba(134,167,141,.9)'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(0, y + 18); g.lineTo(w, y + 18); g.stroke(); g.fillStyle = '#23262b'; write(g, l, 4, y, s, { seed: 9 + i * 4 + l.length, wild: 0.45, align: 'left' }); });
+  lines.forEach((l, i) => { const y = 22 + i * 41; g.strokeStyle = 'rgba(134,167,141,.9)'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(0, y + 18); g.lineTo(w, y + 18); g.stroke(); g.fillStyle = !truth ? '#23262b' : i ? '#a8321f' : '#4d483d'; write(g, l, !i ? 58 : truth && i > 1 ? 30 : 4, y, s, { seed: 9 + i * 4 + l.length, wild: 0.45, align: 'left' });
+    if (!i) write(g, T.zukanRumor, 2, y + 4, 16, { seed: 4, wild: 0.4, align: 'left' });
+    if (truth && !i) { const e = 62 + inkWidth(l, s); g.strokeStyle = '#a8321f'; g.lineWidth = 2.2; g.lineCap = 'round'; g.beginPath(); g.moveTo(54, y + 4); g.bezierCurveTo(54 + (e - 54) * 0.3, y - 4, 54 + (e - 54) * 0.7, y + 7, e, y); g.stroke(); } });
   return c;
 }
 
@@ -28,10 +31,10 @@ export function zukanPage(el, { zukan, page, go, note = true, scare = true, soun
   if (page === 'ghosts') {
     const left = make('div', 'zleft'), grid = make('div', 'zgrid'), right = make('div', 'zright');
     const show = (id, i) => {
-      cards.forEach((b, k) => b.setAttribute('aria-pressed', k === i)); const t = T.zukan[id], met = zukan.met(id), pic = make('div', 'zbig' + (met ? '' : ' no')); pic.append(met ? photo(id, t.name) : make('b', '', '？'));
+      cards.forEach((b, k) => b.setAttribute('aria-pressed', k === i)); const t = T.zukan[id], met = zukan.met(id), pic = make('div', 'zbig' + (met ? '' : ' no')); pic.append(met ? photo(id, t.name) : make('b', '', '？')); if (met && zukan.friend(id)) pic.append(make('i', 'zfriend', T.zukanFriend));
       const facts = make('div', 'zfacts'), dl = make('dl'); facts.append(make('h3', '', met ? t.name : '？？？'), dl);
       for (const [k, v] of met ? [[T.zukanWhere, t.where], [T.zukanSound, t.sound], [T.zukanTimes, T.zukanNights.replace('#', met)]] : [[T.zukanWhere, t.where.split('の')[0]]]) dl.append(make('dt', '', k), make('dd', '', v));
-      const top = make('div', 'ztop'); top.append(pic, facts); right.replaceChildren(top, met ? memo(t.memo) : make('p', 'zhint', id === 'watcher' && !scare ? T.zukanScareOnly : t.hint));
+      const top = make('div', 'ztop'); top.append(pic, facts); right.replaceChildren(top, met ? memo(t.memo, zukan.knows(id) && t.truth) : make('p', 'zhint', id === 'watcher' && !scare ? T.zukanScareOnly : t.hint));
     };
     const cards = GHOSTS.map((id, i) => {
       const met = zukan.met(id), b = make('button', 'zcard' + (met ? '' : ' no')); b.dataset.id = id; b.append(met ? photo(id, '') : make('i', 'zq', '？'), make('b', '', met ? T.zukan[id].name : '？？？')); if (zukan.isFresh('g_' + id)) b.append(make('i', 'znew', T.zukanNew));

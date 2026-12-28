@@ -9,6 +9,8 @@ import { write } from '../world/ink.js';
 import { nametag, mirror } from './closeup4.js';
 import { give, kasane } from './closeup5.js';
 import { nameplate } from './closeup6.js';
+import { meibo } from './closeup7.js';
+import { duet, odoru, egao, ehon } from './closeup8.js';
 import { zukanPage, tabs } from './zukan.js';
 
 export const pathOf = s => s.path.map(([c, ...p]) => c + p.join(' ')).join('') + 'Z';
@@ -107,7 +109,7 @@ function jintai(el, api, close) {
 export const FLOWER = '<svg class="maru" viewBox="0 0 64 64" fill="none" stroke="#b9472f" stroke-width="2.6" stroke-linecap="round"><path d="M33 32c2-4-5-6-7-1s4 10 10 7 7-13-1-17-19 3-17 14 14 17 23 11"/><path d="M43 18c4-9 15-4 10 5 9 0 10 11 1 13 5 8-4 15-11 9-1 9-13 10-15 1-7 6-16-2-11-9-9-2-8-13 1-13-5-9 6-15 11-7 2-9 13-8 14 1"/></svg>';
 const STAR = '<svg class="star" viewBox="0 0 64 64" fill="none" stroke="#b9472f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 57 31 7l17 51L6 25l53-1-46 34"/></svg>';
 // 7行目が かわる 山場では、下の ボタンは「とじる」だけ
-function note(el, { done, known, seven, eighth, star, hint, lost = [] }, close, sound, more) {
+function note(el, { done, known, seven, eighth, star, hint, lost = [], asks: wish, leaves }, close, sound, more) {
   const book = make('div', 'book'), list = make('ol'), asks = []; book.append(make('h2', '', T.noteTitle)); if (star) book.firstChild.insertAdjacentHTML('beforeend', STAR);
   T.noteLines.forEach((line, i) => {
     const t = i === 6 || i < known ? line : null;
@@ -117,13 +119,13 @@ function note(el, { done, known, seven, eighth, star, hint, lost = [] }, close, 
     if (done[i]) { li.classList.add('done'); li.insertAdjacentHTML('beforeend', FLOWER); } list.append(li);
   });
   if (eighth) { const li = make('li', 'eight'), c = make('canvas', 'word'), g = c.getContext('2d'); c.width = 520; c.height = 60; g.fillStyle = '#5f7f45'; write(g, T.noteEight, 4, 30, 46, { seed: 83, wild: 0.7, align: 'left' }); c.setAttribute('role', 'img'); c.setAttribute('aria-label', T.noteEight); li.append(c); list.append(li); }
-  book.append(list, make('p', 'end', seven ? T.noteFootSeven : lost.length ? T.noteLost + lost.map(w => T.lostWho[w]).join('、') : T.noteFoot)); if (hint) { const h = make('button', 'slip', T.hint); h.id = 'askHint'; h.addEventListener('click', hint); asks.push(h); } el.append(book, tabs(more.zukan, 'note', more.go, close, { more: asks, only: seven }));
+  book.append(list, make('p', 'end', seven ? T.noteFootSeven : lost.length ? T.noteLost + lost.map(w => T.lostWho[w]).join('、') : T.noteFoot)); if (!seven && (wish || leaves)) book.append(make('p', 'end wish', [wish && T.noteAsks.replace('#', wish[0]).replace('#', wish[1]), leaves && T.noteLeaves.replace('#', leaves[0]).replace('#', leaves[1])].filter(Boolean).join('　'))); if (hint) { const h = make('button', 'slip', T.hint); h.id = 'askHint'; h.addEventListener('click', hint); asks.push(h); } el.append(book, tabs(more.zukan, 'note', more.go, close, { more: asks, only: seven }));
   return { key(code) { if (code === 'KeyH' && hint) hint(); else if (code === 'KeyE' || code === 'Enter' || code === 'Space') close(); } };
 }
 
 // 図かん。ノートの ページを めくって 開く（more.go が ページを かえる）
 const zukan = (el, api, close, sound, more) => zukanPage(el, { ...more, page: api.page, scare: more.scare(), sound }, close);
-const VIEWS = { zukan, piano, jintai, note, card, shelf, sketch, record, pole, keybox, nametag, mirror, give, kasane, nameplate };
+const VIEWS = { zukan, piano, jintai, note, card, shelf, sketch, record, pole, keybox, nametag, mirror, give, kasane, nameplate, meibo, duet, odoru, egao, ehon };
 export function createCloseup(el, { onChange, sound, zukan: book, scare = () => true }) {
   let view = null, born = 0, noteApi = null;
   const more = { zukan: book, scare, go: page => page === 'note' ? me.open('note', noteApi) : me.open('zukan', { page }) };

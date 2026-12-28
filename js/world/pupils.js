@@ -34,7 +34,7 @@ export const CLASS = [
 const MOOD = { calm: [0, 0, 0, 0], bright: [0.1, 0.7, 0, 0], scared: [1, 0.5, 0, -0.1], naughty: [-1, -0.2, 0.15, 0.08], giggle: [0.2, 0.4, 0.8, 0], cool: [-0.35, 0, 0, 0.1], sleepy: [0.3, 0.5, 0, 0.15] };
 // 話の すすみぐあいで かわる、2人（a・b）の 気もち。だれかが 話すたびに 1つ すすむ。[a, b]。MOOD と 同じ ならび
 const FEEL = { ask: [0.3, 0.85, 0.06, -0.03], tell: [0.55, 0.65, 0.16, -0.05], secret: [-0.3, 0.05, 0.2, 0.1], fear: [1, 0.75, 0, -0.1], fun: [0.1, 0.35, 0.34, 0], hear: [0.25, 0.45, 0.08, 0], bye: [0.15, 0.55, 0.46, 0], rest: [0.05, 0.1, 0.12, 0.02] };
-const STORY = [['rest', 'rest'], ['ask', 'hear'], ['fun', 'tell'], ['secret', 'hear'], ['fun', 'fear'], ['bye', 'bye']], MORNING = [['rest', 'rest'], ['bye', 'fun'], ['hear', 'ask'], ['secret', 'fun']];
+const STORY = [['rest', 'rest'], ['ask', 'hear'], ['fun', 'tell'], ['secret', 'hear'], ['fun', 'fear'], ['bye', 'bye']], MORNING = [['rest', 'rest'], ['bye', 'fun'], ['hear', 'fear'], ['secret', 'fear'], ['ask', 'ask']];
 const { sin, cos, max, min, abs, PI } = Math, mix = (a, b, t) => a + (b - a) * t;
 
 export function createPupils(root, keep) {

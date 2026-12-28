@@ -5,6 +5,7 @@ import { T } from '../text/ja.js';
 import { CFG } from '../config.js';
 import { isFree } from '../core/collision.js';
 import { facing, pan } from './frights.js';
+import { giveLeaf } from './onegai.js';
 import { createTsukamaru, KYUSHOKU } from './tsukamaru.js';
 
 export const FUDA = ['ba', 'tsu', 'yo'], KANA = { ba: 'ば', tsu: 'つ', yo: 'よ' }, NAME = ['yo', 'tsu', 'ba'];
@@ -16,7 +17,7 @@ export function createYotsuba(g, data) {
   const all = () => FUDA.every(got);
   function meet() {
     phase = 'talk'; v.talk = true;
-    g.say(T.yotsubaAsk, () => { v.calm = true; g.sound('snap'); g.after(1.5, () => { g.sound('hop'); g.say([...T.yotsubaMeet, ...(s.is('cart') ? T.yotsubaCart : [])], () => { s.set('eighth'); g.sound('page'); g.after(0.9, () => { g.sound('solve'); g.say(T.yotsubaWrite, () => { g.after(0.4, () => g.leaveTo3()); }); }); }); }); });
+    g.say(T.yotsubaAsk, () => { v.calm = true; g.sound('snap'); g.after(1.5, () => { g.sound('hop'); g.say([...T.yotsubaMeet, ...(s.is('cart') ? T.yotsubaCart : [])], () => { s.set('eighth'); g.sound('page'); g.after(0.9, () => { g.sound('solve'); g.say([...T.yotsubaWrite.slice(0, 2), ...T.leaf.gift, ...giveLeaf(g, 4), ...T.yotsubaWrite.slice(2)], () => { g.after(0.4, () => g.leaveTo3()); }); }); }); }); });
   }
   return {
     v, got, all, held: () => FUDA.filter(id => got(id) && !v.slots.includes(id)),
@@ -66,7 +67,7 @@ export function createWagon(g, data, ready) {
     if (!v.mode) {
       if (!hall || p.x < 1.5 || p.x > 24.5 || !ready() || v.times >= K.times || (left -= dt) > 0) return;
       v.mode = 'warn'; v.times++; t = 0; step = 0; v.seen = 0; const back = Math.sin(p.yaw) > 0 ? 1 : -1, room = back > 0 ? 25 - p.x : p.x - 1; v.dir = room > 6 ? -back : back; s.set('cart'); // せなかがわから 来る
-      g.whisper(s.is('cartTold') ? T.cartAgain : T.cartFirst); s.set('cartTold'); return;
+      g.whisper(s.is('cartTold') ? T.cartAgain : g.options.knows && g.options.knows('yotsuba') ? T.cartKnown : T.cartFirst); s.set('cartTold'); return;
     }
     t += dt; const sound = far => { if ((step -= dt) <= 0) { step = 0.95; g.sound('wagon', { pan: pan(p, v.mode === 'warn' ? p.x - v.dir * 9 : v.x, v.z), vol: Math.max(0.25, 1 - far / 13) }); } };
     if (v.mode === 'warn') { sound(9 - t); if (t > K.warn) { v.mode = 'roll'; v.x = Math.max(0.9, Math.min(25.1, p.x - v.dir * K.from)); v.z = p.z > 1.5 ? 0.95 : 2.1; } return; }

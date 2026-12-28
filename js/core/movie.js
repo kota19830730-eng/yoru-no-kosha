@@ -10,7 +10,7 @@ const HALL = { px: 5.3, py: 1.5, pz: 2.45, yaw: -0.36, pitch: -0.07, zoom: 0.62,
 // crowd 子どもたち（1放課後 2朝）・chase 走る 2人・leave みんな 帰る・bye 友だちが 帰る・hand 手を ふる・door 前の とびら・gaya がやがやの 大きさ
 // zoom 画角（小さいほど よる）・moon 夜の 明るさ
 // run みんなが にげる・last さいごの 子が にげる・wave 手を ふる・fall ころぶ・note つくえの ノート
-const NIGHT = { day: 0, dusk: 0, lid: 0, fade: 0, white: 0, lamp: 0, kid: 0, run: 0, last: 0, wave: 0, fall: 0, note: 0, cast: 0, zoom: 1, moon: 0, crowd: 0, chase: 0, leave: 0, bye: 0, hand: 0, door: 0, gaya: 0 };
+const NIGHT = { day: 0, dusk: 0, lid: 0, fade: 0, white: 0, lamp: 0, kid: 0, run: 0, last: 0, wave: 0, fall: 0, note: 0, seat: 0, here: 0, raise: 0, cup: 0, teach: 0, cast: 0, zoom: 1, moon: 0, crowd: 0, chase: 0, leave: 0, bye: 0, hand: 0, door: 0, gaya: 0 };
 const line = (o, extra = {}) => ({ say: o[1], who: o[0], ...extra });
 
 // scare＝びっくり演出 あり、again＝2回目
@@ -45,7 +45,20 @@ export function opening({ scare = true, again = false } = {}) {
   ];
 }
 
-// eighth＝4階の 子に 会った
+// 朝の 出せき（よつばを つれて きた とき）。seat＝みんな せきに いる・here よつばの うっすら・raise 手を あげる・cup 空の カップ・teach 教だんの 先生（1 みんなを 見る 2 名ぼを 見る 3 にっこり うなずく）
+// FRONT＝前の 子の よこから 先生を のぞく
+const FRONT = { px: 8.35, py: 1.22, pz: -3.74, yaw: W + 0.03, pitch: 0.025, zoom: 0.4 };
+const rollCall = L => [
+  { sec: 1.3, to: { fade: 1, white: 1, gaya: 0 }, over: 1.1, sound: ['chime', { vol: 0.6 }] },
+  { sec: 1.4, set: { crowd: 0, seat: 1, teach: 1 }, to: { fade: 0 }, over: 1.2 },
+  line(L.roll, { sec: 3.4, to: FRONT, over: 2.2, center: true }), line(L.more, { sec: 4.2, set: { teach: 2 } }), { sec: 1.6, set: { teach: 1 }, to: { px: SEAT.px, py: SEAT.py, pz: SEAT.pz, yaw: 1.02, pitch: -0.05, zoom: 0.78 }, over: 1.8, center: true }, line(L.none, { sec: 1.8, to: { here: 1 }, over: 2.2 }),
+  line(L.yes, { sec: 3.4, to: { raise: 1 }, over: 0.7, sound: ['koeWa', { vol: 0.5 }] }), line(L.heard), line(L.here, { sec: 3.2 }), { sec: 3.4, set: { teach: 3 }, to: FRONT, over: 1.5, center: true },
+  { sec: 1.2, set: { teach: 1 }, to: { ...SEAT, zoom: 1, raise: 0, here: 0.6 }, over: 1.2 }
+], pudding = L => [
+  { sec: 1.1, to: { fade: 1 }, over: 0.9 }, { sec: 1.2, set: { cast: 3, cup: 1, note: 0, here: 0.7, raise: 0, px: 7.62, py: 1.24, pz: -4.86, yaw: 0.9, pitch: -0.4, zoom: 0.72, fade: 1 }, to: { fade: 0 }, over: 1 },
+  line(L.lunch, { sec: 3.6 }), line(L.ate, { sec: 3.2, sound: ['purun'] })
+];
+// eighth＝4階の 子を つれて きた
 export function epilogue({ eighth = false } = {}) {
   const L = T.epilogue, morning = { ...NIGHT, ...SEAT, day: 1, cast: 3, crowd: 2, door: 1, gaya: 0.6, lid: 0, white: 1, fade: 1 };
   return [
@@ -64,13 +77,13 @@ export function epilogue({ eighth = false } = {}) {
     // つぎの 朝。はじまりと 同じ せき
     { sec: 1, set: morning, call: 'morning' },
     { sec: 2, to: { fade: 0 }, over: 2.2, sound: ['bird'] },
-    line(L.talk[0]), line(L.talk[1]), line(L.talk[2]), ...(eighth ? L.four.map(q => line(q)) : []),
+    line(L.talk[0]), line(L.talk[1]), line(L.talk[2]), line(L.talk[3], { sec: 3.4 }), line(L.talk[4]), ...(eighth ? rollCall(L) : []),
     line(L.desk, { set: { note: 1 }, to: { pitch: -0.5 }, over: 1.6, center: true, sound: ['page'] }), line(L.note),
     { sec: 1.7, to: { yaw: 2.58, pitch: 0.06, zoom: 0.5 }, over: 1.6, center: true, sound: ['hop'], set: { cast: 2 } },
     { sec: 2.4, to: { wave: 1 }, over: 0.8 },
     line(L.bye, { sec: 3.4 }),
     { sec: 1.5, to: { fall: 1 }, over: 0.6, sound: ['tumble'] },
-    line(L.ouch, { to: { fall: 0.32 }, over: 1.1, sec: 2.8, sound: ['drop'] }), line(L.friend, { to: { fall: 1 }, over: 0.5 }),
+    line(L.ouch, { to: { fall: 0.32 }, over: 1.1, sec: 2.8, sound: ['drop'] }), line(L.friend, { to: { fall: 1 }, over: 0.5 }), ...(eighth ? pudding(L) : []),
     { sec: 1.6, to: { fade: 1, white: 1 }, over: 1.4 }
   ];
 }

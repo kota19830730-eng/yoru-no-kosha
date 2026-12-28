@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 import { write, chalk as chalked, rng } from './ink.js';
 import { drawBoard } from './boards.js';
-import { paint, shutEyes } from './portrait.js';
+import { paint, smile, shutEyes } from './portrait.js';
 import * as P1 from './papers1.js';
 
 const FONT = '"Yu Gothic","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif'; // ひじょうぐち・時計だけ。ほかは 手書き（ink.js）
@@ -136,7 +136,7 @@ export const decals = {
     for (let s = 0; s < 3; s++) { const y = 40 + s * 78; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(24, y + i * 9); g.lineTo(w - 24, y + i * 9); g.stroke(); } [3, 1, 2, 3, 6].forEach((k, i) => { const x = 70 + i * 58, v = y + k * 4.5 + 4; g.beginPath(); g.ellipse(x, v, 8, 5.5, -0.3, 0, 7); g.fill(); g.fillRect(x + 6, v - 30, 2.5, 30); }); }
   }),
   // 音楽室の えの 中の人（どれも そらごとの 顔）
-  portrait: d => make(312, 396, g => paint(g, d.no, d.blank, d.empty)),
+  portrait: d => make(312, 396, g => { paint(g, d.no, d.blank, d.empty, false, d.smile); if (d.smile) smile(g); }),
   // 本だなの せなか（本が びっしり）
   books: d => make(1024, 512, (g, w, h) => {
     const r = rng(d.seed), C = ['#5b2f2a', '#2f4150', '#4a4a2c', '#6a5330', '#38303f', '#2c4a40', '#7a6a4c', '#3a2a20'];
@@ -222,6 +222,18 @@ export const hands = () => make(592, 400, (g, w, h) => {
     g.lineWidth = 3; g.strokeStyle = 'rgba(214,228,240,.5)'; for (let i = 0; i < 8; i++) { const x = -38 + i * 11; g.beginPath(); g.moveTo(x, 76); g.lineTo(x + r() * 4, 96 + r() * 70); g.stroke(); } g.restore();
   }
   g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 5200; i++) { g.fillStyle = 'rgba(0,0,0,' + (0.2 + r() * 0.6) + ')'; g.fillRect(r() * w, r() * h, 1 + r() * 4, 1 + r() * 4); }
+});
+// まぶしい 光（はしは かならず 0。ひろげても 四角く 見えない）
+export const glare = () => make(256, 256, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256); const f = g.createRadialGradient(128, 128, 0, 128, 128, 127); for (const [a, c] of [[0, 255], [0.08, 235], [0.2, 130], [0.4, 52], [0.65, 16], [0.85, 4], [1, 0]]) f.addColorStop(a, 'rgb(' + c + ',' + c + ',' + c + ')'); g.fillStyle = f; g.fillRect(0, 0, 256, 256); });
+// 2周目の 手形（1つ・ゆびを ひらいた 手）と、ゆびで かいた にこにこ
+export const handBye = () => make(256, 320, (g, w, h) => {
+  g.clearRect(0, 0, w, h); const r = rng(31); g.lineCap = 'round'; g.translate(124, 210); g.strokeStyle = g.fillStyle = 'rgba(226,236,244,.95)'; g.beginPath(); g.ellipse(0, 36, 50, 56, 0, 0, 7); g.fill();
+  for (const [x, y, u, t, k] of [[-50, 50, -98, 2, 27], [-34, 0, -54, -98, 26], [-8, -10, -12, -130, 27], [20, -8, 32, -116, 26], [42, 8, 74, -70, 22]]) { g.lineWidth = k; g.beginPath(); g.moveTo(x, y); g.lineTo(u, t); g.stroke(); }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 2400; i++) { g.fillStyle = 'rgba(0,0,0,' + (0.15 + r() * 0.5) + ')'; g.fillRect(r() * w, r() * h, 1 + r() * 4, 1 + r() * 4); }
+});
+export const nikoniko = () => make(128, 128, g => {
+  g.clearRect(0, 0, 128, 128); g.lineCap = g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = 'rgba(226,236,244,.9)'; const line = (...a) => { g.beginPath(); g.arc(...a); g.stroke(); };
+  line(64, 64, 50, -1.4, 4.7); line(46, 58, 9, 3.4, 6.1); line(82, 58, 9, 3.4, 6.1); line(64, 68, 24, 0.35, 2.8);
 });
 // とびらから さしこむ 光（右＝とびら）
 export const beam = () => make(256, 64, (g, w, h) => { const f = g.createLinearGradient(0, 0, w, 0); f.addColorStop(0, '#000'); f.addColorStop(1, '#fff'); g.fillStyle = f; g.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) { g.fillStyle = 'rgba(0,0,0,' + (0.9 - i * 0.11) + ')'; g.fillRect(0, i, w, 1); g.fillRect(0, h - 1 - i, w, 1); } });

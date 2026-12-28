@@ -8,6 +8,7 @@ import { lunge } from './frights.js';
 import { hideView } from './hideview.js';
 import { kyushokuView } from './tsukamaru.js';
 import { FUDA, KANA } from '../mysteries/yotsuba.js';
+import { tsureteView } from './noboriview.js';
 import { T } from '../text/ja.js';
 
 const ease = k => k * k * (3 - 2 * k), turnTo = (o, yaw, k) => { o.rotation.y += Math.atan2(Math.sin(yaw - o.rotation.y), Math.cos(yaw - o.rotation.y)) * k; };
@@ -28,7 +29,7 @@ export function makeWagon(keep) {
 }
 
 export function createProps4(data, game) {
-  const root = new THREE.Group(), trash = [], keep = o => { trash.push(o); return o; }, { yotsuba, wagon } = game.mysteries, is = f => game.state.is(f);
+  const root = new THREE.Group(), trash = [], keep = o => { trash.push(o); return o; }, rush = !!game.mysteries.tsurete, { yotsuba = { got: () => true }, wagon } = game.mysteries, is = f => game.state.is(f);
   const mesh = (geo, mat, to = root) => { const m = new THREE.Mesh(keep(geo), mat); to.add(m); return m; }, paint = keep(aged(new THREE.MeshLambertMaterial({ vertexColors: true }), { grain: 1, k: 0.35 })), hides = hideView(game, keep, root, data);
 
   // ---- 時計：はりが はんたいに 回る
@@ -56,6 +57,8 @@ export function createProps4(data, game) {
   const names = [false, true].map(on => keep(new THREE.MeshLambertMaterial({ map: keep(TX.decals.nameplate({ name: on ? T.plateName : '' })) }))), plates = ['B1', 'B2'].map(id => { const d = game.doors[id], m = mesh(new THREE.PlaneGeometry(0.42, 0.21), names[0]), x = (d.closed[0] + d.closed[2]) / 2; m.position.set(x, 1.05, d.closed[3] + 0.012); return { d, m, x }; });
 
   // ---- 8つめの 子：ワゴンを おす すがたと、名前を よばれた すがた
+  const escort = rush && tsureteView(game, data, keep, root), names4 = () => { for (const { d, m, x } of plates) { m.position.x = x + d.leaves[0].slide * ease(d.t || 0); m.material = names[1]; } };
+  if (rush) { let t = 0; for (const id of FUDA) fu[id].visible = false; return { root, update(dt) { t += dt; hides(); hands.forEach(([a, b, c], i) => { const k = t * 3 + i * 9; c.rotation.z = k * 0.7; b.rotation.z = -44 * Math.PI / 30 + k * 0.05; a.rotation.z = -4.73 * Math.PI / 6 + k * 0.05 / 12; }); names4(); escort(dt, t); }, dispose() { root.removeFromParent(); for (const o of trash) o.dispose(); } }; } // 2周目の おわり
   const pusher = makeYotsuba(keep), push = new THREE.Group(), cart = makeWagon(keep); cart.position.z = 0.66; push.add(pusher.root, cart); push.visible = false; root.add(push); const meal = kyushokuView(game, keep, cart);
   const kid = makeYotsuba(keep); kid.root.visible = false; root.add(kid.root);
   // よそう：右手を 上げて おろす

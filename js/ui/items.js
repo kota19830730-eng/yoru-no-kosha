@@ -5,6 +5,9 @@ import { SHAPES } from '../mysteries/jintai.js';
 import { pathOf } from './closeup.js';
 
 export const ICONS = {
+  maigo: '<path d="M10 14l30-7 5 24-30 7z"/><path d="M15 38c-6 0-7-6-3-8M15 38l30-7"/><path d="M22 22v.5M31 20v.5M23 29c4 1 8-1 10-4"/>',
+  leaf: '<path d="M29 23c-3-6-12-8-11-13 1-4 8-4 11 1 3-5 10-5 11-1 1 5-8 7-11 13zM29 23c-6-3-8-12-13-11-4 1-4 8 1 11-5 3-5 10-1 11 5 1 7-8 13-11zM29 23c6-3 8-12 13-11 4 1 4 8-1 11 5 3 5 10 1 11-5 1-7-8-13-11z" stroke-width="2"/><path d="M29 23c1 9 1 14-3 21"/>',
+  shiori: '<path d="M18 3h22v36l-11 6-11-6z"/><path d="M29 21c-2-4-8-5-7-9 1-3 5-2 7 1 2-3 6-4 7-1 1 4-5 5-7 9zM29 21c-4-2-5-1-7 1-2 3 1 6 4 4 1 4 5 4 6 0 3 2 6-1 4-4-2-2-3-3-7-1zM29 22v12" stroke-width="1.700"/>',
   hankachi: '<path d="M9 8l38-2 3 34-39 3z"/><path d="M15 14l27-1.500 2 21-27 2z" stroke-width="1.300" stroke-dasharray="3 3"/><path d="M35 32V21l6-1.500"/><circle cx="32.800" cy="32" r="2.400" fill="currentColor"/>',
   makura: '<path d="M8 12c12-5 30-5 42 0 3 8 3 16 0 25-12 4-30 4-42 0-3-9-3-17 0-25z"/><path d="M8 12l5 4M50 12l-5 4M8 37l5-4M50 37l-5-4" stroke-width="1.600"/>',
   efude: '<path d="M8 41l23-23 6 6-23 23z"/><path d="M31 18l5-5 6 6-5 5"/><path d="M36 13c4-5 8-8 14-9-1 6-4 11-8 15" fill="currentColor"/>',

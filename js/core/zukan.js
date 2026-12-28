@@ -7,6 +7,10 @@ export const MET = {
   lady: ['sawLady', 'portrait'], kinjiro: ['metKinjiro'], watcher: ['patrol'], statue: ['sawStatue', 'statue'],
   yotsuba: ['eighth']
 };
+// わけ（ほんとうは…）が 分かる 旗。会った おばけ だけ 書きかわる
+export const KNOW = { piano: 'piano', jintai: 'jintai', kaidan: 'kaidan', shelf: 'shelf', lady: 'portrait', kinjiro: 'kinjiro', watcher: 'friends', statue: 'friends', yotsuba: 'eighth' };
+// おねがいを かなえた（しおりを 作った）：なかよし の はんこ。knew は 1＝わけを 知った・2＝なかよし
+export const FRIEND = { piano: 'ok_girl', jintai: 'ok_jin', shelf: 'ok_hon', lady: 'ok_kao', kinjiro: 'ok_ishi', yotsuba: 'shiori' };
 // yotsuba＝8つめ。会うまで ページにも 出さない
 export const SECRET = 'yotsuba', GHOSTS = Object.keys(MET).filter(id => id !== SECRET), SCARES = ['window', 'ceiling', 'dash', 'dark', 'behind', 'hands', 'ball'];
 
@@ -22,7 +26,9 @@ export function createZukan() {
     looked(page) { const n = d.fresh.length; d.fresh = d.fresh.filter(k => !k.startsWith(page === 'ghosts' ? 'g_' : 's_')); if (d.fresh.length !== n) keep(); },
     see: id => SCARES.includes(id) && add(d.seen, id),
     // 旗を 見て、こんや はじめて 会った おばけを 書きこむ（zu_ の 旗は 1かい 遊ぶ あいだ のこるので、2ど 数えない）。はじめての おばけが いたら true
-    check(state) { let first = false; for (const id of Object.keys(MET)) if (!state.is('zu_' + id) && MET[id].some(f => state.is(f))) { state.set('zu_' + id); first = add(d.met, id) || first; } return first; }
+    check(state) { let first = false; for (const id of Object.keys(MET)) if (!state.is('zu_' + id) && MET[id].some(f => state.is(f))) { state.set('zu_' + id); first = add(d.met, id) || first; } return first; },
+    knows: id => !!d.knew[id], friend: id => d.knew[id] > 1,
+    learn(state) { let any = false; for (const id of Object.keys(KNOW)) if (d.met[id] && !d.knew[id] && state.is(KNOW[id])) { d.knew[id] = 1; if (!d.fresh.includes('g_' + id)) d.fresh.push('g_' + id); any = true; } for (const id of Object.keys(FRIEND)) if (d.met[id] && !(d.knew[id] > 1) && state.is(FRIEND[id])) { d.knew[id] = 2; if (!d.fresh.includes('g_' + id)) d.fresh.push('g_' + id); any = true; } if (any) keep(); return any; }
   };
   return zukan;
 }

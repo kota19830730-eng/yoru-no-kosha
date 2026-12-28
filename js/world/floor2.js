@@ -4,6 +4,7 @@ import { createKit, H, TH, C } from './kit.js';
 import { SHELVES } from '../mysteries/shelf.js';
 import { nazoOf } from '../mysteries/nazo.js';
 
+const MAIGO = [[3.0, -6.3], [6.6, 2.6], [17.9, -6.45], [14.2, 2.6]]; // まいごの 本が いる 所
 const X0 = -3, X1 = 26, ZS = 3, ZN = -7;
 const P = { x: 2, w: 8 }, L = { x: 12, w: 12 };
 
@@ -37,6 +38,10 @@ export function floor2(hard, back, up, nazo = nazoOf()) {
   for (const [x, text] of [[8, T.signArt], [22, T.signLibrary]]) { box('plain', x - 0.02, 2.3, TH, x + 0.02, 2.52, 0.62, C.cream); for (const n of ['+x', '-x']) decals.push({ kind: 'sign', w: 0.5, h: 0.2, at: [x + (n === '+x' ? 0.026 : -0.026), 2.41, 0.345], n, text }); }
 
   decals.push({ kind: 'clover', w: 0.26, h: 0.29, at: [19.4, 0.86, TH + 0.007], n: '+z', clear: true }); thing('clover', [19.259999999999998, 0.7, TH, 19.54, 1.02, TH + 0.012], { pad: 0.05 }); // だれかの らくがき（4階の 手がかり）
+  const leaf = [19.42, 0.46]; thing('yotsu', [leaf[0] - 0.1, 0, leaf[1] - 0.1, leaf[0] + 0.1, 0.06, leaf[1] + 0.1], { item: 'leaf', hidden: true, pad: 0.14 });
+  // 2周目：本だなの 子（光）と、まいごの 本（夜ごとに 場所が ちがう）
+  thing('honko', [10.75, 0.9, -3.8, 11.25, 1.5, -3.3], { hidden: true, pad: 0.1 });
+  const maigo = MAIGO[nazo.shelf || 0]; thing('maigo', [maigo[0] - 0.1, 0, maigo[1] - 0.13, maigo[0] + 0.1, 0.05, maigo[1] + 0.13], { item: 'book', color: 0x3f6f5a, turn: 0.9, pad: 0.14, hidden: true });
 
   // ---- 部屋の 外がわの 壁と まど
   for (const [r, offs] of [[P, [0.6, 3.05, 5.5]], [L, [0.6, 3.6, 6.6, 9.4]]]) {
@@ -99,7 +104,7 @@ export function floor2(hard, back, up, nazo = nazoOf()) {
 
   thing('statue', [3.14, 0, 2.14, 3.46, 1.62, 2.46]); // うごくので mysteries/frights.js が 場所を かきかえる
 
-  return { ...kit, faces, busts, slot, orbAt: [11.0, 1.2, -3.55], statue: [3.3, 2.3],
+  return { ...kit, leaf, maigo, faces, busts, slot, orbAt: [11.0, 1.2, -3.55], statue: [3.3, 2.3],
     seals: [[TH + 0.075, 1.5, 1.15], [TH + 0.075, 1.5, 1.85]], sealTurn: Math.PI / 2,
     start: { x: 25.1, z: 1.5, yaw: Math.PI / 2 }, arrive: { 1: { x: 0.9, z: 1.5, yaw: -Math.PI / 2 } }, lamp: { x: 0.9, y: 2.4, z: 1.5, color: 0x7dffb4, power: 0.8, distance: 7 },
     places: { hallEast: [25, 1.5], hallWest: [0.6, 1.5], art: [8.9, -0.8], artFaces: [3.6, -3.5], library: [22.9, -0.8], shelfFront: [13.2, -3.5], aisle1: [15.8, -4.6], aisle3: [21.4, -5], secret: [11.0, -3.55], beyond: [-1.5, 1.5] },

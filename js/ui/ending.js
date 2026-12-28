@@ -2,6 +2,7 @@
 import { T } from '../text/ja.js';
 import { make, FLOWER } from './closeup.js';
 import { write } from '../world/ink.js';
+import { clover } from '../world/textures.js';
 import { FIRST, TUNES } from '../mysteries/piano.js';
 
 function letter(g, w, h) { // 900×640
@@ -14,10 +15,11 @@ export function createEnding(el, { sound }) {
   // 3階の ピアノの 曲。さいごに つづきが ある
   let tune = []; let left = -1, at = 0, bird = 4;
   return {
-    show(photo, rank, hard, no = 0) { // no＝この 夜に ひいた つづき
+    show(photo, rank, leaf, no = 0) { // leaf＝四つ葉の しおりを 持っている
+      // no＝この 夜に ひいた つづき
       tune = [...FIRST, ...TUNES[no].last, null, 5, 7, 6, 5, 2, 3, 4, 5, 6, 7];
       const c = make('canvas', 'letter'); c.width = 900; c.height = 640; letter(c.getContext('2d'), 900, 640); c.setAttribute('role', 'img'); c.setAttribute('aria-label', T.letter.join('。'));
-      const pic = make('figure', 'photo'), img = make('img'), cap = make('figcaption'); cap.append(make('b', '', hard ? T.rankHard + '\n' + rank : rank), make('span', '', T.photoNote)); img.src = photo; img.alt = T.photoAlt; pic.append(img, cap);
+      const pic = make('figure', 'photo'), img = make('img'), cap = make('figcaption'); cap.append(make('b', '', rank), make('span', '', T.photoNote)); img.src = photo; img.alt = T.photoAlt; pic.append(img, cap); if (leaf) { const m = make('canvas', 'pressed'); m.width = 256; m.height = 300; const q = m.getContext('2d'); for (const [w, a] of [['#3f7a36', 5], ['#5f9a4c', 6]]) clover(q, 128, 122, 1, w, a); m.setAttribute('role', 'img'); m.setAttribute('aria-label', T.items.shiori.name); pic.append(m); }
       const row = make('div', 'album'), foot = make('div', 'bye'), back = make('button', 'slip', T.toTitle); back.id = 'toTitle'; back.addEventListener('click', () => location.reload());
       const end = make('p', 'fin', T.theEnd); end.insertAdjacentHTML('beforeend', FLOWER); foot.append(end, back); row.append(pic, c); el.replaceChildren(row, foot); el.hidden = false; left = 1.6;
     },

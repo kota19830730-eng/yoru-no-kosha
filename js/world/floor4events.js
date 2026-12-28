@@ -3,9 +3,11 @@ import { T } from '../text/ja.js';
 import { heightOf4 } from './floor4.js';
 import { createYotsuba, createWagon, FUDA } from '../mysteries/yotsuba.js';
 import { createNerves } from '../mysteries/nerves.js';
+import { rushEvents } from '../mysteries/nobori.js';
 import { noteOf } from '../core/note.js';
 
 export function floor4Events(g, data) {
+  if (g.state.is('rush')) return rushEvents(g, data); // 2周目の おわり：もどって きた 4階
   const s = g.state; let going = false;
   const yotsuba = createYotsuba(g, data), wagon = createWagon(g, data, () => s.is('in4') && !s.is('called') && !g.dim);
   const nerves = createNerves(g, () => wagon.v.mode === 'warn' ? 0.35 : wagon.v.mode ? Math.max(0.35, Math.min(1, 1 - Math.abs(wagon.v.x - g.player.x) / 11)) : 0, () => !wagon.v.mode && !yotsuba.v.show);

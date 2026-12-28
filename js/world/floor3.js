@@ -47,6 +47,7 @@ export function floor3(hard = false, back = false, up = false, nazo = nazoOf()) 
     box('hall', U.end, 0, U.z0, U.x - U.n * U.run, U.n * U.rise, U.z1); box('plain', U.end, 0, U.z0, U.end + 0.05, top, U.z1, C.black); colliders.push([U.end - 0.2, U.z0, U.end + 0.15, U.z1]);
     decals.push({ kind: 'sign', w: 0.7, h: 0.28, at: [X0 + TH + 0.02, 2.62, 1.5], n: '+x', text: T.signUp }); thing('stair4', [U.x - 0.9, 0, U.z0, U.x, 0.4, U.z1]);
   } else { decals.push({ kind: 'stain', w: 1.5, h: 2.2, at: [X0 + TH + 0.012, 1.1, 1.5], n: '+x', clear: true }); thing('stain', [X0 + TH, 0.1, 0.8, X0 + TH + 0.02, 2.2, 2.2]); }
+  const leaf = [X0 + 0.75, 1.15]; thing('yotsu', [leaf[0] - 0.1, 0, leaf[1] - 0.1, leaf[0] + 0.1, 0.06, leaf[1] + 0.1], { item: 'leaf', hidden: true, pad: 0.14 });
   wall('z', 0, 0, ZS, [{ a: 0.8, b: 2.2, y0: 0, y1: 2.05 }]);
   wall('z', X1, 0, ZS, [{ a: STAIRS.z0, b: STAIRS.z1, y0: 0, y1: 2.4 }]);
   const north = [], northW = [];
@@ -211,7 +212,7 @@ export function floor3(hard = false, back = false, up = false, nazo = nazoOf()) 
   thing('note', [1.5, 0, 1.35, 1.75, 0.03, 1.65], { item: 'note', pad: 0.15, hidden: true });
 
   return {
-    boardR, hides, boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, piano: PIANO, jintai: JINTAI, stairs, seals: [[X1 - TH - 0.06, 1.62, 1.1], [X1 - TH - 0.06, 1.62, 1.9]], sealTurn: -Math.PI / 2,
+    leaf, boardR, hides, boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, piano: PIANO, jintai: JINTAI, stairs, seals: [[X1 - TH - 0.06, 1.62, 1.1], [X1 - TH - 0.06, 1.62, 1.9]], sealTurn: -Math.PI / 2,
     start: { x: A + 7.05, z: -3.45, yaw: 1.25 }, arrive: { 2: { x: 26.6, z: 1.5, yaw: Math.PI / 2 }, 4: { x: -20.2, z: 1.5, yaw: -Math.PI / 2 } },
     lamp: { x: X1 - 0.8, y: 2.5, z: 1.5, color: 0x7dffb4, power: 0.8, distance: 7 },
     // 検査用：かならず 行ける場所

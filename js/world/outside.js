@@ -6,7 +6,7 @@ import { rng } from './ink.js';
 
 const HAZE = '#16233f', INK = '#04070f', RIM = '#50688f';
 const canvas = (w, h, draw, wrap) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (wrap) t.wrapS = wrap; return t; };
-const GROUND = { 4: -11.1, 3: -7.6, 2: -4.1, 1: -0.45 }, R = 45, CX = 12, LAMPS = [[17.5, 11.5], [-9, 13]], SWING = [4.6, 10.6];
+const GROUND = { 6: 0, 5: -7.6, 4: -11.1, 3: -7.6, 2: -4.1, 1: -0.45 }, R = 45, CX = 12, LAMPS = [[17.5, 11.5], [-9, 13]], SWING = [4.6, 10.6];
 
 // 遠くの 空と 山と 町（半しゅう ぶん。のこりは うらがえし）。1m＝約14px、まん中が 目の 高さ
 function sky(g, w, h) {
@@ -85,7 +85,7 @@ export function createOutside(data, floor) {
   const cloud = add(new THREE.CylinderGeometry(37, 37, 19, 40, 1, true, -1.35, 2.7), Object.assign(veil(0, 0, A.cloud, 2, 0.95), { side: THREE.BackSide }), -8); cloud.position.set(CX, 14.5, -1);
   const land = add(new THREE.PlaneGeometry(140, 96), new THREE.MeshBasicMaterial({ map: A.ground, fog: false }), 0); land.rotation.x = -Math.PI / 2; land.position.set(CX, y0, 0);
   // かげ絵を まとめて 1回で 描く。いつも こっちを 向く（たてに 立った まま）
-  const list = [...YARD, ...WOODS].map(q => ({ q, far: Math.abs(q[2] - (q[2] > 0 ? 3 : -7)) })).sort((a, b) => b.far - a.far), g = keep(new THREE.InstancedBufferGeometry()), base = new THREE.PlaneGeometry(1, 1); g.index = base.index; g.setAttribute('position', base.attributes.position); g.setAttribute('uv', base.attributes.uv); g.instanceCount = list.length;
+  const list = [...(floor === 6 ? YARD.filter(q => q[2] < 0) : YARD), ...WOODS].map(q => ({ q, far: Math.abs(q[2] - (q[2] > 0 ? 3 : -7)) })).sort((a, b) => b.far - a.far), g = keep(new THREE.InstancedBufferGeometry()), base = new THREE.PlaneGeometry(1, 1); g.index = base.index; g.setAttribute('position', base.attributes.position); g.setAttribute('uv', base.attributes.uv); g.instanceCount = list.length;
   const at = [], size = [], cell = []; for (const { q: [n, x, z, w, h, sway], far } of list) { const [cx, cy, cw, ch] = CELL[n]; at.push(x, y0, z, Math.min(0.8, far / 48)); size.push(w, h, sway, x * 1.7); cell.push(cx / 2048, 1 - (cy + ch) / 1024, cw / 2048, ch / 1024); }
   for (const [n, a] of [['aAt', at], ['aSize', size], ['aCell', cell]]) g.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(a), 4)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(CX, 0, 0), 90);
   const cut = add(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: A.shapes }, uTime: { value: 0 }, haze: { value: new THREE.Color('#1f3157') } },

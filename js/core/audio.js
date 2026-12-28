@@ -148,7 +148,7 @@ export const SOUNDS = {
     for (const [f, d] of [[932, 0], [987, 0.012], [1397, 0.004], [1480, 0.02], [1976, 0.008], [2093, 0.026]]) for (const [a, l] of [[0, 0.32], [0.19, 1.1]]) k.tone(low, t + d + a, { type: 'sawtooth', f: f * (a ? 1.06 : 0.94), to: f * (a ? 0.93 : 1.06), glide: l, gain: a ? 0.12 : 0.17, attack: 0.006, decay: l });
   },
   // ロッカーの 中で カタ…（小さく）
-  kata(k, t, { pan = 0 } = {}) { const o = k.out(0.7, pan, 0.8); for (const [d, a] of [[0, 1], [0.09, 0.6], [0.2, 0.8]]) { k.tone(o, t + d, { type: 'triangle', f: r(270, 310), to: 170, gain: 0.2 * a, decay: 0.07 }); k.hiss(o, t + d, { f: 1700, filter: 'bandpass', q: 3, gain: 0.3 * a, decay: 0.05 }); k.tone(o, t + d, { f: 820, gain: 0.04 * a, decay: 0.16 }); } },
+  kata(k, t, { pan = 0, vol = 1 } = {}) { const o = k.out(0.7 * vol, pan, 0.8); for (const [d, a] of [[0, 1], [0.09, 0.6], [0.2, 0.8]]) { k.tone(o, t + d, { type: 'triangle', f: r(270, 310), to: 170, gain: 0.2 * a, decay: 0.07 }); k.hiss(o, t + d, { f: 1700, filter: 'bandpass', q: 3, gain: 0.3 * a, decay: 0.05 }); k.tone(o, t + d, { f: 820, gain: 0.04 * a, decay: 0.16 }); } },
   // バン！！ 鉄の とびらが いきおいよく 開いて、よこの かべに ぶつかる
   batan(k, t, { pan = 0 } = {}) {
     const o = k.out(0.95, pan, 0.75);
@@ -231,8 +231,8 @@ export const SOUNDS = {
   // 小さな 足音が 走って いく
   // 話し声（ことばに ならない、口の 中の 音）。who＝友だち a・b、おばけ g・j・s・w
   murmur(k, t, { who = 'a', n = 5 } = {}) {
-    if (!'gjsw'.includes(who)) { voice(k, k.out(1.25, { a: -0.35, b: 0.3, c: -0.2, d: 0.6 }[who] || 0, 0.4), t + 0.1, { f: { a: 350, b: 285, c: 370, d: 320 }[who] || 320, n: n + 2, gain: 0.26 }); return; }
-    const f0 = { a: 330, b: 275, g: 420, j: 190, s: 240, w: 135 }[who] || 300, ghost = 'gjsw'.includes(who), o = k.out(ghost ? 0.34 : 0.4, ghost ? 0.2 : -0.35, ghost ? 1.3 : 0.5); for (let i = 0; i < n; i++) { const f = f0 * r(0.88, 1.16), s = t + 0.12 + i * 0.125; k.tone(o, s, { type: 'triangle', f, to: f * r(0.9, 1.1), gain: 0.15, attack: 0.02, decay: 0.09 }); k.tone(o, s, { f: f * 3, gain: 0.035, attack: 0.02, decay: 0.07 }); } },
+    if (!'gjswy'.includes(who)) { voice(k, k.out(1.25, { a: -0.35, b: 0.3, c: -0.2, d: 0.6 }[who] || 0, 0.4), t + 0.1, { f: { a: 350, b: 285, c: 370, d: 320, t: 205 }[who] || 320, n: n + 2, gain: 0.26 }); return; }
+    const f0 = { a: 330, b: 275, g: 420, j: 190, s: 240, w: 135, y: 390 }[who] || 300, ghost = 'gjswy'.includes(who), o = k.out(ghost ? 0.34 : 0.4, ghost ? 0.2 : -0.35, ghost ? 1.3 : 0.5); for (let i = 0; i < n; i++) { const f = f0 * r(0.88, 1.16), s = t + 0.12 + i * 0.125; k.tone(o, s, { type: 'triangle', f, to: f * r(0.9, 1.1), gain: 0.15, attack: 0.02, decay: 0.09 }); k.tone(o, s, { f: f * 3, gain: 0.035, attack: 0.02, decay: 0.07 }); } },
   // ドテッ（ころぶ）
   tumble(k, t) { const o = k.out(0.7, -0.4, 0.6); k.tone(o, t, { type: 'triangle', f: 520, to: 210, glide: 0.22, gain: 0.16, decay: 0.24 }); for (const [d, v] of [[0.28, 1], [0.42, 0.5]]) { k.tone(o, t + d, { f: 150, to: 62, gain: 0.45 * v, decay: 0.15 }); k.hiss(o, t + d, { f: 800, gain: 0.3 * v, decay: 0.07 }); } },
   // キーンコーンカーンコーン

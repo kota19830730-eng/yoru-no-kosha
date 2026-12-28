@@ -17,7 +17,7 @@ export function createGame({ data, player, message, closeup, sound, onItems, onW
   for (const t of data.things) { if (gone.has(t.id)) t.gone = true; if (shown.has(t.id)) t.hidden = false; }
   let idle = 0, level = 0, goal = '', veil = carry && !carry.fresh ? { t: 1, run: null } : null; // 階を うつった ときは くらい ところから
   // もちものの ならび。もけいの パーツは 1まいの 荷札に まとめる
-  const bag = () => { const out = []; for (const id of state.items) { const k = id.startsWith('part_') ? 'parts' : id.startsWith('sheet') ? 'sheet' : id.startsWith('book_') ? 'books' : id.startsWith('kami') ? 'kami' : id.startsWith('fuda') ? 'fuda' : id, o = out.find(q => q.id === k); if (o) o.count++; else out.push({ id: k, count: 1 }); } return out; };
+  const bag = () => { const out = []; for (const id of state.items) { const k = id.startsWith('part_') ? 'parts' : id.startsWith('sheet') ? 'sheet' : id.startsWith('book_') ? 'books' : id.startsWith('kami') ? 'kami' : id.startsWith('fuda') ? 'fuda' : id.startsWith('leaf') ? 'leaf' : id, o = out.find(q => q.id === k); if (o) o.count++; else out.push({ id: k, count: 1 }); } return out; };
   const state = createState(() => { idle = 0; onItems(bag()); }, carry); if (options.clear) state.set('again');
   const hard = state.is('hard'), hintsOf = name => hard && T.hintsHard[name] || T.hints[name];
   // むずかしい：ノートの「ヒント」。おすたびに 1だんずつ くわしく なる
@@ -44,6 +44,7 @@ export function createGame({ data, player, message, closeup, sound, onItems, onW
     // 画面を しずかに くらくして、くらい あいだに run
     veilOver(run) { if (!veil) veil = { t: 0, run }; },
     // とけた 瞬間の 見せ場：暗く なって、よく 見える 所 at に 立つ。おわる までは 歩けない（見回せる）。おわったら showEnd
+    view: null, // view＝ほかの だれかの 目で 見る（kimi.js の おばけの 目線）{ at, look, lamp, aim }
     showing: false, skipShow: null, lid: 0, zoom: 1, // skipShow＝とばせる 場面、lid＝まぶた（1で とじる）、zoom＝目を よせる
     // つかまえる 瞬間：歩けなく なり、相手の ほうを むく。手が とどいたら run（つぎは かならず miseba）。k＝0〜1
     grabbing: null,
@@ -70,8 +71,8 @@ export function createGame({ data, player, message, closeup, sound, onItems, onW
     snapshot() { if (busy() || later.length || !story.canSave()) return null; const c = state.carry(); c.items.push(...(story.pocket ? story.pocket() : [])); return { ...c, from: game.from, mid: { gone: [...gone], shown: [...shown] }, ...(below ? { below } : {}) }; },
     // 階を うつる とき もっていく 物。4階へ 行く あいだは、3階の ようすを below に あずけて、もどったら つづきから
     carryTo(from, to) {
-      const c = { ...state.carry(), from }; if (to === 4) { c.items.push(...(story.pocket ? story.pocket() : [])); c.below = { gone: [...gone], shown: [...shown] }; }
-      if (from === 4) { c.mid = below || { gone: [], shown: [] }; c.flags.push('up4'); } return c;
+      const c = { ...state.carry(), from }; const rush = state.is('rush'); if (to === 4 && !rush) { c.items.push(...(story.pocket ? story.pocket() : [])); c.below = { gone: [...gone], shown: [...shown] }; }
+      if (from === 4 && !rush) { c.mid = below || { gone: [], shown: [] }; c.flags.push('up4'); } return c;
     },
     // いま 見ている物
     target(dir) { return busy() || game.hiding ? null : pick([player.x, player.y + CFG.player.eye, player.z], dir || direction(player.yaw, player.pitch), data.things, walls, CFG.reach); },

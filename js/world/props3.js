@@ -19,7 +19,7 @@ const ease = k => k * k * (3 - 2 * k), black = n => [0, 1, 3, 4, 5].includes(n %
 export function createProps3(data, game) {
   const root = new THREE.Group(), trash = [], keep = o => { trash.push(o); return o; };
   const mesh = (geo, mat, to = root) => { const m = new THREE.Mesh(keep(geo), mat); to.add(m); return m; };
-  const paint = keep(new THREE.MeshLambertMaterial({ vertexColors: true })), { piano, jintai, odori, lost } = game.mysteries, is = f => game.state.is(f);
+  const paint = keep(new THREE.MeshLambertMaterial({ vertexColors: true })), { piano, jintai, odori, lost, onegai } = game.mysteries, is = f => game.state.is(f);
 
   // ---- ピアノ：まん中の 8つの けんだけ べつに うごく
   const P = data.piano, still = batch(), sharp = batch(), keys = [];
@@ -45,7 +45,7 @@ export function createProps3(data, game) {
   const stairs = stairsView(data, game, keep, root, paint); // 階だん（にげだす 13だん目も）
 
   const girl = girlView(game, keep, root), patrol = patrolView(game, keep, root), hides = hideView(game, keep, root, data), odoroki = odorokiView(game, keep, root), notes = notesView(game, keep, root, P);
-  let time = 0, reach = 0, was = false, found = 0;
+  let time = 0, reach = 0, was = false, found = 0, hadWish = -1, snap = 0;
   return { root, reflect: createMirrorView(root, keep),
     update(dt) {
       time += dt; hides();
@@ -58,9 +58,10 @@ export function createProps3(data, game) {
       girl(dt); patrol(dt); odoroki(dt);
       const t = Math.atan2(Math.sin(jintai.v.yaw - body.rotation.y), Math.cos(jintai.v.yaw - body.rotation.y)); body.rotation.y += is('jintai') ? t * Math.min(1, dt * 2) : t;
       const roam = !jintai.v.hide && jintai.v.roam; body.position.set(roam ? roam[0] : J.x, 0, roam ? roam[1] : J.z);
-      const sleep = is('jintai') && !lost.waits('jintai'); faces[0].visible = !sleep; faces[1].visible = sleep; if (roam) { const P = game.player, dx = roam[0] - P.x, dz = roam[1] - P.z, see = (-dx * Math.sin(P.yaw) - dz * Math.cos(P.yaw)) / (Math.hypot(dx, dz) || 1) > 0.8; found = see || found ? found + dt : 0; } else found = 0;
+      const wish = onegai.v.pose, sleep = is('jintai') && !lost.waits('jintai') && wish < 0; faces[0].visible = !sleep; faces[1].visible = sleep; if (roam) { const P = game.player, dx = roam[0] - P.x, dz = roam[1] - P.z, see = (-dx * Math.sin(P.yaw) - dz * Math.cos(P.yaw)) / (Math.hypot(dx, dz) || 1) > 0.8; found = see || found ? found + dt : 0; } else found = 0;
       // ふだんは 首が かしいだ まま 動かない。うしろに 来た ときは、見ると カクッ、カクッと 手が 上がる
-      if (odori.v.t < 0) man.pose(roam ? { hz: 0.5 } : is('jintai') ? M.JIN.sleep : { hz: 0.24 }, roam ? M.add(M.scale({ ...M.JIN.loom, hz: -0.9 }, M.creak(found - 0.08, 0.6, 4)), M.jerks(time, found ? 0.6 : 0)) : is('jintai') ? { hz: Math.sin(time * 0.9) * 0.03, lean: Math.sin(time * 1.3) * 0.012 } : null, dt, roam ? 3 : 1);
+      if (wish >= 0) { if (wish !== hadWish) { hadWish = wish; snap = 0; } snap += dt; const hop = Math.max(0, Math.sin(Math.min(1, snap / 0.3) * Math.PI)) * 0.08, b = onegai.v.beat / 0.54; man.pose(wish === 9 ? {} : M.JIN_POSE[wish], wish === 9 ? M.dance(b) : M.add(M.breathe(time, 1.4), { hz: Math.sin(time * 3) * 0.08 }), dt, 2.2); body.position.y = wish === 9 ? Math.abs(Math.sin(b * Math.PI)) * 0.09 : hop; body.rotation.y = J.yaw; } else hadWish = -1;
+      if (odori.v.t < 0 && wish < 0) man.pose(roam ? { hz: 0.5 } : is('jintai') ? M.JIN.sleep : { hz: 0.24 }, roam ? M.add(M.scale({ ...M.JIN.loom, hz: -0.9 }, M.creak(found - 0.08, 0.6, 4)), M.jerks(time, found ? 0.6 : 0)) : is('jintai') ? { hz: Math.sin(time * 0.9) * 0.03, lean: Math.sin(time * 1.3) * 0.012 } : null, dt, roam ? 3 : 1);
       for (const h of holes) { h.fill.visible = jintai.v.placed.has(h.p); if (jintai.hard && h.fill.visible) { h.fill.material.color.set(jintai.color(jintai.v.fill[h.p])); h.fill.material.emissive.copy(h.fill.material.color); } }
       seals();
       if (odori.v.t >= 0) { // うれしくて おどる

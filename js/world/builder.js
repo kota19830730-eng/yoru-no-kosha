@@ -102,6 +102,10 @@ export function buildFloor(data, level = 3) {
       g.add(new THREE.Mesh(q, keep(new THREE.MeshLambertMaterial({ color: 0xcfc6b0, emissive: 0x14120e })))); g.rotation.y = 0.35;
     } else if (t.item === 'brush') {
       const k = batch().box([-0.14, 0.002, -0.007, 0.06, 0.016, 0.007], 0x8a4a2c).box([0.06, 0, -0.009, 0.095, 0.018, 0.009], 0xa9aeb2).box([0.095, 0.001, -0.008, 0.13, 0.017, 0.008], 0x2f4f86).box([0.13, 0.005, -0.004, 0.148, 0.013, 0.004], 0x2f4f86); g.add(new THREE.Mesh(keep(k.build()), doorMat)); g.rotation.y = 0.4;
+    } else if (t.item === 'leaf') { // 四つ葉：ハートの はっぱ 4まいと くき
+      const q = new THREE.Shape(); q.moveTo(0, 0); q.bezierCurveTo(-0.02, 0.03, -0.055, 0.045, -0.045, 0.078); q.bezierCurveTo(-0.035, 0.1, -0.008, 0.098, 0, 0.076); q.bezierCurveTo(0.008, 0.098, 0.035, 0.1, 0.045, 0.078); q.bezierCurveTo(0.055, 0.045, 0.02, 0.03, 0, 0); const geo = keep(new THREE.ShapeGeometry(q, 6)), green = keep(new THREE.MeshLambertMaterial({ color: 0x6fae5a, emissive: 0x2c5a26, side: THREE.DoubleSide }));
+      for (let i = 0; i < 4; i++) { const h = new THREE.Group(), m = new THREE.Mesh(geo, green); m.rotation.x = -Math.PI / 2 + 0.3; h.rotation.y = i * Math.PI / 2 + 0.5; h.position.y = 0.02; h.add(m); g.add(h); }
+      const stem = new THREE.Mesh(keep(batch().box([-0.003, 0.006, 0, 0.003, 0.012, 0.13], 0x4f8a43).build()), doorMat); stem.rotation.y = 0.2; g.add(stem); g.scale.setScalar(1.25);
     } else if (t.item === 'book') {
       const k = batch().box([-0.09, 0.004, -0.125, 0.09, 0.034, 0.125], 0xd9d0b4).box([-0.094, 0, -0.13, 0.094, 0.005, 0.13], t.color).box([-0.094, 0.034, -0.13, 0.094, 0.04, 0.13], t.color).box([-0.098, 0, -0.13, -0.088, 0.04, 0.13], t.color).box([-0.04, 0.04, -0.07, 0.05, 0.042, 0.03], 0xe4dabb);
       const m = new THREE.Mesh(keep(k.build()), doorMat); m.rotation.y = t.turn || 0.7; g.add(m);

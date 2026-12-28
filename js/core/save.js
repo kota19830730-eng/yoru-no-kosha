@@ -1,6 +1,6 @@
 // 階の はじめと、階の とちゅう（mid＝とった 物・出てきた 物。game.js の snapshot）を おぼえる。この 端末の 中だけに のこる（どこにも 送らない）。
 const KEY = 'yoru-save', listsOf = m => m && Array.isArray(m.gone) && Array.isArray(m.shown) ? m : undefined, midOf = s => listsOf(s.mid);
-export function loadSave() { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && Array.isArray(s.items) && Array.isArray(s.flags) && ([2, 1].includes(s.floor) || (s.floor === 4 && listsOf(s.below)) || (s.floor === 3 && (s.flags.includes('back') || midOf(s)))) ? { ...s, mid: midOf(s) } : null; } catch (e) { return null; } }
+export function loadSave() { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && Array.isArray(s.items) && Array.isArray(s.flags) && ([2, 1].includes(s.floor) || (s.floor === 4 && (listsOf(s.below) || s.flags.includes('rush'))) || [5, 6].includes(s.floor) || (s.floor === 3 && (s.flags.includes('back') || midOf(s)))) ? { ...s, mid: midOf(s) } : null; } catch (e) { return null; } }
 // クリアした しるし と「こわさ」の せってい
 const CLEAR = 'yoru-clear', SET = 'yoru-set';
 export function storeClear() { try { localStorage.removeItem(KEY); localStorage.setItem(CLEAR, '1'); } catch (e) { /* なくても よい */ } }
@@ -13,9 +13,9 @@ export function isEighth() { try { return localStorage.getItem(EIGHT) === '1'; }
 const SEEN = 'yoru-seen';
 export function storeSeen() { try { localStorage.setItem(SEEN, '1'); } catch (e) { /* なくても よい */ } }
 export function isSeen() { try { return isClear() || localStorage.getItem(SEEN) === '1'; } catch (e) { return false; } }
-// おばけ図かん。met・seen＝{ 名前: 回数 }、fresh＝まだ 見ていない 新しい もの（core/zukan.js）
+// おばけ図かん。met・seen＝{ 名前: 回数 }、knew＝わけを 知った、fresh＝まだ 見ていない 新しい もの（core/zukan.js）
 const ZUKAN = 'yoru-zukan', counts = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([, n]) => Number.isInteger(n) && n > 0));
-export function loadZukan() { try { const o = JSON.parse(localStorage.getItem(ZUKAN)) || {}; return { met: counts(o.met), seen: counts(o.seen), fresh: Array.isArray(o.fresh) ? o.fresh.map(String) : [] }; } catch (e) { return { met: {}, seen: {}, fresh: [] }; } }
+export function loadZukan() { try { const o = JSON.parse(localStorage.getItem(ZUKAN)) || {}; return { met: counts(o.met), seen: counts(o.seen), knew: counts(o.knew), fresh: Array.isArray(o.fresh) ? o.fresh.map(String) : [] }; } catch (e) { return { met: {}, seen: {}, knew: {}, fresh: [] }; } }
 export function storeZukan(o) { try { localStorage.setItem(ZUKAN, JSON.stringify(o)); } catch (e) { /* なくても 遊べる */ } }
 // まえに 遊んだ とき、階ごとに 出た びっくり（つぎは ちがう ものを 出す）
 const ODO = 'yoru-odoroki';

@@ -4,7 +4,7 @@ import { floor3 } from './floor3.js';
 import { TH, H, C } from './kit.js';
 
 const W = 26, LOW = -0.075, HIGH = 26.075, STAIRS = { x: 27, n: 9, run: 0.3, rise: 0.15, z0: 0.8, z1: 2.2 };
-const OTHER = { '+x': '-x', '-x': '+x' }, DROP = /^(stack|chair|sheet|keyB|note|part_|shutter|step|stair4|stain|clover|poster)/;
+const OTHER = { '+x': '-x', '-x': '+x' }, DROP = /^(stack|chair|sheet|keyB|note|part_|shutter|step|stair4|stain|clover|poster|yotsu)/;
 const flip = b => [W - b[3], b[1], b[2], W - b[0], b[4], b[5]], flat = b => [W - b[2], b[1], W - b[0], b[3]];
 export const heightOf4 = x => x < STAIRS.x ? 0 : -Math.min(STAIRS.n, Math.floor((x - STAIRS.x) / STAIRS.run) + 1) * STAIRS.rise;
 

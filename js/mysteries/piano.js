@@ -42,6 +42,7 @@ export function createPiano(g, at) {
   }
   return {
     v, hard, missing, tune, pieces, goal, has: n => s.has(SHEETS[n]), isSolved: () => s.is('piano'),
+    hit: strike, // 2周目の 合わせて ひく おねがい
     listen() { if (v.finishing) return; queue = []; phrase(FIRST, 0.5, 0.15); wait = 13; },
     swap(a, b) { if (v.finishing) return; [v.order[a], v.order[b]] = [v.order[b], v.order[a]]; g.sound('page'); },
     press(i) {

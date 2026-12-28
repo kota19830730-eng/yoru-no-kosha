@@ -23,10 +23,14 @@ import { floor1Events } from './world/floor1events.js';
 import { floor4 } from './world/floor4.js';
 import { floor4Events } from './world/floor4events.js';
 import { createProps4 } from './world/props4.js';
+import { yard, climb } from './world/nobori.js';
+import { yardEvents, climbEvents } from './mysteries/nobori.js';
+import { createYardProps, createClimbProps } from './world/noboriview.js';
 import { createProps1 } from './world/props1.js';
 import { loadSave, storeSave, storeClear, isClear, storeEighth, isSeen, storeSeen, loadOdoroki, storeOdoroki, loadNazo, storeNazo } from './core/save.js';
 import { nazoOf, rollNazo, NAZO } from './mysteries/nazo.js';
 import { startOffline } from './core/offline.js';
+import { ASKS, askDone } from './mysteries/onegai.js';
 import { createZukan } from './core/zukan.js';
 import { buildFloor } from './world/builder.js';
 import { createProps3 } from './world/props3.js';
@@ -38,7 +42,7 @@ import { createCast } from './world/cast.js';
 const $ = id => document.getElementById(id);
 const canvas = $('view'), go = $('go'), pauseBtn = $('pause'), look = $('look'), prompt = $('prompt'), whisper = $('whisper'), veil = $('veil'), lids = $('lids'), caption = $('caption'), skip = $('skip');
 // 階ごとの 形・できごと・うごく物。1つずつ 作って、うつる ときに 前の 階を かたづける
-const FLOORS = { 4: [floor4, floor4Events, createProps4], 3: [floor3, floor3Events, createProps3], 2: [floor2, floor2Events, createProps2], 1: [floor1, floor1Events, createProps1] };
+const FLOORS = { 6: [yard, yardEvents, createYardProps], 5: [climb, climbEvents, createClimbProps], 4: [floor4, floor4Events, createProps4], 3: [floor3, floor3Events, createProps3], 2: [floor2, floor2Events, createProps2], 1: [floor1, floor1Events, createProps1] };
 const touch = matchMedia('(pointer: coarse)').matches;
 document.body.classList.toggle('touch', touch);
 
@@ -67,7 +71,7 @@ function boot() {
   const items = createItems($('items'), { onPick: i => { if (playing) game.showItem(i); } });
   const closeup = createCloseup($('closeup'), { sound, zukan, scare: () => options.scare, onChange: open => { input.setModal(open); document.body.classList.toggle('closeup', open); if (!open && playing && !touch) input.lock(); } });
   const peek = createPeek($('peek')), ending = createEnding($('ending'), { sound }); let ended = false;
-  const title = createTitle({ touch, onStart: begin, onChange: apply, kept: () => kept, zukan, sound }), options = Object.assign(title.options, { clear: isClear(), last: loadOdoroki(), onOdoroki: storeOdoroki, onSeen: kind => { if (zukan.see(kind)) added = true; } }), stage = createStage(scene);
+  const title = createTitle({ touch, onStart: begin, onChange: apply, kept: () => kept, zukan, sound }), options = Object.assign(title.options, { clear: isClear(), last: loadOdoroki(), knows: id => zukan.knows(id), onOdoroki: storeOdoroki, onSeen: kind => { if (zukan.see(kind)) added = true; } }), stage = createStage(scene);
   function apply() { audio.setOn(options.sound); lights.set({ bright: options.bright, hand: begun }); }
   // ひとりごと（ヒント）。読まなくても じゃまに ならない
   let whisperLeft = 0;
@@ -86,10 +90,10 @@ function boot() {
   // はじまりと おわりの 場面は さわらずに 見るので、そのあいだ だけ 画面が ひとりでに 消えない ように する
   let awake = null, asking = false;
   // 図かんに 1まい ふえたら、おちついた ときに 小さく 知らせる
-  let added = false, handed = false;
+  let added = false, knew = false, handed = false;
   function collect() {
-    if (zukan.check(game.state)) added = true; const M = game.mysteries;
-    if (added && game.state.has('note') && !game.busy() && !game.hiding && whisper.hidden && !(M.patrol && M.patrol.v.mode) && !(M.odoroki && M.odoroki.v.kind) && !(M.ban && M.ban.v.mode) && !(M.hita && M.hita.v.mode) && !(M.wagon && M.wagon.v.mode) && !(M.kinjiro && M.kinjiro.v.mode === 'chase')) { added = false; onWhisper(T.zukanAdded); }
+    if (zukan.check(game.state)) added = true; if (zukan.learn(game.state)) knew = true; const M = game.mysteries;
+    if ((added || knew) && game.state.has('note') && !game.busy() && !game.hiding && whisper.hidden && !(M.patrol && M.patrol.v.mode) && !(M.odoroki && M.odoroki.v.kind) && !(M.ban && M.ban.v.mode) && !(M.hita && M.hita.v.mode) && !(M.wagon && M.wagon.v.mode) && !(M.kinjiro && M.kinjiro.v.mode === 'chase')) { onWhisper(knew ? T.zukanKnew : T.zukanAdded); added = knew = false; }
   }
   function stayAwake(on) {
     if (!on) { if (awake) awake.release().catch(() => {}); awake = null; return; } if (awake || asking || !navigator.wakeLock) return;
@@ -111,10 +115,10 @@ function boot() {
   let movie = null, cast = null, soon = null, ready = null; const frontDoor = () => floorNo === 3 && data.doors.find(d => d.id === 'A1');
   function play(steps, canSkip, done) {
     const items = data.things.filter(t => t.item && !t.hidden); // 光る 物は 場面の あいだ かくす
-    cast = ready || createCast(scene); ready = null; cast.attach(); if (steps.some(s => s.set && s.set.cast)) cast.build(); for (const t of items) t.hidden = true;
+    cast = ready || createCast(scene); ready = null; cast.attach(); if (steps.some(s => s.set && s.set.cast)) cast.build(steps.some(s => s.set && s.set.seat)); for (const t of items) t.hidden = true;
     lights.set({ bright: options.bright, hand: false }); document.body.classList.add('movie'); skip.hidden = !canSkip; skip.textContent = touch ? T.skip : 'Q ' + T.skip;
     movie = createMovie(steps, {
-      sound, onCaption: (text, who) => { caption.hidden = !text; caption.textContent = text; caption.className = 'gjsw'.includes(who) ? 'ghost' : who === 'me' ? 'me' : ''; },
+      sound, onCaption: (text, who) => { caption.hidden = !text; caption.textContent = text; caption.className = 'gjswy'.includes(who) ? 'ghost' : who === 'me' ? 'me' : ''; },
       onCall: name => { if (name === 'torch') { lights.set({ bright: options.bright, hand: true }); if (!touch) input.lock(); } },
       onEnd: v => { soon = () => { const l = movie.look; Object.assign(player, { yaw: v.yaw + l.x, pitch: v.pitch + l.y }); movie = null; audio.night(true); if (frontDoor()) frontDoor().t = 0; cast.dispose(); cast = null; for (const t of items) t.hidden = false; lights.place(data.lamp); apply(); document.body.classList.remove('movie'); skip.hidden = true; lids.style.setProperty('--lid', 0); done(); }; }
     });
@@ -146,10 +150,11 @@ function boot() {
   function begin(e, fresh, hard) { if (touch) sideways(); if (!begun && !fresh) kept = true; if (fresh && !begun) first = true; if (first && !begun) { if (hard || saved) loadFloor(3, fresh3(hard), floorNo === 3); if (only === false) storeNazo(nazoOf(tonight)); } else if (ready && !begun) { ready.dispose(); ready = null; } setPlaying(true); go.blur(); if (!touch && e.pointerType !== 'touch') input.lock(); }
   // さいごの 画面：記ねんしゃしんを とってから、朝の 紙へ
   function finish() {
-    const hard = game.state.is('hard'), seen = isClear(), nazo = game.state.nazo.piano, eighth = game.state.is('eighth'); storeClear(); if (eighth) storeEighth(); prompt.hidden = true;
+    const hard = game.state.is('hard'), leaf = game.state.is('shiori'), wish = askDone(game.state) === ASKS.length, seen = isClear(), nazo = game.state.nazo.piano, eighth = game.state.is('eighth'); storeClear(); if (eighth) storeEighth(); prompt.hidden = true;
     const v = game.mysteries.kimi.v, k = game.mysteries.kinjiro.v, c = game.state.caught, all = c.kinjiro + c.other, rank = T.ranks[!options.scare ? 3 : !all ? 0 : all < 3 ? 1 : c.kinjiro > 2 ? 2 : 4]; k.yaw = 0.35; const photo = stage.photo(renderer, scene, v, () => { for (let i = 0; i < 40; i++) props.update(0.05); }, (cam) => { lights.set({ bright: true, hand: true }); lights.update(cam, 9, 0.8); }); resize();
+    const lines = [wish && T.rankAsk, hard && T.rankHard, eighth && T.rankEighth, rank].filter(Boolean).slice(0, 3).join('\n');
     // みんなの 目で 見た はじまり → 朝の 教室 → しゃしんと 手紙
-    soon = () => { loadFloor(3); play(epilogue({ eighth }), seen, () => { ended = true; playing = false; input.setActive(false); pauseBtn.hidden = true; $('hud').hidden = true; document.body.classList.add('ended'); ending.show(photo, eighth ? T.rankEighth + '\n' + rank : rank, hard, nazo); }); };
+    soon = () => { loadFloor(3); play(epilogue({ eighth }), seen, () => { ended = true; playing = false; input.setActive(false); pauseBtn.hidden = true; $('hud').hidden = true; document.body.classList.add('ended'); ending.show(photo, lines, leaf, nazo); }); };
   }
   pauseBtn.addEventListener('click', () => setPlaying(false));
   look.addEventListener('pointerdown', e => { e.preventDefault(); if (playing) { if (movie) movie.tap(); else game.act(); } });
@@ -203,6 +208,7 @@ function boot() {
   }
 
   const turned = l => { const k = CFG.lookSpeed[options.speed]; l.x *= k; l.y *= k; return l; };
+  const held = new THREE.PerspectiveCamera(); // game.view の あいだ、ライトは むこうの 子が もつ
   let last = performance.now(), lidNow = 0; // lidNow＝いまの まぶた（つかまった あとの 場面）
   function frame(now) {
     const raw = Math.max(0, (now - last) / 1000), dt = Math.min(raw, CFG.player.maxStep); last = now;
@@ -224,13 +230,14 @@ function boot() {
     floor.update(dt); props.update(dt); peek(movie ? null : game.hiding);
     veil.style.opacity = game.veil; veil.classList.toggle('morning', !!game.white);
     if (begun) { camera.position.set(player.x, player.y + CFG.player.eye, player.z); camera.rotation.set(player.pitch, player.yaw, 0); }
+    const eyes = !movie && game.view; document.body.classList.toggle('mesen', !!eyes); if (eyes) { camera.position.set(...eyes.at); camera.lookAt(...eyes.look); }
     if (movie) { const v = movie.v, l = movie.look; camera.position.set(v.px, v.py, v.pz); camera.rotation.set(v.pitch + l.y, v.yaw + l.x, 0); if (playing) { cast.update(dt, v); if (frontDoor()) frontDoor().t = v.door; } veil.style.opacity = v.fade; veil.classList.toggle('morning', v.white > 0.5); lids.style.setProperty('--lid', v.lid); }
     else if (game.lid !== lidNow) lids.style.setProperty('--lid', lidNow = game.lid);
     const fov = baseFov * (movie ? movie.v.zoom : game.zoom); if (Math.abs(fov - camera.fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     stage.update(dt, camera, floorNo, !begun);
     camera.updateMatrixWorld();
     if (game.torchOff && !handed) { handed = true; lights.set({ bright: options.bright, hand: false }); } // ライトを 返した
-    lights.update(camera, dt, movie ? movie.v.day || movie.v.moon : game.dawn, movie ? 0 : Math.max(game.dim, game.hiding ? 0.72 : 0), movie ? 0 : game.low || 0); // かくれて いる あいだは ライトを 手で おおう
+    if (eyes) { held.position.set(...eyes.lamp); held.lookAt(...eyes.aim); held.updateMatrixWorld(); lights.update(held, 1, 0, 0); } else lights.update(camera, dt, movie ? movie.v.day || movie.v.moon : game.dawn, movie ? 0 : Math.max(game.dim, game.hiding ? 0.72 : 0), movie ? 0 : game.low || 0); // かくれて いる あいだは ライトを 手で おおう
     if (game.mirror && game.mirror.g && closeup.isOpen()) { props.reflect(renderer, scene, lights, game.mirror, dt); lights.update(camera, 0, game.dawn, game.dim); }
     renderer.render(scene, camera);
     watch(raw);
@@ -241,7 +248,7 @@ function boot() {
 
   // 検査用（#debug のときだけ）
   if (location.hash.includes('debug')) window.__yoru = {
-    get movie() { return movie; }, epilogue() { begun = true; apply(); for (let i = 0; i < 9; i++) { message.update(9); message.advance(); } loadFloor(3); setPlaying(true); play(epilogue(), true, () => {}); },
+    get movie() { return movie; }, epilogue(o) { begun = true; apply(); for (let i = 0; i < 9; i++) { message.update(9); message.advance(); } loadFloor(3); setPlaying(true); play(epilogue(o), true, () => {}); },
     get player() { return player; }, get game() { return game; }, get data() { return data; }, get floor() { return floorNo; }, message, closeup, load(n, carry = n === 3 ? undefined : { items: ['note'], flags: ['chime', 'piano', 'jintai', 'kaidan'] }) { loadFloor(n, carry); begun = true; apply(); game.start(); }, setPlaying, isPlaying: () => playing,
     stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, fps: Math.round(fps), ratio: renderer.getPixelRatio(), fov: Math.round(camera.fov) })
   };

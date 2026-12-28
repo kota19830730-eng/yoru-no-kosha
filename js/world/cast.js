@@ -4,9 +4,10 @@ import * as THREE from 'three';
 import * as TX from './textures.js';
 import { write } from './ink.js';
 import { batch } from './builder.js';
-import { makeGirl, makeJintai, makeWatcher, wavingArm } from './figures.js';
+import { makeGirl, makeJintai, makeWatcher, makeYotsuba, wavingArm } from './figures.js';
+import { ghostly } from './noboriview.js';
 import * as M from './moves.js';
-import { createPupils } from './pupils.js';
+import { createPupils, CLASS } from './pupils.js';
 import { makeKid } from './kid.js';
 import { wear } from './clay.js';
 import { H } from './kit.js';
@@ -61,7 +62,45 @@ export function createCast(scene) {
 
   // ろうかの おばけ（おわりの 場面だけ）。まどから 中を のぞいている
   let ghosts = null; const inkMat = () => keep(new THREE.MeshBasicMaterial({ color: 0x14100e }));
-  function build() {
+  // 朝の 出せき（よつばを つれて きた とき）：みんなが すわった せき・うっすら 見える よつば・名ふだ・空の カップ
+  let roll = null; const EMPTY = [6.7, -5.65];
+  function buildRoll() {
+    const all = group(), sit = (k, x, z) => { k.root.position.set(x + 0.5, 0, z); k.root.rotation.y = -Math.PI / 2; all.add(k.root); k.bones.hips.position.y = 0.47; for (const s of [0, 1]) { k.leg(s, 1.43, 1.5, 0.05); k.arm(s, 0.72, 0.14, 0.95, -0.4); } };
+    // [だれ, せき, よつばの せきを ふりむく 向き]
+    const kids = [[0, 5.5, -5.65, 1.9], [1, 6.7, -4.2, -1.3], [2, 5.5, -4.2, -1.7], [5, 4.3, -5.65, 1.5], [6, 4.3, -4.2, -0.9], [7, 5.5, -2.75, -1.5], [8, 6.7, -2.75, -1.2], [9, 4.3, -2.75, -1.1]].map(([i, x, z, turn], n) => { const k = makeKid(keep, { ...CLASS[i], cap: undefined, bag: undefined, seed: i * 3.7 }); sit(k, x, z); return { k, turn, n, y: 0 }; });
+    const yo = makeYotsuba(keep); sit(yo.k, ...EMPTY); yo.soft(1); yo.root.traverse(m => { if (m.isMesh && !m.isSkinnedMesh) m.visible = false; }); const see = ghostly(keep, yo.root), desk = group(all, EMPTY[0], 0.701, EMPTY[1]);
+    const paper = (w, h, cw, ch, draw) => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; draw(c.getContext('2d'), cw, ch); const t = keep(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return mesh(new THREE.PlaneGeometry(w, h), keep(new THREE.MeshLambertMaterial({ map: t })), desk); };
+    const tag = paper(0.26, 0.1, 520, 200, (g, w, h) => { g.fillStyle = '#f6efdb'; g.fillRect(0, 0, w, h); g.strokeStyle = '#5f7f45'; g.lineWidth = 10; g.strokeRect(12, 12, w - 24, h - 24); g.fillStyle = '#2a2320'; write(g, T.plateName, w / 2, h / 2, 128, { seed: 12, wild: 0.5 }); }); tag.position.set(0.203, -0.075, 0); tag.rotation.y = Math.PI / 2;
+    // 空に なった プリンの カップと スプーン
+    const cup = group(desk, 0.02, 0, 0.02), dish = keep(new THREE.MeshPhongMaterial({ color: 0xe8e2d2, specular: 0x666666, shininess: 50, side: THREE.DoubleSide })), lathe = (pts, m) => mesh(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), 30), m, cup); lathe([[0, 0.004], [0.075, 0.004], [0.1, 0.016]], dish); lathe([[0, 0.012], [0.034, 0.012], [0.046, 0.07], [0.049, 0.07]], dish); const last = mesh(new THREE.CircleGeometry(0.033, 24), keep(new THREE.MeshLambertMaterial({ color: 0x6a3a18 })), cup, 0, 0.0145, 0); last.rotation.x = -Math.PI / 2;
+    const steel = keep(new THREE.MeshPhongMaterial({ color: 0xaab2b8, specular: 0xffffff, shininess: 80 })), spoon = group(cup, 0.05, 0.02, -0.075); mesh(new THREE.BoxGeometry(0.1, 0.004, 0.008), steel, spoon); mesh(new THREE.SphereGeometry(0.016, 16, 10), steel, spoon, -0.055, 0, 0).scale.set(1.3, 0.3, 1);
+    roll = { all, kids, yo, see, cup, sensei: buildSensei(all) };
+  }
+  // 教だんの 先生：子どもの 形から、頭を 小さく・背を 高くして 大人に。名ぼを もつ
+  function buildSensei(all) {
+    mesh(batch().box([2.12, 0, -5.5, 2.86, 0.14, -1.5], 0x9a6b42).box([2.12, 0.14, -5.52, 2.88, 0.16, -1.48], 0xb98755).build(), paint, all);
+    const g = group(all, 2.52, 0.16, -3.5); g.rotation.y = Math.PI / 2; g.scale.set(1.24, 1.32, 1.24);
+    const k = makeKid(keep, { body: 'kidSkirt', hair: 'hairTail', tie: 0x2f3f5c, skin: 0xe6b28e, hairColor: 0x2c1c15, top: 0x55638f, top2: 0xf2ecdf, bottom: 0x2c3346, sock: 0xd9b79c, toe: 0x2a2624, laugh: true, glasses: 0x3a2a26, seed: 21, shape: { eyeW: -0.1, eyeH: -0.18, w: -0.1, jaw: 0.14, len: 0.011, nose: 0.3, mouth: 0.1, up: 0.4 }, brows: [0.85, 0.002, 0.003], lash: 0.8 }); g.add(k.root);
+    k.bones.head.scale.set(0.84, 0.8, 0.84); k.bones.chest.scale.x = 1.1;
+    const book = group(k.bones.chest, 0, 0.13, 0.235); mesh(batch().box([-0.12, -0.006, -0.085, 0.12, 0, 0.085], 0x23262b).box([-0.112, 0, -0.078, 0.112, 0.004, 0.078], 0xf3ead2).build(), paint, book); book.rotation.x = 0.5;
+    return { k, g, down: 0, smile: 0, yaw: 0, age: 0, was: 0 };
+  }
+  function showSensei(dt, v) {
+    const q = roll.sensei, { k } = q, b = k.bones, u = k.u, ease = Math.min(1, dt * 5); q.g.visible = v.teach > 0; if (!q.g.visible) return; if (v.teach !== q.was) { q.was = v.teach; q.age = 0; } q.age += dt;
+    // 名ぼを 見て 首を かしげる → 顔を 上げて「よつばさん」
+    const down = v.teach === 2 && q.age < 2.3 ? 1 : 0, smile = v.teach === 3 ? 1 : 0.25, nod = v.teach === 3 && q.age > 1.5 ? Math.max(0, Math.sin((q.age - 1.5) * 4.5)) * Math.exp(-(q.age - 1.5) * 0.9) : 0, want = down ? 0.05 : v.teach > 1 ? 0.42 : Math.sin(time * 0.55) * 0.22;
+    q.down += (down - q.down) * ease; q.smile += (smile - q.smile) * ease; q.yaw += (want - q.yaw) * ease * 0.7; const say = v.who === 't' && q.age > 0.1;
+    b.chest.rotation.set(0.02 + Math.sin(time * 1.5) * 0.008 + 0.05 * q.down, q.yaw * 0.25, 0); b.head.rotation.set(0.05 + 0.34 * q.down + 0.2 * nod, q.yaw * 0.75, 0.13 * q.down * (q.age > 0.9 ? 1 : 0.3)); b.hips.rotation.z = Math.sin(time * 0.7) * 0.01;
+    k.arm(0, 0.36, 0.12, 1.3, -0.12); k.arm(1, 0.36, 0.12, 1.3, -0.12);
+    u.uOpen.value = say ? 0.25 + 0.75 * Math.abs(Math.sin(time * 8.5) * Math.sin(time * 3.1 + 1)) : 0.15 + 0.6 * q.smile; u.uHappy.value = 0.5 * q.smile; u.uRaise.value = q.down * 0.8 + 0.2; u.uBlink.value = Math.max(Math.sin(time * 1.3) > 0.985 ? 1 : 0.1, 0.45 * q.down); u.uLook.value.set(0, -0.003 * q.down);
+  }
+  function showRoll(dt, v) {
+    const { all, kids, yo, see, cup } = roll; all.visible = v.seat > 0; if (!all.visible) return; const b = yo.k.bones;
+    for (const q of kids) { const want = v.raise > 0.2 ? q.turn : q.n < 2 && v.who === 'b' ? q.turn * 0.5 : 0; q.y += (want - q.y) * Math.min(1, dt * (2.4 + q.n % 3)); q.k.bones.chest.rotation.set(0.04 + Math.sin(time * 1.6 + q.n) * 0.01, q.y * 0.3, 0); q.k.bones.head.rotation.set(0.02, q.y * 0.5 + Math.sin(time * 0.6 + q.n * 2) * 0.06, 0); q.k.u.uOpen.value = 1; q.k.u.uBlink.value = Math.sin(time * 1.1 + q.n * 1.9) > 0.985 ? 1 : 0.1; }
+    yo.root.visible = v.here > 0.01; see(0.5 * v.here); b.chest.rotation.set(0, 0.4, 0.04); b.head.rotation.set(-0.04, 1.2, 0.1 + Math.sin(time * 1.2) * 0.03); yo.k.arm(1, 0.72 + 2.28 * v.raise, 0.14 - 0.02 * v.raise, 0.95 - 0.83 * v.raise, -0.4 * (1 - v.raise)); cup.visible = v.cup > 0; showSensei(dt, v);
+  }
+  function build(seat) {
+    if (seat) buildRoll();
     const all = group(), who = [[5.55, 0.42], [6.95, 0.5], [6.2, 0.95], [5.14, 0.7]].map(([x, z]) => { const g = group(all, x, 0, z); g.home = [x, z]; return g; });
     const girl = makeGirl(keep, { ghost: true }), jin = makeJintai(keep), bye = wavingArm(keep, girl); who[0].add(girl.root); who[1].add(jin.body); who[2].scale.setScalar(0.66);
     const tall = group(all, 7.62, 0, 0.36), watcher = makeWatcher(keep); tall.home = 7.62; tall.scale.setScalar(0.88); tall.rotation.y = Math.PI; tall.add(watcher.root); // ライトを かして くれた 見まわりの かげ
@@ -93,6 +132,7 @@ export function createCast(scene) {
         for (const s of [0, 1]) { you.leg(s, (1.4 + 0.42 * sleep) * sit + 0.03, 1.45 * sit + 0.08, 0.05); you.arm(s, (0.75 + 0.75 * sleep) * sit + (s ? 0.85 * st : 0.05), 0.16 + 0.12 * sleep, (0.95 + 0.6 * sleep) * sit + (s ? 0.7 : 0.25) * st, -0.5 * sleep); }
       }
       held.visible = v.cast === 1 && v.lamp === 2; held.position.set(8.05, 0.98 + 0.12 * Math.max(0, v.kid - 1), -3.86); held.scale.setScalar(0.3 + 0.9 * Math.max(0, v.kid - 1));
+      if (roll) showRoll(dt, v);
       if (!ghosts) return; const { dim, all, who, girl, jin, orb, tall, watcher } = ghosts; dim.visible = v.cast > 1; all.visible = v.cast === 1 || v.cast === 2; if (!all.visible) return;
       girl.set(0.9, time); girl.faces[0].visible = v.cast === 1; girl.faces[1].visible = v.cast === 2;
       { const k = Math.min(1, v.run * 1.2), want = k > 0 ? Math.PI / 2 : Math.PI + (v.who === 'w' ? 1.5 : 0.35); tall.visible = v.cast === 1 && k < 1; if (tall.visible) { watcher.set(1 - k * 0.4, time); watcher.pose({ ...M.KAGE.walk, ...(k > 0 ? { lean: 0.4, a1f: 0.5, a0f: 0.5 } : v.who === 'w' ? { a1f: 0.6, a1e: 0.7 } : {}) }, M.add(M.breathe(time, 1.3), k > 0 ? M.trudge(time * 3) : {}, v.who === 'w' ? { a1f: Math.sin(time * 3) * 0.16, hx: Math.sin(time * 3) * 0.05 } : {}), dt); tall.position.x = tall.home + k * k * 6; tall.position.y = v.who === 'w' ? Math.sin(time * 3) * 0.02 : 0; tall.rotation.y += (want - tall.rotation.y) * Math.min(1, dt * 5); } }

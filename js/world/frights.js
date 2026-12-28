@@ -26,7 +26,11 @@ export function girlView(game, keep, root) {
 // 2階：まどの 白い 手形
 export function handView(game, keep, root) {
   const v = game.mysteries.hand.v, m = new THREE.Mesh(keep(new THREE.PlaneGeometry(0.74, 0.5)), keep(new THREE.MeshBasicMaterial({ map: keep(TX.hands()), transparent: true, depthWrite: false, opacity: 0.8 }))); m.position.set(v.x, ...HAND_AT); m.rotation.y = Math.PI; m.renderOrder = 3; root.add(m);
-  return () => { m.visible = v.shown; };
+  if (!v.bye) return () => { m.visible = v.shown; };
+  // 2周目：1つの 手が バイバイ。ゆらした あとが うすく のこる。よこに ゆびで かいた にこにこ
+  m.visible = false; const map = keep(TX.handBye()), hand = [0.26, 0.26, 0.85].map((o, i) => { const pivot = new THREE.Group(), h = new THREE.Mesh(keep(new THREE.PlaneGeometry(0.4, 0.5)), keep(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: o }))); h.position.y = 0.17; h.renderOrder = 3 + i; pivot.add(h); pivot.position.set(v.x, HAND_AT[0] - 0.17, HAND_AT[1]); pivot.rotation.set(0, Math.PI, [0.42, -0.42, 0][i]); root.add(pivot); return pivot; });
+  const face = new THREE.Mesh(keep(new THREE.PlaneGeometry(0.17, 0.17)), keep(new THREE.MeshBasicMaterial({ map: keep(TX.nikoniko()), transparent: true, depthWrite: false, opacity: 0.75 }))); face.position.set(v.x - 0.32, HAND_AT[0] - 0.14, HAND_AT[1]); face.rotation.y = Math.PI; face.renderOrder = 3; root.add(face); let time = 0;
+  return dt => { time += dt; for (const h of [...hand, face]) h.visible = v.shown; hand[2].rotation.z = Math.sin(time * 5) * 0.4 * (0.35 + 0.65 * Math.max(0, Math.sin(time * 0.9))); };
 }
 // 1階：カーテン。左へ よせられて 開く
 export function curtainView(game, keep, root, data) {
@@ -45,11 +49,11 @@ export function patrolView(game, keep, root) {
     const p = game.player, walk = v.mode === 'walk' ? 1 : 0, go = Math.abs(v.x - old), dir = Math.sign(v.x - old); old = v.x; lamp.material.opacity = v.k * (0.6 + Math.sin(time * 2.3) * 0.07); m.lamp.rotation.x = Math.sin(time * 3.1) * 0.05; if (caught(time, dt)) return;
     const q = lunge(game, 'patrol', v.x, v.z, 1.3, 3.4), leave = v.mode === 'gone' && !q, me = toward(p, q ? q[0] : v.x, q ? q[1] : v.z); if (go > 1e-5 && go < 1) face = dir * Math.PI / 2;
     // 歩くとき：体は すすむ むき、首だけ こちらを さがす。行って しまうとき：せなかを 向ける
-    const want = q || v.mode === 'look' ? me : leave ? me + Math.PI * 0.8 : face; g.rotation.y += wrap(want - g.rotation.y) * (v.k < 0.1 ? 1 : Math.min(1, dt * (q ? 14 : 4)));
+    const want = q || v.mode === 'look' || v.mode === 'bye' ? me : leave ? me + Math.PI * 0.8 : face; g.rotation.y += wrap(want - g.rotation.y) * (v.k < 0.1 ? 1 : Math.min(1, dt * (q ? 14 : 4)));
     lean += ((walk ? 1 : 0) - lean) * Math.min(1, dt * 5); near += ((v.peek ? 1 : 0) - near) * Math.min(1, dt * (v.peek ? 1.3 : 6)); const sink = soft(near); step += go < 1 ? go / 0.68 : 0; if (q) step += dt * 5; if (leave) step += dt * 1.6;
     g.position.set(q ? q[0] : v.x, -sink * 0.42, q ? q[1] : v.z); g.rotation.x = g.rotation.z = 0;
-    const base = q ? M.KAGE.grab : v.mode === 'look' ? { ...(v.peek ? M.KAGE.peek : M.KAGE.look) } : { ...M.KAGE.walk, hy: walk ? Math.sin(time * 0.9) * 0.42 : 0 }; if (v.mode === 'look' && !q) base.hz *= 1 - 2 * creak(since - 0.55, 0.4, 2); // 首を カクカクッと 反対へ かしげる
-    m.pose(base, add(M.breathe(time, 1.4), scale(M.trudge(step), q ? 0.8 : leave ? 0.7 : lean), v.mode === 'look' ? { a1c: Math.sin(time * 5) * 0.16, a1w: Math.sin(time * 2.3) * 0.12, a0f: Math.sin(time * 1.7) * 0.06 } : {}), dt, q ? 2.6 : v.peek ? 0.5 : 1);
+    const base = q ? M.KAGE.grab : v.mode === 'look' ? { ...(v.peek ? M.KAGE.peek : M.KAGE.look) } : v.mode === 'bye' && !q ? M.KAGE.bye : { ...M.KAGE.walk, hy: walk ? Math.sin(time * 0.9) * 0.42 : 0 }; if (v.mode === 'look' && !q) base.hz *= 1 - 2 * creak(since - 0.55, 0.4, 2); // 首を カクカクッと 反対へ かしげる
+    m.pose(base, add(M.breathe(time, 1.4), scale(M.trudge(step), q ? 0.8 : leave ? 0.7 : lean), v.mode === 'look' ? { a1c: Math.sin(time * 5) * 0.16, a1w: Math.sin(time * 2.3) * 0.12, a0f: Math.sin(time * 1.7) * 0.06 } : v.mode === 'bye' ? { a1o: Math.sin(time * 7) * 0.22, a1w: Math.sin(time * 7) * 0.2 } : {}), dt, q ? 2.6 : v.peek ? 0.5 : 1);
   };
 }
 export { statueView } from './statue.js';
