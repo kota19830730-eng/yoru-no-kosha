@@ -114,7 +114,7 @@ export function floor3Events(g, data) {
       piano.update(dt); jintai.update(dt); kaidan.update(dt); odori.update(dt); peel.update(dt);
       // 手あらい場の パーツが のこっていれば、近くで 水の 音がする
       const w = data.things.find(t => t.at === 'sink' && t.item);
-      if (w && s.is('chime') && !back && !w.gone && !g.closeup.isOpen() && Math.abs(g.player.x - w.b[0]) < 7 && (dripIn -= dt) < 0) { dripIn = 3.6; g.sound('drip'); }
+      if (w && s.is('chime') && !back && !w.gone && !g.closeup.isOpen() && Math.abs(g.player.x - w.b[0]) < 7 && (dripIn -= dt) < 0) { dripIn = 2.6 + Math.random() * 1.8; const p = g.player, dx = w.b[0] - p.x, dz = w.b[2] - p.z, far = Math.hypot(dx, dz) || 1; g.sound('drip', { pan: Math.max(-0.8, Math.min(0.8, (dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw)) / far)), vol: Math.max(0.35, 1.1 - far / 9) }); }
     }
   };
 }

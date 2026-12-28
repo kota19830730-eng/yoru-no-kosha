@@ -1,8 +1,8 @@
 // びっくり演出の 見せ方（mysteries/frights.js の v を 見る だけ）。
 import * as THREE from 'three';
 import * as TX from './textures.js';
-import { makeGirl, makeStatue, makeWatcher, wavingArm } from './figures.js';
-import { kageView, ekakiView } from './tsukamaru.js';
+import { makeGirl, makeWatcher, wavingArm } from './figures.js';
+import { kageView } from './tsukamaru.js';
 import { batch } from './builder.js';
 import { HAND_AT, CURTAIN } from '../mysteries/frights.js';
 
@@ -38,8 +38,4 @@ export function patrolView(game, keep, root) {
     g.rotation.z = s * 0.025; g.rotation.x = 0.17 * lean * (v.peek ? 1.9 : 1); m.lamp.rotation.x = Math.sin(time * 3.1) * (0.05 + 0.12 * walk); lamp.material.opacity = v.k * (0.6 + Math.sin(time * 2.3) * 0.07); caught(time);
   };
 }
-// 2階：石こうの 人。長い 服と ベールの 白い 像。動きだすと うでを 前へ のばす
-export function statueView(game, keep, root) {
-  const v = game.mysteries.statue.v, { root: man, head, arms } = makeStatue(keep), caught = ekakiView(game, keep, man, head, arms); root.add(man);
-  return () => { man.position.set(v.x, 0, v.z); man.rotation.y = v.yaw; const near = game.options.scare && v.awake ? Math.max(0, Math.min(1, (5 - Math.hypot(game.player.x - v.x, game.player.z - v.z)) / 3)) : 0; v.reach = v.moving ? near : v.reach || 0; arms.forEach((a, i) => { a.rotation.x = -(1.35 - i * 0.22) * v.reach; }); head.rotation.set(0.12 * v.reach, 0, 0.13 * v.reach); caught(); };
-}
+export { statueView } from './statue.js';

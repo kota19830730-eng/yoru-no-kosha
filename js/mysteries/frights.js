@@ -49,7 +49,7 @@ export function createHand(g) {
   const s = g.state, p = g.player, v = { x: HAND[g.random() * 3 | 0], shown: s.is('hand') }; let east = false;
   return { v, update() {
     if (v.shown || p.z < 0.2) return; if (p.x > v.x + 1.4) east = true;
-    if (east && p.x < v.x - 1.6 && p.x > v.x - 4.8 && on(g)) { v.shown = true; s.set('hand'); const pan = facing(p, v.x, HAND_AT[1]).dot > 0 ? 0.2 : -0.4; g.sound('bang', { pan }); g.sound('jolt', { pan, vol: 0.6 }); }
+    if (east && p.x < v.x - 1.6 && p.x > v.x - 4.8 && on(g)) { v.shown = true; s.set('hand'); const pan = facing(p, v.x, HAND_AT[1]).dot > 0 ? 0.2 : -0.4; g.sound('bang', { pan }); g.sound('jolt', { pan, vol: 0.6, kind: 'glass' }); }
   } };
 }
 // 1階：ほけん室の カーテンが ひとりでに 開く。中は 空っぽ
@@ -62,7 +62,7 @@ export function createCurtain(g, data) {
     if (p.z > -0.3 || p.x > 9.8) { armed = false; return; }
     const { far, dot } = facing(p, 5.1, -4.42); if (far > 2.6) armed = true;
     if (!on(g) || p.z < -4.3 || !((armed && far < 2) || (s.is('sawPole') && far > 1.6 && far < 4.5 && dot > 0.45))) return;
-    open(); s.set('curtain'); g.sound('swish'); g.after(0.12, () => g.sound('jolt', { vol: 0.85 }));
+    open(); s.set('curtain'); g.sound('swish'); g.after(0.12, () => g.sound('jolt', { vol: 0.85, kind: 'rip' }));
     g.after(1.5, () => g.say(T.curtainOpen));
   } };
 }
@@ -115,27 +115,29 @@ export function createPatrol(g, data, ready = () => true) {
 // 2階：石こうの 人。見ている あいだは 動かない。目を はなすと 近づいてくる
 export function createStatue(g, data) {
   const s = g.state, p = g.player, K = { ...CFG.statue, ...(s.is('hard') ? CFG.statueHard : {}) }, [hx, hz] = data.statue;
-  const v = { x: hx, z: hz, yaw: data.statueYaw || Math.PI / 2, awake: false, caught: 0, moving: false }, wall = [0, 0, 0, 0]; data.colliders.push(wall);
+  const v = { x: hx, z: hz, yaw: data.statueYaw || Math.PI / 2, awake: false, caught: 0, moving: false, pose: 'back' }, wall = [0, 0, 0, 0]; data.colliders.push(wall);
   let unseen = 0, step = 0, crept = 0, inRoom = false;
   const box = data.things.find(t => t.id === 'statue');
   const stand = () => { const r = 0.16; box.b = [v.x - r, 0, v.z - r, v.x + r, 1.62, v.z + r]; wall[0] = v.x - r; wall[1] = v.z - r; wall[2] = v.x + r; wall[3] = v.z + r; };
   stand();
   // つかまえた あと：絵の モデルに される。まばたきで 目を とじた ときだけ 動く
-  const near = [1.95, 1.6, 1.45, 1.3, 1.45], X = 8.7;
-  const scene = createTsukamaru(g, 'statue', EKAKI, { seat: { x: X, z: -1.6, yaw: Math.PI / 2, pitch: -0.02 }, begin() { Object.assign(v, { x: X - near[0], z: -1.6, yaw: Math.PI / 2 }); }, end() { v.x = hx; v.z = hz; v.yaw = data.statueYaw || Math.PI / 2; stand(); },
-    tick(t, K) { g.lid = Math.max(0, ...K.blinks.map(b => 1 - Math.abs(t - b) / 0.2)); g.lid = Math.min(1, g.lid * 1.6); const n = K.blinks.filter(b => t >= b).length, pose = K.poses[n]; v.x = X - near[['wait', 'reach', 'draw', 'peek', 'show'].indexOf(pose)]; if (pose === 'show') g.zoom = 1 - 0.2 * ramp(t, K.blinks[n - 1] + 0.3, 0.9); } });
+  const X = 8.7, SPOT = { back: [3.3, -2.35], over: [5.35, -1.95], loom: [X - 1.12, -1.6], draw: [X - 1.36, -1.6], peek: [X - 1.2, -1.6], show: [X - 1.42, -1.6] }, PITCH = { back: 0, over: 0, loom: 0.2, draw: 0.1, peek: 0.12, show: -0.035 }; // どこに いるか
+  let was = '';
+  const scene = createTsukamaru(g, 'statue', EKAKI, { seat: { x: X, z: -1.6, yaw: Math.PI / 2, pitch: -0.02 }, begin(K) { v.pose = K.poses[0]; was = ''; }, end() { v.x = hx; v.z = hz; v.yaw = data.statueYaw || Math.PI / 2; v.pose = 'back'; stand(); },
+    tick(t, K) { g.lid = Math.min(1, Math.max(0, ...K.blinks.map(b => 1 - Math.abs(t - b) / 0.24)) * 1.7); const n = K.blinks.filter(b => t >= b).length, pose = v.pose = K.poses[n]; if (pose !== was) { was = pose; p.pitch = PITCH[pose]; } [v.x, v.z] = SPOT[pose]; v.yaw = Math.atan2(p.x - v.x, p.z - v.z); const near = pose === 'loom' || pose === 'peek';
+      g.low = pose === 'back' || pose === 'over' ? 0.25 : pose === 'show' ? 0.35 : 1; g.dim = Math.max(pose === 'back' ? 0.25 : near ? 0.1 : 0, K.end > 9 ? 0.85 * ramp(t, K.end - 1.2, 1.2) : 0); g.zoom = pose === 'show' ? 1 - 0.13 * ramp(t, K.blinks[n - 1] + 0.3, 1.4) : pose === 'loom' && n ? 1 - 0.1 * ramp(t, K.blinks[n - 1], 2.2) : 1; } });
   return { v, scene, update(dt) {
     scene.update(dt); v.moving = false; if (g.busy() || !g.options.scare || v.caught >= K.times || p.x < 0.4) return;
     const { far, dot } = facing(p, v.x, v.z), hall = p.z > 0.1;
     if (!hall) { // へやに いる あいだに、とびらの 近くまで 来ている
-      if (v.awake && !inRoom && p.z < -1.2) { inRoom = true; const door = p.x > 12 ? 22.9 : 8.9; v.x = door - 4.4; v.z = 2.1; v.yaw = Math.PI / 2; stand(); } unseen = 0; return;
+      if (v.awake && !inRoom && p.z < -1.2) { inRoom = true; const door = p.x > 12 ? 22.9 : 8.9; v.x = door - 4.4; v.z = 2.1; v.yaw = Math.PI / 2; v.pose = 'over'; stand(); } unseen = 0; return;
     }
     inRoom = false;
     if (!v.awake) { if (far < 13 && dot > 0.9) v.awake = true; return; }
-    if (dot > 0.5) { unseen = 0; if (crept > 0.9 && dot > 0.86 && !s.is('statue')) { s.set('statue'); g.sound('jolt'); g.say(T.statueFirst); } return; }
+    if (dot > 0.5) { unseen = 0; if (crept > 0.9 && dot > 0.86 && !s.is('statue')) { s.set('statue'); g.sound('jolt', { kind: 'stone' }); g.say(T.statueFirst); } return; }
     if ((unseen += dt) < K.wait) return;
-    if (far < K.touch) { v.caught++; unseen = 0; scene.go(data.respawn || data.start); s.set('statue'); v.x = hx; v.z = hz; stand(); return; }
-    const go = Math.min(far, K.speed * dt); v.x += (p.x - v.x) / far * go; v.z += (p.z - v.z) / far * go; v.z = Math.max(0.45, Math.min(2.6, v.z)); v.yaw = Math.atan2(p.x - v.x, p.z - v.z); crept += go; v.moving = true; stand();
+    if (far < K.touch) { v.caught++; unseen = 0; scene.go(data.respawn || data.start); s.set('statue'); v.x = hx; v.z = hz; v.pose = 'back'; stand(); return; }
+    const go = Math.min(far, K.speed * dt); v.x += (p.x - v.x) / far * go; v.z += (p.z - v.z) / far * go; v.z = Math.max(0.45, Math.min(2.6, v.z)); v.yaw = Math.atan2(p.x - v.x, p.z - v.z); crept += go; v.moving = true; if (crept > 0.5) v.pose = far > 5.6 ? 'over' : far > 2.7 ? 'tilt' : 'reach'; stand();
     if ((step -= dt) <= 0) { step = 0.55; g.sound('grind', { pan: pan(p, v.x, v.z), vol: Math.max(0.25, 1 - far / 10) }); }
   } };
 }
@@ -150,7 +152,7 @@ export function createBehind(g, data, jintai) {
     },
     update(dt) {
       if (!jintai.v.roam || g.busy()) return; const before = t; t += dt; if (before < 0.7 && t >= 0.7) { g.sound('rattle'); g.sound('hush', { sec: 4 }); }
-      const { dot } = facing(p, ...jintai.v.roam); if (!seen && (dot > 0.82 || t > 14)) { seen = 0.001; if (dot > 0.82) g.sound('jolt'); }
+      const { dot } = facing(p, ...jintai.v.roam); if (!seen && (dot > 0.82 || t > 14)) { seen = 0.001; if (dot > 0.82) g.sound('jolt', { kind: 'bone' }); }
       if (!seen) return; seen += dt; g.dim = Math.max(0, Math.min(1.24, (seen - 0.55) / 0.12)) * (seen > 1.25 ? Math.max(0, 1 - (seen - 1.25) / 0.5) : 1);
       if (seen > 0.95 && jintai.v.roam && seen - dt <= 0.95) { jintai.v.yaw = data.jintai.yaw; jintai.v.hide = true; } if (seen > 1.75) { jintai.v.roam = null; jintai.v.hide = false; g.dim = 0; }
     }

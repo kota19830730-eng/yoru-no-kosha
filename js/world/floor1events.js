@@ -22,7 +22,7 @@ export function floor1Events(g, data) {
   g.met = () => { g.sound('stomp', { vol: 0.8 }); g.say(g.options.scare ? T.kinjiroMeet : T.kinjiroMeetSoft); };
   // つかまった：いっしょに 本を 読まされ、ねむって、ほけん室で 目が さめる（yomu.js）。持ち物は なくならない
   g.caught = () => {
-    g.sound('jolt', { vol: 0.8 }); g.sound('caught'); yomu.run();
+    g.sound('jolt', { vol: 0.8, kind: 'slab' }); g.sound('caught'); yomu.run();
   };
   const kinjiro = createKinjiro(g, data), yomu = createYomu(g, data, kinjiro), kaesu = createKaesu(g, data, kinjiro), futa = createFuta(g, data), peel = createPeel(g, data, ['kinjiro']); keybox.reveal = futa.run;
   const kimi = createKimi(g, data, { kinjiro, note });

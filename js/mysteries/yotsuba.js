@@ -46,7 +46,7 @@ export function createYotsuba(g, data) {
     update(dt) {
       if (v.calm) v.soft = Math.min(1, v.soft + dt / 1.1); if (v.show) { const w = Math.atan2(p.x - v.x, p.z - v.z) - v.yaw; v.yaw += Math.atan2(Math.sin(w), Math.cos(w)) * Math.min(1, dt * 3); }
       if (g.busy()) return; t += dt;
-      if (phase === 'behind') { const { far, dot } = facing(p, v.x, v.z); if ((noise -= dt) < 0) { noise = 2.4; g.sound('wagon', { pan: pan(p, v.x, v.z), vol: 0.45 }); } if (dot > 0.84 || far > 3.2) { phase = 'seen'; t = 0; if (dot > 0.84) g.sound('jolt'); g.after(1.3, meet); } }
+      if (phase === 'behind') { const { far, dot } = facing(p, v.x, v.z); if ((noise -= dt) < 0) { noise = 2.4; g.sound('wagon', { pan: pan(p, v.x, v.z), vol: 0.45 }); } if (dot > 0.84 || far > 3.2) { phase = 'seen'; t = 0; if (dot > 0.84) g.sound('jolt', { kind: 'spring' }); g.after(1.3, meet); } }
       else if (phase === 'soft' && (t > 5 || (t > 0.8 && facing(p, v.x, v.z).dot > 0.86))) { phase = 'seen'; g.after(0.5, meet); }
       // 話している あいだは、顔を そちらへ 向ける
       if (v.talk && phase === 'talk') { const w = Math.atan2(-(v.x - p.x), -(v.z - p.z)) - p.yaw; p.yaw += Math.atan2(Math.sin(w), Math.cos(w)) * Math.min(1, dt * 4); p.pitch += (-0.08 - p.pitch) * Math.min(1, dt * 4); }

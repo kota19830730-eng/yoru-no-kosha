@@ -46,7 +46,7 @@ export function createProps2(data, game, floor) {
         const seek = q.f.no === 3 && lost.waits('hat'); // 絵筆を さがして、ぼうしの 人だけ また こっちを 見る
         if (seek && !game.options.scare) v = 1; else if (q.f.no !== 4 && !seek) [u, v] = DIR[portraits.v.dirs[q.f.no]];
         else if (game.options.scare) { const dx = Math.max(0.4, p.x - q.f.at[0]), dz = q.f.at[2] - p.z; u = Math.max(-1, Math.min(1, dz / dx * 1.3)); v = -0.15; }
-        const show = portraits.v.bow; if (show >= 0 && q.f.no !== 4 && show > 0.5) u = v = 0; // おじぎの まえに、みんな こっちを 見る
+        if (statue.watch()) { u = Math.max(-1, Math.min(1, (q.f.at[2] - p.z) / 5)); v = -0.1; } const show = portraits.v.bow; if (show >= 0 && q.f.no !== 4 && show > 0.5) u = v = 0; // おじぎの まえに、みんな こっちを 見る
         const k = 1 - Math.exp(-dt * 9); q.u += (u - q.u) * k; q.v += (v - q.v) * k;
         q.pupils.forEach((m, i) => { m.position.x = ([-22, 22][i] + q.u * 8.5) * q.ux; m.position.y = (14 + q.v * 7) * q.uy; }); for (const m of q.pupils) m.visible = !(show >= 0 && q.f.no !== 4 && bow.depth(q.f.no) > 0.02); for (const l of q.lids) l.visible = solved;
       }

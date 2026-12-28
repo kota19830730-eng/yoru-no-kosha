@@ -24,8 +24,8 @@ export function createNerves(g, fear, calm, random = Math.random) {
   };
   return { v, FEINTS, update(dt) {
     if (g.busy()) return;
-    if (!g.options.scare) { v.k = 0; if (dim) g.dim = dim = 0; return; }
-    const now = fear(); v.k += (now - v.k) * Math.min(1, dt * (now > v.k ? 2.5 : 0.9));
+    if (!g.options.scare) { g.dread = v.k = 0; if (dim) g.dim = dim = 0; return; }
+    const now = fear(); v.k += (now - v.k) * Math.min(1, dt * (now > v.k ? 2.5 : 0.9)); g.dread = v.k < 0.01 || v.k > 0.86 ? 0 : v.k; // すぐ そばまで 来たら、うなりだけ ふっと 消える
     if (v.k > 0.06) { if ((beat -= dt) <= 0) { beat = H.slow + (H.fast - H.slow) * v.k; g.sound('heart', { vol: 0.35 + 0.65 * v.k }); } } else beat = 0;
     if (dim > 0) { dim = Math.max(0, dim - dt / 1.6); g.dim = now > 0 ? 0 : Math.sin(dim * Math.PI) ** 2 * 0.85; if (now > 0) dim = 0; return; }
     if (now > 0 || !calm()) { wait = Math.max(wait, F.after); return; } // 本物の すぐ あとには しない

@@ -25,16 +25,16 @@ export function createLights(scene, lamp) {
     // かがみの けしきを うつす あいだだけ。つぎの update で もとに もどる
     mirror(cam, dim) { torch.intensity = base * 0.42 * (1 - dim * 0.97); near.intensity = 0; all.intensity = L.ambient * (bright ? CFG.bright.ambient : 1) * (1 - dim * 0.6); torch.position.copy(cam.position); cam.getWorldDirection(torch.target.position).multiplyScalar(6).add(cam.position); near.position.copy(cam.position); torch.target.updateMatrixWorld(); },
     // 手に持っているように、ほんの少し おくれて ついてくる
-    update(camera, dt, dawn = 0, dim = 0) {
+    update(camera, dt, dawn = 0, dim = 0, low = 0) { // low＝ライトを 下から あてる
       near.intensity = hand ? L.near * (bright ? CFG.bright.near : 1) : 0; torch.intensity = base * (1 - dim * 0.8); dust(camera, dt, hand ? (1 - dim) * (1 - dawn) : 0);
       all.intensity = L.ambient * (bright ? CFG.bright.ambient : 1) + dawn * 1.5; all.color.copy(night[0]).lerp(day[0], dawn * 0.8); all.groundColor.copy(night[1]).lerp(day[1], dawn * 0.8);
       camera.getWorldDirection(aim);
       if (first) { dir.copy(aim); first = false; }
       dir.lerp(aim, 1 - Math.exp(-L.torchFollow * dt)).normalize();
       side.setFromMatrixColumn(camera.matrixWorld, 0);
-      torch.position.copy(camera.position).addScaledVector(side, 0.16); torch.position.y -= 0.18;
-      torch.target.position.copy(camera.position).addScaledVector(dir, 6);
-      near.position.copy(camera.position);
+      torch.position.copy(camera.position).addScaledVector(side, 0.16); torch.position.y -= 0.18 + low * 0.5; torch.position.addScaledVector(side, low * 0.42);
+      torch.target.position.copy(camera.position).addScaledVector(dir, 6); torch.target.position.y += low * 2.1; torch.target.position.addScaledVector(side, low * -1.1);
+      near.position.copy(camera.position); if (low) { near.intensity *= 1 - low * 0.75; torch.intensity *= 1 - low * 0.3; }
     }
   };
 }

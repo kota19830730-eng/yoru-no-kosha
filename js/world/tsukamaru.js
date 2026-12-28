@@ -28,33 +28,6 @@ export function kageView(game, keep, m) {
   };
 }
 
-// ---- 2階：画板。見せるのは「光を もった まっ黒な 子」。3回目は へたな 絵
-export function ekakiView(game, keep, man, head, arms) {
-  const { box, sheet } = kit(keep), { scene } = game.mysteries.statue, board = new THREE.Group(); man.add(board); board.visible = false;
-  const rough = (g, n, f) => { for (let i = 0; i < n; i++) f(i, (i * 0.618) % 1, (i * 0.377) % 1); };
-  const kage = paint(keep, 400, 500, (g, w, h) => {
-    paper(g, w, h, '#d9ceb0'); g.strokeStyle = 'rgba(40,36,34,.4)'; g.lineWidth = 2; rough(g, 60, (i, a, b) => { const y = 400 + a * 80; g.beginPath(); g.moveTo(20 + b * 240, y); g.lineTo(90 + b * 290, y - 6); g.stroke(); });
-    g.strokeStyle = 'rgba(196,140,20,.75)'; g.lineWidth = 3.5; rough(g, 26, i => { const a = -0.75 + i * 0.05; g.beginPath(); g.moveTo(262, 292); g.lineTo(262 + Math.cos(a) * 128, 292 + Math.sin(a) * 128); g.stroke(); });
-    // まっ黒な 子：えんぴつで ぬりつぶす
-    const c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d'); q.fillStyle = '#000'; q.beginPath(); q.ellipse(190, 158, 56, 60, 0, 0, 7); q.fill(); q.beginPath(); q.moveTo(166, 205); q.lineTo(214, 205); q.lineTo(242, 350); q.lineTo(138, 350); q.closePath(); q.fill(); q.lineCap = 'round'; q.lineWidth = 27; for (const [x, y, z, u] of [[206, 232, 252, 292], [172, 232, 142, 306], [168, 345, 164, 440], [212, 345, 217, 440]]) { q.beginPath(); q.moveTo(x, y); q.lineTo(z, u); q.stroke(); }
-    q.globalCompositeOperation = 'source-in'; q.fillStyle = '#26221f'; q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'source-atop'; q.lineWidth = 2; q.strokeStyle = 'rgba(150,140,125,.35)'; rough(q, 150, (i, a) => { q.beginPath(); q.moveTo(i * 4 - 120, 60); q.lineTo(i * 4 + a * 40, 470); q.stroke(); }); g.drawImage(c, 0, 0);
-    g.strokeStyle = 'rgba(38,34,31,.75)'; g.lineWidth = 2; rough(g, 26, (i, a, b) => { const r = i * 0.25; g.beginPath(); g.ellipse(190 + a * 6 - 3, 158 + b * 6 - 3, 58, 62, 0, r, r + 0.9); g.stroke(); }); g.fillStyle = '#e8b53c'; g.beginPath(); g.arc(264, 294, 12, 0, 7); g.fill();
-  });
-  const heta = paint(keep, 400, 500, (g, w, h) => {
-    paper(g, w, h, '#d9ceb0'); g.strokeStyle = '#2b2622'; g.lineWidth = 8; g.lineCap = g.lineJoin = 'round'; const line = (...p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
-    g.beginPath(); g.ellipse(205, 165, 98, 84, -0.12, 0.1, 6.5); g.stroke(); line(200, 250, 212, 385); line(208, 290, 112, 250); line(207, 290, 300, 322); line(212, 385, 150, 462, 128, 456); line(212, 385, 268, 466, 296, 462);
-    g.beginPath(); g.arc(168, 150, 13, 0, 7); g.stroke(); g.beginPath(); g.arc(246, 138, 20, 0, 7); g.stroke(); g.fillStyle = '#2b2622'; for (const [x, y] of [[170, 153], [240, 141]]) { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); } g.beginPath(); g.arc(205, 178, 38, 0.15, 2.9); g.stroke(); for (let i = 0; i < 4; i++) line(165 + i * 26, 84 - i % 2 * 8, 158 + i * 30, 44 + i % 2 * 12);
-    g.strokeStyle = '#c08a1c'; for (let i = 0; i < 6; i++) { const a = -0.8 + i * 0.32; line(318 + Math.cos(a) * 16, 322 + Math.sin(a) * 16, 318 + Math.cos(a) * 58, 322 + Math.sin(a) * 58); }
-  });
-  box(0.4, 0.5, 0.014, keep(new THREE.MeshLambertMaterial({ color: 0x7a5732 })), board); box(0.06, 0.022, 0.024, keep(new THREE.MeshLambertMaterial({ color: 0x8d949a })), board, 0, 0.245, 0); const art = sheet(0.36, 0.45, kage, board, 0, -0.012, 0.0085);
-  return time => {
-    const { t, K, kind } = scene.v; board.visible = false; if (t < 0) return; const n = K.blinks.filter(q => t >= q).length, pose = K.poses[n], hold = ['draw', 'peek', 'show'].includes(pose);
-    // 見ている あいだは ぴくりとも 動かない
-    arms.forEach((a, i) => { a.rotation.x = pose === 'reach' ? -(1.35 - i * 0.22) : hold ? -1.02 : 0; }); board.visible = hold; art.material.map = kind === 'twist' ? heta : kage; const show = pose === 'show';
-    board.position.set(0, show ? 1.14 : 1.02, show ? 0.52 : 0.46); board.rotation.set(show ? -0.06 : 0.5, show ? 0 : Math.PI, show ? 0.04 : 0, 'YXZ'); head.rotation.set(pose === 'draw' ? 0.3 : 0.05, 0, pose === 'peek' ? 0.34 : pose === 'show' ? -0.16 : 0.05);
-  };
-}
-
 // ---- 4階：おぼんの 上に、ごはんを もる。3回目は プリン
 export function kyushokuView(game, keep, cart) {
   const { box } = kit(keep), { scene } = game.mysteries.wagon, all = new THREE.Group(); all.position.set(0, 0.903, 0.1); all.visible = false; cart.add(all);

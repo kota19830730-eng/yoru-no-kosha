@@ -61,7 +61,7 @@ export function mirror(el, api, close, sound) {
       if (k > 0 && k < 1 && k * 4 > wipes) { wipes++; sound('wipe', { pan: wipes % 2 ? 0.25 : -0.25 }); }
       for (const d of drops) if (time > d.on && d.y < h + 5) { const y = d.y; d.y += d.v * dt * 3; f.strokeStyle = 'rgba(0,0,0,.5)'; f.lineWidth = d.w; f.beginPath(); f.moveTo(d.x + Math.sin(y * 0.05) * 2, y); f.lineTo(d.x + Math.sin(d.y * 0.05) * 2, d.y); f.stroke(); }
       // しずかに なる → まっくら → 音と いっしょに すぐ うしろ
-      once(1, () => { v.who = 'far'; }); once(3.7, () => sound('hush', { sec: 3.6 })); once(4.1, () => sound('snap')); once(4.6, () => { v.who = 'near'; }); once(5, () => sound('jolt')); once(6.7, () => sound('whoosh')); once(7, () => { v.who = ''; });
+      once(1, () => { v.who = 'far'; }); once(3.7, () => sound('hush', { sec: 3.6 })); once(4.1, () => sound('snap')); once(4.6, () => { v.who = 'near'; }); once(5, () => sound('jolt', { kind: 'piano' })); once(6.7, () => sound('whoosh')); once(7, () => { v.who = ''; });
       v.dim = Math.max(Math.min(ramp(4.1, 0.08), 1 - ramp(5, 0.05)), Math.min(ramp(6.75, 0.12), 1 - ramp(7.25, 0.5))); v.tilt = ramp(5.25, 1.1);
       // きえた あと、すみに ゆびで 書いた 字が うかぶ
       once(7.9, () => sound('wipe', { pan: 0.3 })); if (time > 7.9 && wrote < 14) { wrote++; f.fillStyle = 'rgba(0,0,0,.34)'; write(f, T.mirrorWord, 800, 502, 62, { seed: 5, wild: 0.5, drip: 0.5 }); }

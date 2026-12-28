@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><title>図かんの 写真を 撮る（tools/zukan.js が つかう）</title>
 <script type="importmap">{"imports":{"three":"../vendor/three/three.module.js"}}</script>
 <script type="module">
-import * as THREE from 'three'; import * as F from '../js/world/figures.js'; import * as TX from '../js/world/textures.js'; import { paint } from '../js/world/portrait.js'; import { write } from '../js/world/ink.js';
+import * as THREE from 'three'; import * as F from '../js/world/figures.js'; import * as TX from '../js/world/textures.js'; import { poseable } from '../js/world/statuepose.js'; import { paint } from '../js/world/portrait.js'; import { write } from '../js/world/ink.js';
 const W = 360, H = 430, r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.25; r.setSize(W * 2, H * 2, false);
 const paper = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
 const vig = (g, y = 0.45, a = 0.75) => { const v = g.createRadialGradient(W / 2, H * y, W * 0.3, W / 2, H / 2, W * 0.85); v.addColorStop(0, 'rgba(4,6,14,0)'); v.addColorStop(1, `rgba(4,6,14,${a})`); g.fillStyle = v; g.fillRect(0, 0, W, H); };
@@ -34,7 +34,7 @@ window.PHOTOS = {
   lady: () => { const c = shoot(null, 0), g = c.getContext('2d'); g.drawImage(paper(312, 396, q => paint(q, 4)), 38, 28, 284, 360); vig(g, 0.46, 0.85); return c; },
   kinjiro: () => shoot('makeKinjiro', 0, { y: 0.88, far: 2.05, yaw: -0.12, torch: 8, pose(o) { o.glow.color.setHex(0xffb54a); o.halo.opacity = 0.75; } }),
   watcher: () => shoot('makeWatcher', 0, { y: 1.5, far: 2.35, yaw: 0.2, pose: o => o.set(1, 1) }),
-  statue: () => shoot('makeStatue', 0, { y: 1.05, far: 2.1, yaw: -0.3, pose: o => o.arms.forEach((a, i) => { a.rotation.x = -(1.2 - i * 0.25); }) }),
+  statue: () => shoot('makeStatue', 0, { y: 1.12, far: 2.05, yaw: -0.1, pose(o) { poseable(q => q, o).set('tilt'); } }),
   // 4階の 子（名前を よばれた あと）
   yotsuba: () => shoot('makeYotsuba', 0, { y: 1.02, far: 1.5, yaw: 0.12, torch: 6, pose(o) { for (let i = 0; i < 90; i++) o.stand(1.2, 1, true); } }),
   // 遊ぶたびに かわる びっくり

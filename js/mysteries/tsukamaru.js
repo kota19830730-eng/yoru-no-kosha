@@ -13,10 +13,10 @@ export const KAGE = { // write 書く・show 帳めんを 見せる・lean ラ�
   short: { words: [[0.4, 0]], sounds: [[0.9, 'kaki'], [1.6, 'kaki']], write: 0.7, end: 3 },
   twist: { words: [[0.5, 0], [2.2, 1], [4.4, 2]], sounds: [[1.2, 'rattle'], [2, 'rattle'], [3, 'rattle'], [4, 'whoosh']], seek: 1, leave: 3.9, end: 6.2 }
 };
-export const EKAKI = { // blinks まばたき（とじた ときに かっこうが かわる）・poses まばたきの たびの かっこう
-  long: { words: [[0.3, 0], [1.9, 1], [6.9, 2]], sounds: [[3.4, 'kaki'], [4, 'kaki'], [5, 'kaki'], [5.6, 'kaki'], [6.6, 'page']], blinks: [1.5, 3, 4.7, 6.4], poses: ['wait', 'reach', 'draw', 'peek', 'show'], end: 9.4 },
-  short: { words: [[0.4, 0]], sounds: [[1, 'kaki'], [1.5, 'kaki'], [2.1, 'page']], blinks: [0.7, 1.9], poses: ['wait', 'draw', 'show'], end: 3.6 },
-  twist: { words: [[0.4, 0], [3.8, 1]], sounds: [[1, 'kaki'], [1.5, 'kaki'], [2.4, 'kaki'], [3.5, 'page']], blinks: [0.7, 2, 3.3], poses: ['wait', 'draw', 'peek', 'show'], end: 6.6 }
+export const EKAKI = { // blinks まばたき（とじた ときに 場所と かっこうが かわる）・poses まばたきの たびの かっこう
+  long: { words: [[0.4, 0], [3.5, 1], [8.2, 2]], sounds: [[0.2, 'hush', { sec: 4 }], [1.35, 'grind'], [2.55, 'grind'], [2.8, 'sting'], [4.65, 'grind'], [5.1, 'kaki'], [5.6, 'kaki'], [6, 'kaki'], [6.35, 'breath'], [7.95, 'page']], blinks: [1.4, 2.6, 4.7, 6.3, 7.8], poses: ['back', 'over', 'loom', 'draw', 'peek', 'show'], end: 10.3 },
+  short: { words: [[1, 0]], sounds: [[0.65, 'grind'], [1.1, 'kaki'], [1.6, 'kaki'], [2.1, 'page']], blinks: [0.7, 2], poses: ['loom', 'draw', 'show'], end: 4 },
+  twist: { words: [[0.4, 0], [3.8, 1]], sounds: [[0.65, 'grind'], [1, 'kaki'], [1.4, 'kaki'], [1.8, 'kaki'], [2.2, 'breath'], [3.5, 'page']], blinks: [0.7, 2.1, 3.3], poses: ['loom', 'draw', 'peek', 'show'], end: 6.5 }
 };
 export const KYUSHOKU = { // scoops よそう 秒・from はじめから ある ぶん・purin プリン
   long: { words: [[0.2, 0], [1.6, 1], [4.1, 2], [5.9, 3], [7.8, 4]], sounds: [], scoops: [2.6, 3.3, 4, 4.7, 5.3, 5.8, 6.3, 6.8], from: 0, end: 9.6 },
@@ -29,14 +29,14 @@ export function createTsukamaru(g, who, PLAN, { seat, begin, end, tick = () => {
   const v = { t: -1, kind: '', K: null }, cues = createCues(v), s = g.state, flag = who + 'Caught', words = T.tsukamaru[who]; let out = false;
   function finish(to) {
     if (out) return; out = true; const twist = v.kind === 'twist';
-    g.veilOver(() => { v.t = -1; end(); Object.assign(g, { zoom: 1, lid: 0, dim: 0 }); g.whisper(''); Object.assign(g.player, { ...to, pitch: 0, vx: 0, vz: 0 }); g.showEnd(); g.after(0.5, () => { g.say(twist ? T[who + 'Twist'] : T[flag + (s.is(flag) ? 'Again' : '')]); s.set(flag); }); });
+    g.veilOver(() => { v.t = -1; end(); Object.assign(g, { zoom: 1, lid: 0, dim: 0, low: 0 }); g.whisper(''); Object.assign(g.player, { ...to, pitch: 0, vx: 0, vz: 0 }); g.showEnd(); g.after(0.5, () => { g.say(twist ? T[who + 'Twist'] : T[flag + (s.is(flag) ? 'Again' : '')]); s.set(flag); }); });
   }
   return {
     v,
     // to＝おわった あとに 立つ 所。cry＝先に 声を 出す 相手（声が ドンッに 消されない ように、ドンッを すこし おくらせる）
     go(to, cry) {
       if (g.busy()) return; // 2重に 始めない
-      const o = cry ? { wait: 0.3 } : undefined, n = s.caught[who] = (s.caught[who] || 0) + 1; s.caught.other++; if (cry) g.sound(cry); g.sound('jolt', o); g.sound('caught', o);
+      const o = cry ? { wait: 0.3 } : undefined, n = s.caught[who] = (s.caught[who] || 0) + 1; s.caught.other++; if (cry) g.sound(cry); g.sound('jolt', { ...o, kind: { patrol: 'keys', statue: 'stone' }[who] || 'dishes' }); g.sound('caught', o);
       v.kind = n === 1 ? 'long' : n === 3 ? 'twist' : 'short'; const K = v.K = PLAN[v.kind];
       g.miseba(seat, () => {
         out = false; g.whisper(''); begin(K); g.skipShow = () => { if (v.t > 1) finish(to); };

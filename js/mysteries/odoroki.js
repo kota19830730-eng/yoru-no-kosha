@@ -25,7 +25,7 @@ export function createOdoroki(g, floor, data, calm) {
   // きみから a の 向きの、かべや つくえに じゃまされない 所
   const spot = (a, ...fars) => { for (const far of fars) { let ok = true; for (let d = 0.4; d < far + 0.1; d += 0.2) ok = ok && isFree(p.x + Math.sin(a) * d, p.z + Math.cos(a) * d, d > far - 0.2 ? 0.28 : 0.1, data.colliders); const x = p.x + Math.sin(a) * far, z = p.z + Math.cos(a) * far; if (ok && Math.abs(z) > 0.35 && z < 2.7) return [x, z]; } return null; };
   const seen = () => { if (v.seen) return; v.seen = true; if (g.options.onSeen) g.options.onSeen(v.kind); }; // 本当に 出た ときだけ（図かんに のる）
-  const boo = (vol = 1, at = v.x) => (seen(), g.sound('jolt', { vol, pan: pan(at) })), at = sec => t >= sec && mark < sec && (mark = sec, true); // at＝その 秒に なったら 1回
+  const boo = (vol = 1, at = v.x, kind = '') => (seen(), g.sound('jolt', { vol, pan: pan(at), kind })), at = sec => t >= sec && mark < sec && (mark = sec, true); // at＝その 秒に なったら 1回
   const end = () => { v.kind = ''; v.show = false; v.flip = false; v.y = 0; g.dim = 0; };
 
   // start＝できる ときだけ true。run＝起きている あいだ
@@ -33,17 +33,17 @@ export function createOdoroki(g, floor, data, calm) {
     // まどの 外に だれか いる
     window: {
       start() { const w = windows.filter(x => { const d = (x - p.x) * dir; return d > 2.4 && d < 5.5 && open(x); }); if (!w.length) return false; v.x = one(w) + 0.45 * dir; v.z = 3.24; v.y = 0.4; v.yaw = Math.PI; v.show = true; return true; },
-      run() { const { far, dot } = seeing(v.x, 3); if (!line.length) { if (far < 2.5 || (dot > 0.93 && far < 3.4)) { line = [t]; boo(1); g.sound('bang', { pan: pan(v.x) }); } else if (t > 25 || far > 8) end(); } else { face(); if (t > line[0] + 1.15) v.show = false; if (t > line[0] + 2) end(); } }
+      run() { const { far, dot } = seeing(v.x, 3); if (!line.length) { if (far < 2.5 || (dot > 0.93 && far < 3.4)) { line = [t]; boo(1, v.x, 'glass'); g.sound('bang', { pan: pan(v.x) }); } else if (t > 25 || far > 8) end(); } else { face(); if (t > line[0] + 1.15) v.show = false; if (t > line[0] + 2) end(); } }
     },
     // 天じょうから さかさまに おりてくる
     ceiling: {
       start() { const x = p.x + dir * 1.75; if (!open(x)) return false; v.x = x; v.z = Math.max(0.9, Math.min(2.2, p.z)); v.flip = true; v.y = 4.6; g.sound('hush', { sec: 4 }); return true; },
-      run() { if (at(1.3)) { v.show = true; if (seeing(v.x, v.z).dot < 0.6) { end(); return; } g.sound('swish'); boo(1); } if (t > 1.3) { const q = Math.min(1, (t - 1.3) / 0.16), u = Math.max(0, t - 2.5); v.y = 4.6 - 1.74 * q + u * u * 9; face(); } if (t > 3.1) end(); }
+      run() { if (at(0.78)) { if (seeing(v.x, v.z).dot < 0.6) { end(); return; } boo(1, v.x, 'suck'); } if (at(1.3)) { v.show = true; g.sound('swish'); } if (t > 1.3) { const q = Math.min(1, (t - 1.3) / 0.16), u = Math.max(0, t - 2.5); v.y = 4.6 - 1.74 * q + u * u * 9; face(); } if (t > 3.1) end(); }
     },
     // 目の前を かけぬける
     dash: {
       start() { const x = p.x + dir * r(3.6, 5); if (!open(x)) return false; v.x = x; line = [g.random() < 0.5 ? 1 : -1]; v.z = 1.5 - line[0] * 1.25; v.yaw = line[0] > 0 ? 0 : Math.PI; g.sound('hush', { sec: 3 }); return true; },
-      run(dt) { if (at(0.9)) { if (seeing(v.x, 1.5).dot < 0.6) { end(); return; } v.show = true; g.sound('patter', { pan: pan(v.x) }); boo(0.7); } if (t > 0.9) v.z = Math.max(0.2, Math.min(2.8, v.z + line[0] * dt * 3.9)); if (t > 1.5) v.show = false; if (t > 2.2) end(); }
+      run(dt) { if (at(0.9)) { if (seeing(v.x, 1.5).dot < 0.6) { end(); return; } v.show = true; g.sound('patter', { pan: pan(v.x) }); boo(0.7, v.x, 'strings'); } if (t > 0.9) v.z = Math.max(0.2, Math.min(2.8, v.z + line[0] * dt * 3.9)); if (t > 1.5) v.show = false; if (t > 2.2) end(); }
     },
     // ライトが 消えて、つくと 目の前に いる
     dark: {
@@ -60,14 +60,14 @@ export function createOdoroki(g, floor, data, calm) {
       start() { const q = spot(p.yaw, 1.7, 1.4); if (!q) return false; [v.x, v.z] = q; g.sound('hush', { sec: 6 }); return true; },
       run() {
         if (at(0.9)) g.sound('follow'); if (at(1.7)) { v.show = true; g.sound('breath'); } if (t < 1.7) return; const { far, dot } = seeing(v.x, v.z);
-        if (!line.length) { face(); if (far > 5 || t > 12) end(); else if (dot > 0.8) { line = [t]; boo(1); } return; }
+        if (!line.length) { face(); if (far > 5 || t > 12) end(); else if (dot > 0.8) { line = [t]; boo(1, v.x, 'piano'); } return; }
         const u = t - line[0]; g.dim = 1.2 * (u < 0.8 ? 0 : u < 1.3 ? Math.min(1, (u - 0.8) / 0.18) : Math.max(0, 1 - (u - 1.3) / 0.5)); if (u > 1.1) v.show = false; if (u > 1.8) end();
       }
     },
     // まどの 手形が バン、バン、バンと 近づいてくる
     hands: {
       start() { const w = windows.filter(x => { const d = (x - p.x) * dir; return d > 0.6 && d < 8.4 && open(x); }).sort((a, b) => Math.abs(b - p.x) - Math.abs(a - p.x)).slice(0, 3); if (w.length < 3) return false; line = w; v.prints = []; g.sound('hush', { sec: 3 }); return true; },
-      run() { line.forEach((x, i) => { if (at(1.2 + i * 0.62)) { v.prints.push(x - 0.45 * dir); g.sound('bang', { pan: pan(x) }); if (i === 2) boo(0.75, x); } }); if (t > 14) { v.prints = []; end(); } }
+      run() { line.forEach((x, i) => { if (at(1.2 + i * 0.62)) { v.prints.push(x - 0.45 * dir); g.sound('bang', { pan: pan(x) }); if (i === 2) boo(0.75, x, 'glass'); } }); if (t > 14) { v.prints = []; end(); } }
     },
     // くらい おくから まりが ころがってくる
     ball: {
