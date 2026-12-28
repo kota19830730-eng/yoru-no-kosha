@@ -211,7 +211,7 @@ function boot() {
     if (playing && movie) { const l = turned(input.takeLook()); movie.turn(l.x, l.y); movie.update(dt); audio.night(!movie.v.day); if (!movie.v.day) lights.place(cast.lamp(movie.v) || data.lamp); else lights.place(cast.lamp(movie.v)); }
     else if (playing) {
       const x = player.x, z = player.z;
-      message.update(dt); game.update(dt); closeup.update(dt); audio.place(player.z < 0, options.scare); audio.update(dt, !game.busy() && !(game.dread > 0.05)); audio.dread(game.busy() || !options.scare || floorNo !== 2 ? 0 : game.dread || 0); /* うなりは 石こうの 人（2階）だけ。ほかの 相手は 音が 決まってから */
+      message.update(dt); game.update(dt); closeup.update(dt); audio.place(player.z < 0, options.scare); audio.update(dt, !game.busy() && !(game.dread > 0.05)); audio.dread(game.busy() || !options.scare || floorNo > 3 ? 0 : game.dread || 0); /* 4階の ワゴンは わらえる 相手なので、うなりは つけない */
       if (next) { const c = game.carryTo(floorNo, next); storeSave(next, c); kept = true; loadFloor(next, c); next = null; game.start(); }
       if (whisperLeft > 0 && !message.isOpen() && (whisperLeft -= dt) <= 0) whisper.hidden = true;
       if (game.showing && !message.isOpen() && !closeup.isOpen()) player.update(dt, { x: 0, y: 0 }, turned(input.takeLook())); // 見せ場：見回せる だけ

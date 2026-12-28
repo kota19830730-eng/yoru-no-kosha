@@ -1,7 +1,7 @@
 // 音は ぜんぶ ここで 作る（音声ファイルなし）。さいごに リミッターを 通し、急に 大きな音が 出ないようにする。
 import { KOE } from './koe.js';
 import { KANKYO, createWind, pick } from './kankyo.js';
-import { JOLTS, aftermath, createDread } from './jolts.js';
+import { JOLTS, STRONG, aftermath, createDread } from './jolts.js';
 
 const A = { type: 'sine', gain: 0.1, attack: 0.004, decay: 0.3 };
 
@@ -63,9 +63,6 @@ function voice(k, to, t, { f, n, beat = 0.14, gain = 0.1, laugh = false }) {
   for (let i = 0; i < n; i++) { const a = t + i * beat * r(0.94, 1.06), q = VOWEL[laugh ? 0 : Math.random() * 5 | 0], p = f * (laugh ? 1.35 - i * 0.05 : r(0.9, 1.18) * (1.06 - 0.12 * i / n)); s.frequency.setTargetAtTime(p, a, 0.02); m.forEach((b, j) => b.frequency.setTargetAtTime(q[j] * 1.18, a, 0.02)); const loud = !laugh && Math.random() < 0.16 ? 0.02 : gain * r(0.65, 1); g.gain.setTargetAtTime(loud, a, 0.016); g.gain.setTargetAtTime(loud * 0.18, a + beat * 0.62, 0.02); }
   g.gain.setTargetAtTime(0, end - 0.12, 0.025); s.start(t); s.stop(end + 0.05);
 }
-
-// 相手ごとの 音を つかう 相手。まだ 決まって いない 相手は 元の「ドンッ、キィッ」（決まったら ここに 足す。相手の 名前は jolts.js の SHAPE）
-export const KIMATTA = new Set(['stone']);
 
 export const SOUNDS = {
   ...KANKYO, // 足音・風・水・きしみ・気配（kankyo.js）
@@ -145,8 +142,7 @@ export const SOUNDS = {
   grind(k, t, { pan = 0, vol = 0.8 } = {}) { const o = k.out(0.8 * vol, pan, 0.9); k.hiss(o, t, { f: 620, to: 900, filter: 'bandpass', q: 1.8, gain: 0.42, attack: 0.05, decay: 0.24 }); k.hiss(o, t + 0.04, { f: 2300, filter: 'bandpass', q: 3, gain: 0.16, attack: 0.04, decay: 0.16 }); k.tone(o, t, { type: 'triangle', f: 96, to: 82, gain: 0.16, decay: 0.24 }); },
   // びっくりの 音：ドンッ＋キィッ（ふきょう和音）。さいごは リミッターが おさえるので われない
   jolt(k, t, { pan = 0, vol = 1, kind = '' } = {}) {
-    if (KIMATTA.has(kind)) { JOLTS[kind](k, t, k.out(0.4 * vol, pan, 0.8)); return; } // 相手ごとの 音（jolts.js）
-    if (kind === 'suck') t += 0.52; // 天じょう：suck の「すってから ドン」に 合わせて 早く よばれる。元の 音は すがたが 出る 時まで まつ
+    if (JOLTS[kind]) { JOLTS[kind](k, t, k.out(0.4 * vol, pan, 0.8)); return; } // 相手ごとの 音（jolts.js）
     const o = k.out(0.62 * vol, pan, 0.8), low = k.ctx.createBiquadFilter(); low.type = 'lowpass'; low.frequency.setValueAtTime(6500, t); low.frequency.exponentialRampToValueAtTime(900, t + 1.3); low.connect(o);
     k.tone(o, t, { f: 118, to: 36, glide: 0.35, gain: 0.95, attack: 0.003, decay: 0.75 }); k.tone(o, t, { type: 'triangle', f: 196, to: 74, glide: 0.2, gain: 0.5, attack: 0.002, decay: 0.3 }); k.hiss(o, t, { f: 2600, gain: 0.9, attack: 0.002, decay: 0.09 });
     for (const [f, d] of [[932, 0], [987, 0.012], [1397, 0.004], [1480, 0.02], [1976, 0.008], [2093, 0.026]]) for (const [a, l] of [[0, 0.32], [0.19, 1.1]]) k.tone(low, t + d + a, { type: 'sawtooth', f: f * (a ? 1.06 : 0.94), to: f * (a ? 0.93 : 1.06), glide: l, gain: a ? 0.12 : 0.17, attack: 0.006, decay: l });
@@ -267,7 +263,7 @@ export function createAudio() {
     // しーん と させる（びっくりの まえ・あと）。sec 秒で もどる
     hush(sec = 3) { if (!still) return; const g = still.gain, t = kit.ctx.currentTime; wait = Math.max(wait, sec + 3); g.cancelScheduledValues(t); g.setTargetAtTime(0, t, 0.08); g.setTargetAtTime(1, t + sec, 0.9); },
     // opt.wait＝なん秒 おくらせて 鳴らすか（会話の 紙が 出ていて g.after が 止まる ときも つかえる）
-    play(name, opt) { if (name === 'hush') { this.hush(opt && opt.sec); return; } const big = name === 'jolt' || name === 'batan'; const own = big && KIMATTA.has(opt && opt.kind); if (big) this.hush(own ? 4 : 2.5); if (own && kit && on && kit.ctx.state === 'running') aftermath(kit, kit.ctx.currentTime + (opt && opt.wait || 0), SOUNDS.heart); if (kit && on && kit.ctx.state === 'running') SOUNDS[name](kit, kit.ctx.currentTime + 0.01 + (opt && opt.wait || 0), opt); },
+    play(name, opt) { if (name === 'hush') { this.hush(opt && opt.sec); return; } const big = name === 'jolt' || name === 'batan'; const own = big && STRONG.has(opt && opt.kind); if (big) this.hush(own ? 4 : 2.5); if (own && kit && on && kit.ctx.state === 'running') aftermath(kit, kit.ctx.currentTime + (opt && opt.wait || 0), SOUNDS.heart); if (kit && on && kit.ctx.state === 'running') SOUNDS[name](kit, kit.ctx.currentTime + 0.01 + (opt && opt.wait || 0), opt); },
     dread(x) { if (fear) fear(x); }, // こわい 相手の 近さ 0〜1。hush で いっしょに 消える
     night(on) { if (wind) wind.gain.setTargetAtTime(on ? 1 : 0.12, kit.ctx.currentTime, 0.4); }, // 夜の 風と ひくい 音。ひるまは ほとんど けす
     // room＝教室の 中、scare＝びっくり あり

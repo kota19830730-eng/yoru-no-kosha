@@ -62,7 +62,7 @@ export function createCurtain(g, data) {
     if (p.z > -0.3 || p.x > 9.8) { armed = false; return; }
     const { far, dot } = facing(p, 5.1, -4.42); if (far > 2.6) armed = true;
     if (!on(g) || p.z < -4.3 || !((armed && far < 2) || (s.is('sawPole') && far > 1.6 && far < 4.5 && dot > 0.45))) return;
-    open(); s.set('curtain'); g.sound('swish'); g.after(0.12, () => g.sound('jolt', { vol: 0.85, kind: 'rip' }));
+    open(); s.set('curtain'); g.sound('swish'); g.after(0.12, () => g.sound('jolt', { vol: 1.3, kind: 'rip' }));
     g.after(1.5, () => g.say(T.curtainOpen));
   } };
 }

@@ -64,17 +64,20 @@ const SHAPE = {
   stone: (k, t, o, m) => { m(t, 0.8); slam(k, o, t + 0.17, 1.1, 54); shriek(k, o, t + 0.18, { f: 480, up: 1.25, down: 0.5, len: 1, rough: 46, gain: 0.5, mouth: [900, 2300, 4300], air: 2.4 }); after(k, o, t + 0.3, 1.1, 46); },
   keys: (k, t, o, m) => { m(t, 1); slam(k, o, t, 0.9, 58); shriek(k, o, t + 0.02, { f: 150, up: 1.35, down: 0.55, len: 1.05, rough: 31, gain: 0.85, mouth: [420, 1150, 2500], air: 0.9 }); after(k, o, t + 0.2, 1.2, 49); },
   slab: (k, t, o, m) => { m(t, 0.9); slam(k, o, t, 1.3, 44); slam(k, o, t + 0.3, 0.8, 40); shriek(k, o, t + 0.31, { f: 105, up: 1.1, down: 0.6, len: 0.95, rough: 24, gain: 0.8, mouth: [300, 850, 1900], air: 1.3 }); after(k, o, t + 0.35, 1.4, 41); },
-  dishes: (k, t, o, m) => { m(t, 1); slam(k, o, t, 0.8, 70); shriek(k, o, t + 0.05, { f: 1250, up: 1.3, down: 0.9, len: 0.42, rough: 88, gain: 0.45, mouth: [1500, 3100, 4600] }); after(k, o, t + 0.15, 0.8, 58); },
-  bone: (k, t, o, m) => { slam(k, o, t, 1, 66); m(t + 0.02, 1.1); shriek(k, o, t, { f: 620, up: 1.9, down: 1.2, len: 0.55, rough: 58, gain: 0.55, mouth: [1000, 2100, 3400] }); after(k, o, t + 0.2, 0.9, 52); },
   glass: (k, t, o, m) => { m(t, 1.1); slam(k, o, t, 1.05, 72); m(t + 0.21, 0.6); slam(k, o, t + 0.21, 0.6, 60); shriek(k, o, t + 0.01, { f: 1500, up: 1.12, down: 0.8, len: 0.5, rough: 95, gain: 0.42, mouth: [1800, 3300, 4800], air: 1.2 }); },
   suck: (k, t, o, m) => { m(t, 0.55); slam(k, o, t + 0.52, 1.2, 56); shriek(k, o, t + 0.52, { f: 980, up: 1.6, down: 0.45, len: 0.95, rough: 76, gain: 0.7 }); after(k, o, t + 0.6, 1.1, 50); },
-  strings: (k, t, o, m) => { slam(k, o, t, 0.7, 74); m(t, 0.9); shriek(k, o, t, { f: 1250, up: 1.45, down: 1.9, len: 0.75, rough: 66, gain: 0.45, mouth: [1700, 2900, 4200], air: 0.2 }); },
   piano: (k, t, o, m) => { m(t, 1); slam(k, o, t, 0.9, 50); shriek(k, o, t + 0.01, { f: 740, up: 1.2, down: 0.8, len: 0.6, rough: 70, gain: 0.5 }); after(k, o, t + 0.1, 1.2, 55); },
-  rip: (k, t, o, m) => { m(t, 1); slam(k, o, t + 0.25, 1.1, 60); shriek(k, o, t + 0.25, { f: 860, up: 1.7, down: 1, len: 0.34, rough: 80, gain: 0.55, air: 1.5 }); }, // ぷつっと 切れて、しーん
-  spring: (k, t, o, m) => { m(t, 0.7); slam(k, o, t + 0.05, 0.9, 64); shriek(k, o, t + 0.05, { f: 1050, up: 1.35, down: 0.5, len: 1, rough: 62, gain: 0.55, mouth: [900, 2500, 3600] }); after(k, o, t + 0.2, 1, 52); }
 };
-export const JOLTS = Object.fromEntries(Object.entries(SHAPE).map(([name, shape]) => [name, (k, t, o) => { const d = drive(k, o, 1.9); d.raw = k.ctx.createGain(); d.raw.gain.value = 2.1; d.raw.connect(o); shape(k, t, d, (at, a) => { const g = k.ctx.createGain(); g.gain.value = a * (LEVEL[name] || 1); g.connect(d.raw); MATTER[name](k, at, g); }); }]));
-const LEVEL = { glass: 1.2, suck: 0.8, stone: 1, bone: 1.2, piano: 0.7, strings: 2.2, keys: 1.2, slab: 0.8, dishes: 1.3, rip: 0.9, spring: 1.2 };
+const LEVEL = { glass: 1.2, suck: 0.8, stone: 1, piano: 0.7, keys: 1.2, slab: 0.8 };
+// 物の 音だけで おどろかす 相手（ひめいを つけない）。わらえる 場面・空っぽの カーテン・やさしい 子・走りぬける・もけい。数字は 大きさ
+const PLAIN = { dishes: 2.95, bone: 2.95, strings: 6.5, rip: 1.4, spring: 3.1 };
+const into = (k, to, gain) => { const g = k.ctx.createGain(); g.gain.value = gain; g.connect(to); return g; };
+export const JOLTS = {
+  ...Object.fromEntries(Object.entries(SHAPE).map(([name, shape]) => [name, (k, t, o) => { const d = drive(k, o, 1.9); d.raw = into(k, o, 2.1); shape(k, t, d, (at, a) => MATTER[name](k, at, into(k, d.raw, a * LEVEL[name]))); }])),
+  ...Object.fromEntries(Object.entries(PLAIN).map(([name, gain]) => [name, (k, t, o) => MATTER[name](k, t, into(k, o, gain))]))
+};
+// あとに 耳鳴りと 心ぞうが のこるのは、つよい 音だけ
+export const STRONG = new Set(Object.keys(SHAPE));
 // びっくりの あと：みみなりと、だんだん おちつく 心ぞう
 export function aftermath(k, t, heart) {
   const o = k.out(0.5, 0, 0.3); for (const f of [3380, 3407]) k.tone(o, t + 0.35, { f, to: f * 0.985, glide: 3, gain: 0.05, attack: 0.25, decay: 2.8 });
