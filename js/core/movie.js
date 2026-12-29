@@ -1,6 +1,7 @@
 // はじまりと おわりの 場面。だんどり だけ（画面なしで 検査できる）。3D は world/cast.js、つなぐのは main.js。
 // 1こま＝{ sec 長さ, say ことば, who 話す人, set すぐ かえる, to・over なめらかに かえる（flat＝同じ 速さで）, sound, call, wait おすまで まつ, center 正面を 向く }
 import { T } from '../text/ja.js';
+import { asaSteps } from './asa.js';
 
 const W = Math.PI / 2;
 // 3年1組の まどに 近い せき・立ちあがった 所（3階の start と 同じ）・ろうかの おばけの うしろ
@@ -58,8 +59,8 @@ const rollCall = L => [
   { sec: 1.1, to: { fade: 1 }, over: 0.9 }, { sec: 1.2, set: { cast: 3, cup: 1, note: 0, here: 0.7, raise: 0, px: 7.62, py: 1.24, pz: -4.86, yaw: 0.9, pitch: -0.4, zoom: 0.72, fade: 1 }, to: { fade: 0 }, over: 1 },
   line(L.lunch, { sec: 3.6 }), line(L.ate, { sec: 3.2, sound: ['purun'] })
 ];
-// eighth＝4階の 子を つれて きた
-export function epilogue({ eighth = false } = {}) {
+// eighth＝4階の 子を つれて きた・asa＝朝の 答え合わせに 出す 相手（core/asa.js）
+export function epilogue({ eighth = false, asa = [] } = {}) {
   const L = T.epilogue, morning = { ...NIGHT, ...SEAT, day: 1, cast: 3, crowd: 2, door: 1, gaya: 0.6, lid: 0, white: 1, fade: 1 };
   return [
     { set: { ...NIGHT, ...HALL, fade: 1, white: 1, lamp: 1, cast: 1 }, to: { white: 0 }, over: 1.4, sec: 1.4, call: 'night' },
@@ -74,6 +75,7 @@ export function epilogue({ eighth = false } = {}) {
     { sec: 1.6, to: { kid: 2 }, over: 1.3, set: { lamp: 2 }, sound: ['snap'] },
     line(L.bright, { to: { last: 1 }, over: 1.6, sound: ['hop'] }),
     line(L.known, { sec: 4 }), line(L.kind, { sec: 4.2, to: { fade: 1, white: 1 }, over: 4 }),
+    ...asaSteps(asa),
     // つぎの 朝。はじまりと 同じ せき
     { sec: 1, set: morning, call: 'morning' },
     { sec: 2, to: { fade: 0 }, over: 2.2, sound: ['bird'] },
@@ -101,7 +103,7 @@ export function createMovie(steps, { sound = () => {}, onCaption = () => {}, onC
     Object.assign(v, s.set); for (const k in s.set) delete moves[k];
     if (s.center) look.center = true; if (s.call) { if (s.call !== 'torch') look.x = look.y = 0; onCall(s.call); }
     for (const k in s.to) moves[k] = { a: v[k], b: s.to[k], t: 0, sec: s.over || 1, flat: s.flat };
-    onCaption(s.say || '', s.who); if (s.sound) sound(...s.sound); if (s.say && s.who !== 'me') sound('murmur', { who: s.who, n: Math.min(9, Math.ceil(s.say.replace(/[\s「」…]/g, '').length / 2)) });
+    onCaption(s.say || '', s.who); if (s.sound) sound(...s.sound); if (s.say && s.who !== 'me' && s.who !== 'quiet') sound('murmur', { who: s.who, n: Math.min(9, Math.ceil(s.say.replace(/[\s「」…]/g, '').length / 2)) });
   }
   const length = s => s.sec || readTime(s.say);
   next();

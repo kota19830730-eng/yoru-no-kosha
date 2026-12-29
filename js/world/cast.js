@@ -16,7 +16,7 @@ import { T } from '../text/ja.js';
 const NIGHT = new THREE.Color(0x070b17), DUSK = new THREE.Color(0xb8623c), MORN = new THREE.Color(0xd9dfe4), DESK = [7.9, 0.7, -4.2];
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 // 3階の まどから 見える 空と 町の やね
-const skyMap = dusk => canvas(2048, 512, (g, w, h) => {
+export const skyMap = dusk => canvas(2048, 512, (g, w, h) => {
   const f = g.createLinearGradient(0, 0, 0, h * 0.62); (dusk ? ['#3d3f6b', '#a4566a', '#ee8446', '#ffc66e'] : ['#5b9ad2', '#93c4e4', '#d8e6e2', '#fbe6b8']).forEach((c, i) => f.addColorStop(i / 3, c)); g.fillStyle = f; g.fillRect(0, 0, w, h);
   let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
   for (let i = 0; i < 26; i++) { const x = r() * w, y = h * (0.1 + r() * 0.36), l = 90 + r() * 260; g.fillStyle = dusk ? `rgba(${90 + r() * 60},50,86,.24)` : 'rgba(255,255,255,.3)'; for (let k = 0; k < 7; k++) { g.beginPath(); g.ellipse(x + (r() - 0.5) * l, y + (r() - 0.5) * 12, l * (0.2 + r() * 0.3), 3 + r() * 7, 0, 0, 7); g.fill(); } }

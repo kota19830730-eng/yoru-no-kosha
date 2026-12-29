@@ -21,12 +21,13 @@ const KANJI = '一右雨円王音下火花貝学気九休玉金空月犬見五�
   // はじまりと おわりの 場面：さいごまで 進む・ことばの 長さ・ライトを とるまで まつ・見回せる 向きが つながる
   { const { opening, epilogue, createMovie, STAND } = await load('js/core/movie.js'), { SOUNDS } = await load('js/core/audio.js'), S3 = (await load('js/world/floor3.js')).floor3().start;
     ok(STAND.px === S3.x && STAND.pz === S3.z && STAND.yaw === S3.yaw, '場面：立ちあがる 所と はじまる 場所が 同じ');
-    for (const [n, steps] of [['はじまり', opening()], ['はじまり（びっくり なし・2回目）', opening({ scare: false, again: true })], ['おわり', epilogue()], ['おわり（4階の 子）', epilogue({ eighth: true })]]) for (const quick of [false, true]) {
+    for (const [n, steps] of [['はじまり', opening()], ['はじまり（びっくり なし・2回目）', opening({ scare: false, again: true })], ['おわり', epilogue()], ['おわり（4階の 子）', epilogue({ eighth: true })], ['おわり（朝の 答え合わせ）', epilogue({ asa: ['kinjiro', 'statue', 'kage'] })], ['おわり（4階の 子と 朝の 答え合わせ）', epilogue({ eighth: true, asa: ['kinjiro', 'statue', 'kage'] })]]) for (const quick of [false, true]) {
       const said = [], sounds = [], calls = []; let ended = 0, t = 0, nan = false; const m = createMovie(steps, { onCaption: s => s && said.push(s), sound: s => sounds.push(s), onCall: c => calls.push(c), onEnd: () => ended++ });
       while (!ended && t < 200) { m.update(0.05); t += 0.05; nan ||= Object.values(m.v).some(q => typeof q === 'number' && !isFinite(q)); if (quick) m.tap(); else if (m.waiting()) { m.update(30); if (m.isOver()) nan = true; m.tap(); } }
-      const wide = said.filter(s => s.split('\n').length > 2 || s.split('\n').some(l => [...l].length > 20)), isOp = !n.startsWith('おわり'); ok(ended === 1 && !nan && !wide.length && sounds.every(s => SOUNDS[s]) && (isOp ? calls.includes('torch') && m.v.px === STAND.px && t < 70 : calls.includes('morning') && t < (n.includes('4階') ? 132 : 110)) && !(n.includes('なし') && sounds.includes('rattle')), '場面：' + n + (quick ? '・いそいで' : ''), t.toFixed(0) + '秒 ' + wide.join(' '));
+      const wide = said.filter(s => s.split('\n').length > 2 || s.split('\n').some(l => [...l].length > 20)), isOp = !n.startsWith('おわり'); ok(ended === 1 && !nan && !wide.length && sounds.every(s => SOUNDS[s]) && (isOp ? calls.includes('torch') && m.v.px === STAND.px && t < 70 : calls.includes('morning') && t < (n.includes('4階') ? 132 : 110) + (n.includes('答え') ? 48 : 0)) && !(n.includes('なし') && sounds.includes('rattle')), '場面：' + n + (quick ? '・いそいで' : ''), t.toFixed(0) + '秒 ' + wide.join(' '));
     }
-    let end = 0; const m = createMovie(opening(), { onEnd: () => end++ }); m.skip(); m.skip(); ok(end === 1 && m.isOver(), '場面：とばせる'); }
+    let end = 0; const m = createMovie(opening(), { onEnd: () => end++ }); m.skip(); m.skip(); ok(end === 1 && m.isOver(), '場面：とばせる');
+    const { metAsa } = await load('js/core/asa.js'), met = (f, scare = true) => metAsa(k => f.includes(k), scare).join(); ok(met([]) === 'kinjiro' && met(['patrol']) === 'kinjiro,kage' && met(['patrol', 'statue']) === 'kinjiro,statue,kage' && met(['patrol', 'sawStatue'], false) === 'kinjiro', '朝の 答え合わせ：会った 相手だけ・びっくり なし では きんじろうだけ'); }
 
   const { NAZO, nazoOf, rollNazo } = await load('js/mysteries/nazo.js'), night = n => Object.keys(NAZO).map(k => `nz_${k}_${n}`), NIGHTLY = [0, 1, 2, 3];
   const { BOXES } = await load('js/mysteries/keybox.js'), CODE = BOXES[0].code;

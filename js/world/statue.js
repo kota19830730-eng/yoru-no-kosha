@@ -37,7 +37,7 @@ function kage(g, w, h) {
   for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(30,26,24,.1)'; g.beginPath(); g.ellipse(r() * w, r() < 0.5 ? r() * 60 : h - r() * 60, 12 + r() * 16, 9 + r() * 9, r() * 3, 0, 7); g.fill(); } // ゆびの あと
 }
 // 3回目：いそいで かいた 絵
-function heta(g, w, h) {
+export function heta(g, w, h) {
   sheet(g, w, h, rng(7)); g.save(); g.scale(w / 400, h / 500); g.strokeStyle = '#241f1c'; g.lineWidth = 8; g.lineCap = g.lineJoin = 'round'; const line = (...p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
   g.beginPath(); g.ellipse(205, 165, 98, 84, -0.12, 0.1, 6.5); g.stroke(); line(200, 250, 212, 385); line(208, 290, 112, 250); line(207, 290, 300, 322); line(212, 385, 150, 462, 128, 456); line(212, 385, 268, 466, 296, 462);
   g.beginPath(); g.arc(168, 150, 13, 0, 7); g.stroke(); g.beginPath(); g.arc(246, 138, 20, 0, 7); g.stroke(); g.fillStyle = '#241f1c'; for (const [x, y] of [[170, 153], [240, 141]]) { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); } g.beginPath(); g.arc(205, 178, 38, 0.15, 2.9); g.stroke(); for (let i = 0; i < 4; i++) line(165 + i * 26, 84 - i % 2 * 8, 158 + i * 30, 44 + i % 2 * 12);

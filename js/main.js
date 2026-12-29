@@ -38,6 +38,8 @@ import { createLights } from './world/lights.js';
 import { createStage } from './world/stage.js';
 import { createMovie, opening, epilogue } from './core/movie.js';
 import { createCast } from './world/cast.js';
+import { createAsaView } from './world/asaview.js';
+import { metAsa } from './core/asa.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('view'), go = $('go'), pauseBtn = $('pause'), look = $('look'), prompt = $('prompt'), whisper = $('whisper'), veil = $('veil'), lids = $('lids'), caption = $('caption'), skip = $('skip');
@@ -115,11 +117,12 @@ function boot() {
   let movie = null, cast = null, soon = null, ready = null; const frontDoor = () => floorNo === 3 && data.doors.find(d => d.id === 'A1');
   function play(steps, canSkip, done) {
     const items = data.things.filter(t => t.item && !t.hidden); // 光る 物は 場面の あいだ かくす
-    cast = ready || createCast(scene); ready = null; cast.attach(); if (steps.some(s => s.set && s.set.cast)) cast.build(steps.some(s => s.set && s.set.seat)); for (const t of items) t.hidden = true;
+    const room = () => { cast = ready || createCast(scene); ready = null; cast.attach(); if (steps.some(s => s.set && s.set.cast)) cast.build(steps.some(s => s.set && s.set.seat)); }; room(); for (const t of items) t.hidden = true;
     lights.set({ bright: options.bright, hand: false }); document.body.classList.add('movie'); skip.hidden = !canSkip; skip.textContent = touch ? T.skip : 'Q ' + T.skip;
     movie = createMovie(steps, {
-      sound, onCaption: (text, who) => { caption.hidden = !text; caption.textContent = text; caption.className = 'gjswy'.includes(who) ? 'ghost' : who === 'me' ? 'me' : ''; },
-      onCall: name => { if (name === 'torch') { lights.set({ bright: options.bright, hand: true }); if (!touch) input.lock(); } },
+      sound, onCaption: (text, who) => { caption.hidden = !text; caption.textContent = text; caption.className = 'gjswy'.includes(who) ? 'ghost' : who === 'me' || who === 'quiet' ? 'me' : ''; },
+      onCall: name => { if (name.startsWith('asa_')) { cast.dispose(); const id = name.slice(4); cast = createAsaView(scene, lights, options, sound, id, n => { loadFloor(n, { items: [], flags: [] }); props.root.visible = false; return floor; }); renderer.compile(scene, camera); } else if (name === 'morning' && cast.asa) { cast.dispose(); loadFloor(3); room(); }
+        if (name === 'torch') { lights.set({ bright: options.bright, hand: true }); if (!touch) input.lock(); } },
       onEnd: v => { soon = () => { const l = movie.look; Object.assign(player, { yaw: v.yaw + l.x, pitch: v.pitch + l.y }); movie = null; audio.night(true); if (frontDoor()) frontDoor().t = 0; cast.dispose(); cast = null; for (const t of items) t.hidden = false; lights.place(data.lamp); apply(); document.body.classList.remove('movie'); skip.hidden = true; lids.style.setProperty('--lid', 0); done(); }; }
     });
   }
@@ -150,11 +153,11 @@ function boot() {
   function begin(e, fresh, hard) { if (touch) sideways(); if (!begun && !fresh) kept = true; if (fresh && !begun) first = true; if (first && !begun) { if (hard || saved) loadFloor(3, fresh3(hard), floorNo === 3); if (only === false) storeNazo(nazoOf(tonight)); } else if (ready && !begun) { ready.dispose(); ready = null; } setPlaying(true); go.blur(); if (!touch && e.pointerType !== 'touch') input.lock(); }
   // さいごの 画面：記ねんしゃしんを とってから、朝の 紙へ
   function finish() {
-    const hard = game.state.is('hard'), leaf = game.state.is('shiori'), wish = askDone(game.state) === ASKS.length, seen = isClear(), nazo = game.state.nazo.piano, eighth = game.state.is('eighth'); storeClear(); if (eighth) storeEighth(); prompt.hidden = true;
+    const hard = game.state.is('hard'), leaf = game.state.is('shiori'), wish = askDone(game.state) === ASKS.length, seen = isClear(), asa = metAsa(f => game.state.is(f), options.scare), nazo = game.state.nazo.piano, eighth = game.state.is('eighth'); storeClear(); if (eighth) storeEighth(); prompt.hidden = true;
     const v = game.mysteries.kimi.v, k = game.mysteries.kinjiro.v, c = game.state.caught, all = c.kinjiro + c.other, rank = T.ranks[!options.scare ? 3 : !all ? 0 : all < 3 ? 1 : c.kinjiro > 2 ? 2 : 4]; k.yaw = 0.35; const photo = stage.photo(renderer, scene, v, () => { for (let i = 0; i < 40; i++) props.update(0.05); }, (cam) => { lights.set({ bright: true, hand: true }); lights.update(cam, 9, 0.8); }); resize();
     const lines = [wish && T.rankAsk, hard && T.rankHard, eighth && T.rankEighth, rank].filter(Boolean).slice(0, 3).join('\n');
     // みんなの 目で 見た はじまり → 朝の 教室 → しゃしんと 手紙
-    soon = () => { loadFloor(3); play(epilogue({ eighth }), seen, () => { ended = true; playing = false; input.setActive(false); pauseBtn.hidden = true; $('hud').hidden = true; document.body.classList.add('ended'); ending.show(photo, lines, leaf, nazo); }); };
+    soon = () => { loadFloor(3); play(epilogue({ eighth, asa }), seen, () => { ended = true; playing = false; input.setActive(false); pauseBtn.hidden = true; $('hud').hidden = true; document.body.classList.add('ended'); ending.show(photo, lines, leaf, nazo); }); };
   }
   pauseBtn.addEventListener('click', () => setPlaying(false));
   look.addEventListener('pointerdown', e => { e.preventDefault(); if (playing) { if (movie) movie.tap(); else game.act(); } });
