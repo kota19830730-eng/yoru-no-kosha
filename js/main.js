@@ -109,7 +109,7 @@ function boot() {
   const ray = new THREE.Vector3();
   function tap(x, y) {
     if (movie) { movie.tap(); return; }
-    ray.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, 0.5).unproject(camera).sub(camera.position).normalize();
+    ray.set(x / canvas.clientWidth * 2 - 1, 1 - y / canvas.clientHeight * 2, 0.5).unproject(camera).sub(camera.position).normalize();
     game.act(ray.toArray());
   }
 
@@ -172,9 +172,10 @@ function boot() {
 
   // 画面の大きさと こまかさ
   const Q = CFG.quality;
-  let step = 0, baseFov = CFG.view.fov;
+  let step = 0, baseFov = CFG.view.fov, wide = 0, high = 0;
   function resize() {
-    const w = innerWidth, h = innerHeight, a = w / h, V = CFG.view, r = Math.PI / 180;
+    // iPhone の innerWidth・innerHeight は 横に した あとや アドレスバーが 出入りした とき 古い ことが あり、絵が つぶれる。見えて いる わくを はかる
+    const w = wide = canvas.clientWidth || innerWidth, h = high = canvas.clientHeight || innerHeight, a = w / h, V = CFG.view, r = Math.PI / 180;
     const fromH = hd => 2 * Math.atan(Math.tan(hd * r / 2) / a) / r;
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, Q.steps[step]));
     renderer.setSize(w, h, false);
@@ -215,6 +216,7 @@ function boot() {
   let last = performance.now(), lidNow = 0; // lidNow＝いまの まぶた（つかまった あとの 場面）
   function frame(now) {
     const raw = Math.max(0, (now - last) / 1000), dt = Math.min(raw, CFG.player.maxStep); last = now;
+    if (canvas.clientWidth !== wide || canvas.clientHeight !== high) resize(); // 合図（resize）が 来ない ことも ある
     if (soon) { const f = soon; soon = null; f(); }
     if ((tick += raw) > 1) { tick = 0; stayAwake(playing && !!movie && !movie.waiting()); if (playing && !movie && !next) { collect(); keep(); } }
     if (playing && movie) { const l = turned(input.takeLook()); movie.turn(l.x, l.y); movie.update(dt); audio.night(!movie.v.day); if (!movie.v.day) lights.place(cast.lamp(movie.v) || data.lamp); else lights.place(cast.lamp(movie.v)); }

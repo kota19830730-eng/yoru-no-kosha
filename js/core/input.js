@@ -60,7 +60,7 @@ export function createInput(el, stickEl, { onUnlock, onAction, onTap, onItem }) 
     }
     if (frozen) { onAction(); return; }
     try { el.setPointerCapture(e.pointerId); } catch (err) { /* なくても 動く */ }
-    if (e.clientX < innerWidth / 2 && !stick) {
+    if (e.clientX < el.clientWidth / 2 && !stick) {
       stick = start(e);
       stickEl.style.left = e.clientX + 'px'; stickEl.style.top = e.clientY + 'px';
       knob.style.transform = '';
