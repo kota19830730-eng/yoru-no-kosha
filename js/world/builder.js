@@ -10,6 +10,8 @@ import { MEN, kindOf } from './sozai.js';
 import { createOutside } from './outside.js';
 import { SHAPES } from '../mysteries/jintai.js';
 import { C, H } from './kit.js';
+import { furnish, dice } from './kagu.js';
+import { createHon, bookMaterial } from './hon.js';
 
 const TILE = { wall: 3, hall: 2, room: 2, ceil: 1, plain: 1 }; // 模様 1まいが 何メートルか
 
@@ -59,6 +61,27 @@ export function batch(tile = 1) {
       for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const p = f(i, j), a = f(i + 0.05, j), b = f(i, j + 0.05), u = a.map((q, k) => q - p[k]), v = b.map((q, k) => q - p[k]), m = [v[1] * u[2] - v[2] * u[1], v[2] * u[0] - v[0] * u[2], v[0] * u[1] - v[1] * u[0]], l = Math.hypot(...m); pos.push(...p); nor.push(...m.map(q => q / l)); uv.push(i / nx, j / ny); men.push(i / nx * n * 0.14, p[1], kind); const s = 0.82 + 0.18 * Math.sin(i / 8 * Math.PI * 2 + Math.sin(i / nx * 9 + seed) * 0.9); col.push(c.r * s, c.g * s, c.b * s); }
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const o = at + j * (nx + 1) + i; idx.push(o, o + nx + 1, o + 1, o + 1, o + nx + 1, o + nx + 2); } return this;
     },
+    // まがった 面：f(u, v)＝場所。hex は 数か (u, v) => 数。both＝true うらも 見える・'out' ふくらんだ 形の 外がわだけ
+    grid(nu, nv, f, hex = 0xffffff, m = MEN.flat, turn = 0, both = false) {
+      kind = m; const P = [], row = nu + 1; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(f(i / nu, j / nv)); const N = P.map(() => [0, 0, 0]), T = [];
+      for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) for (const q of [[j * row + i, j * row + i + 1, (j + 1) * row + i + 1], [j * row + i, (j + 1) * row + i + 1, (j + 1) * row + i]]) { const [a, b, d] = q.map(k => P[k]), u = b.map((v, k) => v - a[k]), v = d.map((w, k) => w - a[k]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; if (Math.hypot(...n) < 1e-12) continue; T.push(q); for (const k of q) for (let e = 0; e < 3; e++) N[k][e] += n[e]; }
+      const same = {}; P.forEach((p, k) => { const key = p.map(v => Math.round(v * 2e4)).join(), i = k % row; if (i && i < nu) return; (same[key] ||= []).push(k); }); for (const L of Object.values(same)) if (L.length > 1) { const n = [0, 1, 2].map(e => L.reduce((t, k) => t + N[k][e], 0)); for (const k of L) N[k] = n; } // つなぎ目も なめらかに
+      if (both === 'out') { const C = [0, 1, 2].map(e => P.reduce((t, p) => t + p[e], 0) / P.length); let q = 0; P.forEach((p, k) => { for (let e = 0; e < 3; e++) q += N[k][e] * (p[e] - C[e]); }); both = false; turn = q < 0 ? 1 : 0; }
+      for (const side of both ? [1, -1] : [turn ? -1 : 1]) { const at = pos.length / 3; P.forEach((p, k) => { const l = Math.hypot(...N[k]) || 1, u = k % row / nu, v = (k / row | 0) / nv; c.setHex(typeof hex === 'function' ? hex(u, v) : hex); pos.push(...p); nor.push(N[k][0] / l * side, N[k][1] / l * side, N[k][2] / l * side); uv.push(u, v); men.push(p[0] + p[2], p[1] + p[2] * 0.3, kind); col.push(c.r, c.g, c.b); }); for (const [a, b, d] of T) side > 0 ? idx.push(at + a, at + b, at + d) : idx.push(at + a, at + d, at + b); } return this;
+    },
+    // ろくろ：P＝[半けい, 高さ]… 下から 上へ
+    lathe([x, y, z], P, hex = 0xffffff, n = 14, m = MEN.flat) {
+      for (let k = 0; k < P.length - 1; k++) { const [r0, h0] = P[k], [r1, h1] = P[k + 1], l = Math.hypot(r1 - r0, h1 - h0) || 1, ny = -(r1 - r0) / l, nr = (h1 - h0) / l, at = pos.length / 3; c.setHex(hex); kind = m; // 1だんごとに 角を たてる（ゆるい 所は つなぐ）
+        const nb = q => { const a = P[q], b = P[q + 1]; if (!a || !b) return null; const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / d, -(b[0] - a[0]) / d]; }, mix = q => { const o = nb(q); return o && o[0] * nr + o[1] * ny > 0.55 ? [nr + o[0], ny + o[1]] : [nr, ny]; }, A = mix(k - 1), B = mix(k + 1);
+        for (let i = 0; i <= n; i++) { const t = i / n * Math.PI * 2, cs = Math.cos(t), sn = Math.sin(t); for (const [r, h, q] of [[r0, h0, A], [r1, h1, B]]) { const d = Math.hypot(...q); pos.push(x + cs * r, y + h, z + sn * r); nor.push(cs * q[0] / d, q[1] / d, sn * q[0] / d); uv.push(i / n, h); men.push(t * r, h, kind); col.push(c.r, c.g, c.b); } }
+        for (let i = 0; i < n; i++) { const o = at + i * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } } return this;
+    },
+    ball([x, y, z], [a, b, d], hex = 0xffffff, n = 10, m = MEN.flat) { const k = Math.max(4, Math.round(n * 0.6)); return this.grid(n, k, (u, v) => { const t = u * Math.PI * 2, p = v * Math.PI, s = v === 0 || v === 1 ? 0 : Math.sin(p); return [x + Math.cos(t) * s * a, y - Math.cos(p) * b, z + Math.sin(t) * s * d]; }, hex, m, 1); },
+    disc([x, y, z], way, r, hex, n = 14) { return this.grid(n, 1, (u, v) => { const t = u * Math.PI * 2, a = Math.cos(t) * r * v, b = Math.sin(t) * r * v; return way === 'y' ? [x + a, y, z + b] : [x, y + a, z + b]; }, hex, MEN.flat, 0, true); },
+    // 輪 A と 輪 B の あいだの 帯（ピアノの がわ）。way 1＝外むき・-1＝内むき・0＝上むき
+    strip(A, B, hex, O, way) { c.setHex(hex); kind = MEN.flat; const n = A.length, at = pos.length / 3, N = A.map((p, i) => { const a = A[(i + n - 1) % n], b = A[(i + 1) % n], dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1; let q = [dz / l, 0, -dx / l]; if (q[0] * (p[0] - O[0]) + q[2] * (p[2] - O[2]) < 0) q = q.map(v => -v); return way ? q.map(v => v * way) : [0, 1, 0]; }); for (let i = 0; i < n; i++) for (const p of [A[i], B[i]]) { pos.push(...p); nor.push(...N[i]); uv.push(0, 0); men.push(p[0], p[2], kind); col.push(c.r, c.g, c.b); } for (let i = 0; i < n; i++) { const a = at + i * 2, b = at + ((i + 1) % n) * 2, P = k => pos.slice(k * 3, k * 3 + 3), u = P(b).map((v, k) => v - P(a)[k]), v = P(a + 1).map((w, k) => w - P(a)[k]), x = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], q = N[i]; x[0] * q[0] + x[1] * q[1] + x[2] * q[2] > 0 ? idx.push(a, b, a + 1, b, b + 1, a + 1) : idx.push(a, a + 1, b, b, a + 1, b + 1); } return this; },
+    // 輪の 中を うめる 板（上むき 1・下むき -1）。へこんだ 所の ある 形も よい
+    fan(A, hex, way) { c.setHex(hex); kind = MEN.flat; const at = pos.length / 3; for (const p of A) { pos.push(...p); nor.push(0, way, 0); uv.push(0, 0); men.push(p[0], p[2], kind); col.push(c.r, c.g, c.b); } for (const [a, b, d] of THREE.ShapeUtils.triangulateShape(A.map(p => new THREE.Vector2(p[0], p[2])), [])) { const [p, q, r] = [A[a], A[b], A[d]], up = (q[2] - p[2]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[2] - p[2]); up * way > 0 ? idx.push(at + a, at + b, at + d) : idx.push(at + a, at + d, at + b); } return this; },
     size: () => idx.length,
     build() {
       const g = new THREE.BufferGeometry();
@@ -73,6 +96,8 @@ export function batch(tile = 1) {
   };
 }
 
+// x を W - x に うつして 描く（4階は 3階の かがみ）
+function mirrored(b, W) { const P = ([x, y, z]) => [W - x, y, z]; const o = { box: ([a, y0, z0, d, y1, z1], ...r) => (b.box([W - d, y0, z0, W - a, y1, z1], ...r), o), pipe: (p, q, ...r) => (b.pipe(P(p), P(q), ...r), o), lathe: (p, ...r) => (b.lathe(P(p), ...r), o), ball: (p, ...r) => (b.ball(P(p), ...r), o), disc: (p, ...r) => (b.disc(P(p), ...r), o), grid: (nu, nv, f, hex, m, turn = 0, both) => (b.grid(nu, nv, (u, v) => P(f(u, v)), hex, m, turn ? 0 : 1, both), o) }; return o; }
 const TOP = 0xc79a63, PIPE = 0x8b939c, DESK_H = 0.7;
 function deskGeometry() {
   const b = batch().box([-0.2, 0.675, -0.325, 0.2, DESK_H, 0.325], TOP, 0.009).box([-0.196, 0.66, -0.321, 0.196, 0.677, 0.321], 0x6d5236, 0.003), R = 0.0125, DARK = 0x59616a, CAP = 0x2a2c30;
@@ -99,15 +124,8 @@ const SHEEN = { hall: { specular: 0x4a5560, shininess: 46 }, room: { specular: 0
 const LOOK = { wall: { k: 0.35, men: MEN.wall, peel: 1 }, ceil: { k: 0.5, men: MEN.ceil }, hall: { k: 0.45, men: MEN.hall, gloss: 1, rough: 0.8 }, room: { k: 0.35, men: MEN.board, gloss: 0.9, rough: 0.9 }, plain: { k: 0.25, gloss: 0.2, rough: 1.2 } };
 const wood = () => aged(new THREE.MeshPhongMaterial({ vertexColors: true, ...SHEEN.plain }), LOOK.plain);
 const CURTAINS = [C.curtain, 0x6f3f3a, 0x7b8f86, 0x6b6a52];
-// 本だな：1さつずつ 形の ある 本。d＝{ w はば, h 高さ, at まえの 面の まん中, n 向き, seed, deep おくゆき }
-const SPINE = [0x6e2f2a, 0x2c4358, 0x3f5a3c, 0x7a5c2e, 0x4a3550, 0x8a7d62, 0x244a46, 0x8c4a30, 0x39424a, 0xa08f5c, 0x56302c, 0x1f3050];
-function books(b, d) {
-  const s = d.n === '+x' ? 1 : -1, [fx, , cz] = d.at, deep = d.deep || 0.22, rows = 4, step = d.h / rows, r = (() => { let q = d.seed * 7919 + 17; return () => (q = q * 16807 % 2147483647) / 2147483647; })(), X = (p, q) => s > 0 ? [fx - q, fx - p] : [fx + p, fx + q];
-  for (let k = 0; k < rows; k++) { const y = d.at[1] - d.h / 2 + k * step + 0.035; let z = cz - d.w / 2 + 0.01; const end = cz + d.w / 2 - 0.01;
-    while (z < end - 0.02) { if (r() < 0.045) { z += 0.04 + r() * 0.14; continue; } const set = r() < 0.16 ? 3 + (r() * 5 | 0) : 1, w = 0.018 + r() * 0.034, h = Math.min(step - 0.06, 0.25 + r() * 0.13), in_ = 0.012 + r() * 0.028, c = SPINE[r() * SPINE.length | 0], lab = r();
-      for (let i = 0; i < set && z + w < end; i++) { const [x0, x1] = X(in_, Math.min(deep - 0.03, in_ + 0.15)), e = 0.0012, f = s > 0 ? x1 : x0; b.box([x0, y, z, x1, y + h, z + w - 0.0015], c, 0, MEN.cloth); b.box([x0 + 0.004, y + h - 0.004, z + 0.003, x1 - 0.004, y + h + 0.0006, z + w - 0.0045], 0xcfc4a6, 0, MEN.flat);
-        const band = (p, q, col) => b.box([s > 0 ? f : f - e, y + h * p, z + 0.0005, s > 0 ? f + e : f, y + h * q, z + w - 0.002], col, 0, MEN.flat); if (lab < 0.45) band(0.62, 0.82, 0xd8cca8); else if (lab < 0.8) { band(0.8, 0.825, 0xb89a55); band(0.14, 0.165, 0xb89a55); } if (lab < 0.9) band(0.03, 0.1, 0xe6e0cd); z += w; } } }
-}
+// 本だな。d＝{ w はば, h 高さ, at まえの 面の まん中, n 向き, seed, deep おくゆき }
+function books(h, d) { const r = dice(d.seed), step = d.h / 4; for (let k = 0; k < 4; k++) h.row(d.at[0], d.at[1] - d.h / 2 + k * step + 0.0255, d.at[2] - d.w / 2 + 0.01, d.at[2] + d.w / 2 - 0.01, d.n === '+x' ? 1 : -1, (d.deep || 0.22) - 0.02, step - 0.05, r); }
 // 天じょうの 蛍光灯：白い かさと 2本の くだ
 function lamp(b, [x0, y0, z0, x1, y1, z1]) {
   const z = (z0 + z1) / 2, W = 0xd6d8d2; b.box([x0, y1 - 0.045, z - 0.05, x1, y1, z + 0.05], W, 0.008, MEN.flat).box([x0 - 0.01, y1 - 0.055, z - 0.13, x1 + 0.01, y1 - 0.043, z + 0.13], W, 0.004, MEN.flat);
@@ -133,6 +151,8 @@ function shutterGeo(x, n, z0, z1, y1) {
 const X2 = (x, n, a, b) => [x + n * a, x + n * b].sort((p, q) => p - q);
 function shutterBar(b, x, n, z0, z1) { const box = (a, e, y0, y1, p, q, c) => { const [u, v] = X2(x, n, a, e); b.box([u, y0, p, v, y1, q], c, 0.004, MEN.metal); }; box(-0.012, 0.012, 0.005, 0.085, z0, z1, 0x56616c); box(-0.01, 0.014, 0, 0.018, z0, z1, 0x24272b); const m = (z0 + z1) / 2; for (const d of [-0.5, 0.5]) { box(0.01, 0.034, 0.036, 0.058, m + d - 0.075, m + d + 0.075, 0x2c3138); } box(0.0, 0.016, 0.70, 0.80, m - 0.055, m + 0.055, 0x4a545e); box(0.014, 0.022, 0.735, 0.765, m - 0.014, m + 0.014, 0x1c1f23); }
 function shutterRail(b, x, n, z0, z1, y1) { for (const [a, e] of [[z0 - 0.03, z0 + 0.035], [z1 - 0.035, z1 + 0.03]]) { const [u, v] = X2(x, n, -0.05, 0.022); b.box([u, 0, a, v, y1, e], 0x4d5863, 0.004, MEN.metal); } }
+// はり紙：下の かどが すこし めくれる
+function paper(d) { if (!['poster', 'paper', 'record', 'kashi', 'eyechart'].includes(d.kind)) return new THREE.PlaneGeometry(d.w, d.h); const g = new THREE.PlaneGeometry(d.w, d.h, 10, 12), p = g.attributes.position, k = (Math.abs(d.at[0] * 3.7 + d.at[2] * 5.1) % 1) * 2 - 1; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / d.w * 2, v = -p.getY(i) / d.h * 2; p.setZ(i, 0.0015 + 0.0035 * (1 - u * u) * (0.6 + 0.4 * v) + Math.max(0, u * Math.sign(k || 1) * 0.5 + v * 0.5 - 0.62) ** 1.6 * 0.085); } g.computeVertexNormals(); return g; }
 const TURN = { '+z': 0, '-z': Math.PI, '+x': Math.PI / 2, '-x': -Math.PI / 2 };
 
 export function buildFloor(data, level = 3) {
@@ -141,11 +161,11 @@ export function buildFloor(data, level = 3) {
   const add = (geo, mat) => { const m = new THREE.Mesh(keep(geo), mat); root.add(m); return m; };
 
   // 壁・床・小物
-  const groups = {};
+  const groups = {}; let honM = null; const honMat = () => honM ||= keep(bookMaterial());
   setWindows(data); useLight(level); // まどの 場所と、回りこむ 光
   const sheet = batch(), fit = groups.plain = batch(); let rail = null;
   for (const o of data.boxes) {
-    const [x0, y0, z0, x1, y1, z1] = o.b;
+    const [x0, y0, z0, x1, y1, z1] = o.b; if (o.off) continue; // off＝光の 計算だけに つかう（形は kagu が 作る）
     if (o.m === 'plain' && CURTAINS.includes(o.c) && y1 - y0 > 1 && x1 - x0 > 0.2) { sheet.cloth(o.b, o.c === C.curtain ? 0xd8cfb4 : o.c); if (rail && x0 - rail[3] < 2.4 && x0 > rail[3] && Math.abs(z0 - rail[2]) < 0.1) { fit.pipe([rail[0] - 0.06, y1 + 0.012, (z0 + z1) / 2], [x1 + 0.06, y1 + 0.012, (z0 + z1) / 2], 0.011, 0x8d949e); rail = null; } else rail = o.b; continue; } // カーテンと レール
     if (o.c === C.lamp && o.m === 'plain' && y1 === H) { lamp(fit, o.b); continue; }
     (groups[o.m] ||= batch(TILE[o.m])).box(o.b, o.c, o.m === 'plain' ? 0.007 : 0, { wall: MEN.wall, hall: MEN.hall, room: MEN.board, ceil: MEN.ceil }[o.m]);
@@ -153,22 +173,29 @@ export function buildFloor(data, level = 3) {
   }
   for (const o of data.pipes || []) fit.pipe(o.a, o.b, o.r, o.c, 10);
   for (const q of data.shutters || []) { shutterRail(fit, q.x, q.n, q.z0, q.z1, q.y1); if (!q.door) { shutterBar(fit, q.x, q.n, q.z0, q.z1); add(shutterGeo(q.x, q.n, q.z0, q.z1, q.y1), keep(aged(new THREE.MeshPhongMaterial({ vertexColors: true }), { k: 0.5, gloss: 0.5, rough: 1.2 }))); } }
-  for (const d of data.decals) if (d.kind === 'books') books(fit, d); else if (d.kind === 'board') chalks(fit, d);
+  // 家具と 小物（kagu.js）
+  // 家具は 場所ごと（x で 6m ずつ）に 分けて 1つに まとめる。遠い 所の ものは update で かくす
+  const tuya = batch(), glassy = batch(), hon = createHon(), zones = new Map(), M = data.mirror, zone = x => { const k = Math.floor(x / 6); if (!zones.has(k)) { const z = { w: batch(), t: batch(), p: batch(), c: batch(), g: glassy, h: createHon() }; if (M) z.mir = { w: mirrored(z.w, M), t: mirrored(z.t, M), c: mirrored(z.c, M), h: z.h2 = createHon(([x, y, z]) => [M - x, y, z]) }; zones.set(k, z); } return zones.get(k); }, where = q => q.x ?? q.px ?? q.ex ?? q.x0 ?? (q.b ? q.b[0] : q.at ? q.at[0] : q.list ? q.list[0][0] : { counter: 20, arttable: 6.5 }[q.k] ?? 0);
+  for (const q of data.kagu || []) furnish(zone(where(q)), [q]); for (const q of data.kaguMir || []) furnish(zone(M - where(q)).mir, [q]);
+  for (const d of data.decals) if (d.kind === 'books') books(hon, d); else if (d.kind === 'board') chalks(fit, d); else if (d.kind === 'clock') { const X = d.at[0], s = d.n === '-x' ? -1 : 1, R = d.w / 2; let p = null; for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI * 2, q = [X + s * 0.004, d.at[1] + Math.sin(a) * R, d.at[2] + Math.cos(a) * R]; if (p) fit.pipe(p, q, 0.014, 0x4a4f57, 8); p = q; } } else if (d.pins) for (const [u, v] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) { if (d.pins > 1 && u > 0 && v < 0) continue; const a = (d.w / 2 - 0.022) * u, y = d.at[1] + (d.h / 2 - 0.022) * v, n = d.n, e = 0.006, P = k => n[1] === 'z' ? [d.at[0] + a, y, d.at[2] + k] : [d.at[0] + (n[0] === '+' ? k : -k), y, d.at[2] + a]; tuya.pipe(P(0.002), P(0.009), 0.0065, [0xa8352c, 0x2f5a8a, 0xb9a040][(Math.abs(u * 2 + v + d.at[0] * 7) | 0) % 3], 9); tuya.ball(P(0.009), [e, e, e], 0xb8463c, 7); }
   for (const [name, b] of Object.entries(groups)) {
     const map = TX.surfaces[name] ? keep(TX.surfaces[name]()) : null;
     const opt = { map, vertexColors: true }; if (name === 'room') opt.color = new THREE.Color(0.30, 0.148, 0.060); // 床板の もとの 色
     const m = add(b.build(), keep(aged(name === 'wall' || name === 'ceil' ? new THREE.MeshLambertMaterial(opt) : new THREE.MeshPhongMaterial({ ...opt, ...SHEEN[name] }), LOOK[name]))); m.name = name; // 名前は cast.js が 使う
   }
 
+  const MAT = { w: () => aged(new THREE.MeshPhongMaterial({ vertexColors: true, ...SHEEN.plain }), LOOK.plain), t: () => new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x6a6f74, shininess: 64 }), p: () => aged(new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x9aa0a8, shininess: 120 }), { k: 0.06, gloss: 0.9, rough: 0.5 }), c: () => aged(new THREE.MeshLambertMaterial({ vertexColors: true }), { k: 0.15, men: MEN.cloth }) }, mats = {}, far = [];
+  const mine = (b, k) => { const m = add(b.build(), k === 'h' ? honMat() : mats[k] ||= keep(MAT[k]())); m.name = 'kagu'; m.geometry.computeBoundingBox(); const q = m.geometry.boundingBox; far.push({ m, at: [[q.min.x, q.min.z, q.max.x, q.max.z]] }); };
+  for (const z of zones.values()) for (const k of ['w', 't', 'p', 'c', 'h', 'h2']) if (z[k] && z[k].size()) mine(z[k], k === 'h2' ? 'h' : k); if (tuya.size()) mine(tuya, 't'); if (hon.size()) mine(hon, 'h');
   if (rail || sheet.size()) { const m = add(sheet.build(), keep(aged(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { k: 0.2, men: MEN.cloth }))); m.name = 'curtain'; }
 
   // とびら（game.js の t：0＝しまっている、1＝開いている）
   const doorMat = keep(wood()), leaves = data.doors.flatMap(d => d.leaves.map(l => {
     const b = batch(), q = l.clip && (data.shutters || []).find(q => q.door === d.id); if (q) { const clip = { clippingPlanes: [new THREE.Plane(new THREE.Vector3(0, -1, 0), l.clip)] }; shutterBar(b, q.x, q.n, q.z0, q.z1); const m = add(shutterGeo(q.x, q.n, q.z0, q.z1, q.y1), keep(aged(new THREE.MeshPhongMaterial({ vertexColors: true, ...clip }), { k: 0.5, gloss: 0.5, rough: 1.2 }))); m.add(new THREE.Mesh(keep(b.build()), keep(aged(new THREE.MeshPhongMaterial({ vertexColors: true, ...clip }), { k: 0.4 })))); return { d, l, m }; }
-    for (const p of l.parts) b.box(p.b, p.c, 0.005);
+    const h = createHon(); for (const p of l.parts) if (p.hon !== undefined) { const [x0, y0, z0, x1, y1, z1] = p.b; h.put([x1, y0, (z0 + z1) / 2], [1, 0, 0], [0, 1, 0], [0, 0, 1], z1 - z0, y1 - y0, x1 - x0, p.hon, p.dye); } else b.box(p.b, p.c, 0.005);
     // clip＝この 高さより 上は 見えない（シャッターが まき上がる）
     const mat = l.clip ? keep(new THREE.MeshLambertMaterial({ vertexColors: true, clippingPlanes: [new THREE.Plane(new THREE.Vector3(0, -1, 0), l.clip)] })) : doorMat;
-    return { d, l, m: add(b.build(), mat) };
+    const m = add(b.build(), mat); if (h.size()) m.add(new THREE.Mesh(keep(h.build()), honMat())); return { d, l, m };
   }));
 
   // 拾う物。ときどき 小さく 光って 場所を 知らせる（1.8秒に 1回・ゆっくり）
@@ -198,8 +225,8 @@ export function buildFloor(data, level = 3) {
       for (let i = 0; i < 4; i++) { const h = new THREE.Group(), m = new THREE.Mesh(geo, green); m.rotation.x = -Math.PI / 2 + 0.3; h.rotation.y = i * Math.PI / 2 + 0.5; h.position.y = 0.02; h.add(m); g.add(h); }
       const stem = new THREE.Mesh(keep(batch().box([-0.003, 0.006, 0, 0.003, 0.012, 0.13], 0x4f8a43).build()), doorMat); stem.rotation.y = 0.2; g.add(stem); g.scale.setScalar(1.25);
     } else if (t.item === 'book') {
-      const k = batch().box([-0.09, 0.004, -0.125, 0.09, 0.034, 0.125], 0xd9d0b4).box([-0.094, 0, -0.13, 0.094, 0.005, 0.13], t.color).box([-0.094, 0.034, -0.13, 0.094, 0.04, 0.13], t.color).box([-0.098, 0, -0.13, -0.088, 0.04, 0.13], t.color).box([-0.04, 0.04, -0.07, 0.05, 0.042, 0.03], 0xe4dabb);
-      const m = new THREE.Mesh(keep(k.build()), doorMat); m.rotation.y = t.turn || 0.7; g.add(m);
+      const k = createHon().put([0.094, 0.021, -0.13], [1, 0, 0], [0, 0, 1], [0, 1, 0], 0.042, 0.26, 0.19, 29, t.color);
+      const m = new THREE.Mesh(keep(k.build()), honMat()); m.add(new THREE.Mesh(keep(batch().box([-0.05, 0.042, -0.07, 0.04, 0.0428, 0.03], 0xe4dabb, 0, MEN.flat).build()), doorMat)); m.rotation.y = t.turn || 0.7; g.add(m);
     } else {
       const p = new THREE.Mesh(keep(new THREE.PlaneGeometry(0.22, 0.29)), keep(new THREE.MeshLambertMaterial({ map: keep(t.item === 'card' ? TX.card() : TX.sheet()), emissive: 0x1c1a14, transparent: true, side: THREE.DoubleSide })));
       p.rotation.set(-Math.PI / 2, 0, 0.25); p.position.y = 0.008; g.add(p);
@@ -226,7 +253,7 @@ export function buildFloor(data, level = 3) {
   for (const d of data.decals) { if (d.kind === 'books') { decals.push(null); continue; } // ならびは data.decals と 同じに
     const map = keep(TX.decals[d.kind](d)); if (d.flip) { map.wrapS = THREE.RepeatWrapping; map.repeat.x = -1; } // flip＝かがみの 字
     const mat = keep(d.glow ? new THREE.MeshBasicMaterial({ map }) : new THREE.MeshLambertMaterial({ map, transparent: !!d.clear, depthWrite: !d.clear }));
-    const m = add(d.kind === 'clock' ? new THREE.CircleGeometry(d.w / 2, 28) : new THREE.PlaneGeometry(d.w, d.h), mat);
+    const m = add(d.kind === 'clock' ? new THREE.CircleGeometry(d.w / 2, 28) : paper(d), mat);
     m.position.set(...d.at); m.rotation.y = TURN[d.n]; decals.push(m); if (d.kind === 'board') m.name = 'board' + d.style; else if (d.kind === 'clock') m.name = 'clock';
   }
 
@@ -251,17 +278,18 @@ export function buildFloor(data, level = 3) {
 
   // 窓ガラス
   const gb = batch();
-  for (const b of data.glass) gb.box(b);
+  for (const b of data.glass) gb.box(b); if (glassy.size()) add(glassy.build(), keep(new THREE.MeshPhongMaterial({ color: 0xa9c0d0, transparent: true, opacity: 0.13, depthWrite: false, specular: 0xffffff, shininess: 90 }))).renderOrder = 3;
   add(gb.build(), keep(new THREE.MeshPhongMaterial({ color: 0x9db8dc, transparent: true, opacity: 0.12, depthWrite: false, specular: 0xffffff, shininess: 60 }))).renderOrder = 2;
 
   // まどの 外（校庭と 空）
   const outside = createOutside(data, level); root.add(outside.root);
-  const monos = place(root, data.monos, m => { m.castShadow = m.receiveShadow = true; }); // 本物の 道具
+  const monos = place(root, data.monos, (m, L) => { m.castShadow = m.receiveShadow = true; far.push({ m, at: L.map(o => [o.at[0], o.at[2], o.at[0], o.at[2]]) }); }); // 本物の 道具
   const shafts = createShafts(data); root.add(shafts.mesh); // まどから さす 光の すじ
 
   let time = 0;
   return { root, chairs, decals,
-    update(dt) {
+    update(dt, eye) {
+      if (eye) for (const q of far) { let d = 1e9; for (const [a, b, c, e] of q.at) d = Math.min(d, Math.hypot(Math.max(a - eye.x, 0, eye.x - c), Math.max(b - eye.z, 0, eye.z - e))); q.m.visible = d < (q.m.visible ? 15 : 14); } // 14m より 遠い 小物は 暗くて 見えない
       time += dt; outside.update(dt); shafts.update(time);
       for (const { d, l, m } of leaves) { const k = d.t || 0; m.position[d.axis] = l.slide * k * k * (3 - 2 * k); }
       for (const f of found) { f.g.visible = !f.t.gone && !f.t.hidden; const k = Math.pow(Math.max(0, Math.sin(time * 3.5)), 3); f.s.material.opacity = 0.25 + k * 0.75; f.s.scale.setScalar(0.07 + k * 0.13); }

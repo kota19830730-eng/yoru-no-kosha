@@ -7,9 +7,12 @@ const LIST = {
   broom: ['wooden_broom', 2600, 512], dustpan: ['dustpan', 900, 256], can: ['metal_trash_can', 2600, 512, /^metal_trash_can(?!_rust)/], bucket: ['wooden_bucket_01', 2200, 512], fire: ['korean_fire_extinguisher_01', 3600, 512],
   micro: ['industrial_microscope', 4200, 512], burner: ['bunsen_burner', 2600, 256], chem: ['chemistry_set', 9000, 1024], stool: ['wooden_stool_01', 2600, 512], vase: ['ceramic_vase_03', 1600, 512], apple: ['food_apple_01', 900, 256],
   box: ['cardboard_box_01', 3000, 512], medic: ['medical_box', 2600, 512], lampd: ['desk_lamp_arm_01', 4200, 512], boots: ['rubber_boots', 2600, 256, /boots_[lr]$/], watering: ['watering_can_metal_01', 2600, 512], uku: ['Ukulele_01', 3600, 512],
-  pens: ['stationery_supplies', 3000, 512], horse: ['horse_head', 5000, 512], cabinet: ['painted_wooden_cabinet', 2227, 512], clip: ['clipboard', 2000, 256], chair: ['wooden_picnic_table', 10, 64]
+  pens: ['stationery_supplies', 3000, 512], horse: ['horse_head', 5000, 512], cabinet: ['painted_wooden_cabinet', 2227, 512], clip: ['clipboard', 2000, 256],
+  odesk: ['metal_office_desk', 2600, 512],   stapler: ['vintage_stapler', 1200, 256], alarm: ['alarm_clock_01', 2600, 256], plant: ['potted_plant_02', 4200, 512], plant4: ['potted_plant_04', 2600, 256], ball: ['dirty_football', 900, 512], bat: ['baseball_bat', 500, 256],
+  boombox: ['boombox', 3000, 512], film: ['filmstrip_projector_8mm', 5000, 512], crate: ['plastic_crate_03', 2600, 512],  basket: ['wicker_basket_01', 2200, 512], crutch: ['vintage_crutches_01', 1800, 256], wheel: ['wheelchair_01', 6500, 512], bedf: ['old_bed_frame', 4200, 512],
+  elephant: ['carved_wooden_elephant', 2600, 512], vmicro: ['vintage_microscope', 4200, 512], kettle: ['vintage_electric_kettle', 2600, 512],  mega: ['Megaphone_01', 2600, 512], cups: ['brass_goblets', 2600, 256], vase1: ['ceramic_vase_01', 1000, 256], vase2: ['ceramic_vase_02', 900, 256], vase4: ['ceramic_vase_04', 1100, 256], bvase: ['brass_vase_01', 1100, 256], mug: ['jug_01', 1300, 256],
+  tv: ['Television_01', 2200, 512],  suitcase: ['vintage_suitcase', 2600, 512],   tape: ['medical_tape', 500, 128], lens: ['magnifying_glass_01', 900, 256], mclock: ['mantel_clock_01', 2400, 512],   toolH: ['wooden_hammer_01', 700, 256], 
 };
-delete LIST.chair;
 const UA = { headers: { 'User-Agent': 'Mozilla/5.0 asset-tool' } };
 async function get(url, dir) { const f = path.join(dir, url.split('/').pop()); if (!fs.existsSync(f)) { const r = await fetch(url, UA); if (!r.ok) throw new Error(r.status + url); fs.writeFileSync(f, Buffer.from(await r.arrayBuffer())); } return f; }
 (async () => {

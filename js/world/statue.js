@@ -67,13 +67,15 @@ export function statueView(game, keep, root) {
   const M = 90, pos = new Float32Array(M * 3).fill(-9), vel = new Float32Array(M), pg = keep(new THREE.BufferGeometry()); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const powder = new THREE.Points(pg, keep(new THREE.PointsMaterial({ color: 0xd8d2c0, size: 0.011, transparent: true, opacity: 0.85, depthWrite: false }))); powder.frustumCulled = false; root.add(powder); let next = 0, was = '', time = 0; const w3 = new THREE.Vector3();
   const spill = (n, x, y, z, wide) => { for (let i = 0; i < n; i++) { const k = next++ % M; w3.set(x + (Math.random() - 0.5) * wide, y + (Math.random() - 0.5) * 0.12, z + (Math.random() - 0.5) * 0.1).applyMatrix4(g.matrixWorld); pos.set([w3.x, w3.y, w3.z], k * 3); vel[k] = Math.random() * 0.15; } };
 
+  let moved = 0, settle = 0, side = 1, fall = 0;
   const view = dt => {
+    if (v.moving) { moved = 0.25; } else if (moved > 0) { moved = 0; settle = 0.34; side = -side; fall = 2.2; g.updateMatrixWorld(); spill(26, 0, 1.3, 0.05, 0.5); spill(14, 0.16 * side, 1.02, 0.2, 0.2); } settle = max(0, settle - dt); fall = max(0, fall - dt); const late = floor(settle / 0.34 * 3 + 0.999) / 3;
     time += dt; const on = scene.v.t >= 0, t = scene.v.t, pose = game.options.scare ? v.pose : 'back'; if (on) build(); drag();
-    const busy = on && pose === 'draw', move = busy ? [sin(t * 13) * 0.035 + sin(t * 4.1) * 0.03, sin(t * 9.3) * 0.02, sin(t * 13 + 1) * 0.008] : null, turn = P.set(pose, move); g.position.set(v.x, 0, v.z); g.rotation.y = v.yaw + turn;
+    const busy = on && pose === 'draw', move = busy ? [sin(t * 13) * 0.035 + sin(t * 4.1) * 0.03, sin(t * 9.3) * 0.02, sin(t * 13 + 1) * 0.008] : null, turn = P.set(pose, move); g.position.set(v.x, 0, v.z); g.rotation.y = v.yaw + turn + late * 0.17 * side; g.rotation.z = late * 0.035 * side;
     const B = on && BOARDS[pose]; board.visible = !!B; coal.visible = busy; if (B) { board.position.set(B[0], B[1], B[2]); board.rotation.set(B[3], B[4], B[5], 'YXZ'); art.material.map = faces[scene.v.kind === 'twist' ? 1 : 0]; }
     if (busy) { coal.position.set(-0.02 + move[0], 1.375 + move[1], 0.36 + move[2]); coal.rotation.set(1.1, 0, 0.5); }
     if (pose !== was) { was = pose; if (on) spill(40, 0, 1.25, 0.12, 0.6); } if (busy && Math.random() < dt * 26) spill(1, -0.2, 1.12, 0.2, 0.3);
-    powder.visible = on; if (on) { for (let k = 0; k < M; k++) { if (pos[k * 3 + 1] < 0) continue; vel[k] = min(0.9, vel[k] + dt * 1.6); pos[k * 3 + 1] -= vel[k] * dt; pos[k * 3] += sin(time * 3 + k) * dt * 0.02; } pg.attributes.position.needsUpdate = true; }
+    powder.visible = on || fall > 0; if (powder.visible) { for (let k = 0; k < M; k++) { if (pos[k * 3 + 1] < 0) continue; vel[k] = min(0.9, vel[k] + dt * 1.6); pos[k * 3 + 1] -= vel[k] * dt; pos[k * 3] += sin(time * 3 + k) * dt * 0.02; } pg.attributes.position.needsUpdate = true; }
   };
   view.watch = () => scene.v.t >= 0 && ['peek', 'show'].includes(v.pose); // かべの 絵が みんな こちらを 見る
   return view;

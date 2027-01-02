@@ -16,6 +16,8 @@ export function createKit() {
     boxes.push({ m, b: [x0, y0, z0, x1, y1, z1], c });
     if (solid) colliders.push([x0, z0, x1, z1]);
   };
+  // 形は kagu.js が 作る 家具の「かたまり」。ぶつかる はんいと、光の 計算（tools/hikari.js）だけに つかう
+  const kagu = [], lump = (x0, y0, z0, x1, y1, z1, c = C.wood, solid = false) => { boxes.push({ m: 'plain', b: [x0, y0, z0, x1, y1, z1], c, off: 1 }); if (solid) colliders.push([x0, z0, x1, z1]); };
   // dir 'x'＝x 方向に のびる壁（z = at）、'z'＝z 方向に のびる壁（x = at）
   const along = (dir, at, t, a, b, y0, y1, m, c, solid) => dir === 'x'
     ? box(m, a, y0, at - t, b, y1, at + t, c, solid) : box(m, at - t, y0, a, at + t, y1, b, c, solid);
@@ -75,5 +77,5 @@ export function createKit() {
   }
   // xs＝まん中の x。かえす 値を data.hides に 入れる
   function lockers(...xs) { for (const x of xs) { const a = x - LOCKER.w / 2, b = x + LOCKER.w / 2; colliders.push([a, 0, b, LOCKER.z1]); thing('hide', [a, 0, 0.01, b, LOCKER.h, LOCKER.z1 + 0.02], { at: x }); } return xs; }
-  return { lockers, boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, thing, box, wall, slideDoor, doubleDoor };
+  return { kagu, lump, lockers, boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, thing, box, wall, slideDoor, doubleDoor };
 }

@@ -161,8 +161,16 @@ export function createBehind(g, data, jintai) {
 }
 // 3階：チャイムの あと、だれも いない へやの ロッカーが 鳴る
 export function createLocker(g) { const s = g.state; let t = 3.2; return { update(dt) { if (s.is('locker') || !s.is('chime') || !on(g) || g.player.z > -0.8 || (t -= dt) > 0) return; s.set('locker'); if (g.player.x > 0) g.sound('locker', { pan: pan(g.player, g.player.x > 12 ? 21.6 : 9.6, -4) }); } }; }
-// 1階：先生の へやの 電話が 鳴りだす。出るまで 4回
+// 1階：先生の へやの 電話。ベルで じゅわきが ふるえ、切れ目に ダイヤルが ひとりでに まわる。4回 鳴っても 出ないと、じゅわきが 自分で はずれる。
+// 出たあと ろうかへ もどると、もう 1回だけ 鳴る。v：t＝ベルが 鳴りはじめてからの 秒（-1＝鳴って いない）・talk＝耳に あてて いる・off＝はずれて いる。見せ方は world/denwa.js
 export function createPhone(g) {
-  const s = g.state, p = g.player; let wait = 5, n = 0;
-  return { stop() { n = 9; s.set('ring'); }, update(dt) { if (n >= 4 || (s.is('ring') && !n) || !on(g) || p.z > -0.8 || p.x < 12.2 || p.x > 21.9 || (wait -= dt) > 0) return; n++; wait = 2.6; s.set('ring'); g.sound('ring', { pan: pan(p, 18.05, -3.15) }); } };
+  const s = g.state, p = g.player, v = { t: -1, talk: false, off: false }, AT = [18.05, -3.15], inside = () => p.z < -0.8 && p.x > 12.2 && p.x < 21.9; let wait = 5, n = 0, more = 0;
+  const ring = () => { v.t = 0; g.sound('ring', { pan: pan(p, ...AT) }); };
+  return { v, stop() { n = 9; v.t = -1; v.off = false; if (!s.is('ring2')) more = 1; s.set('ring'); },
+    update(dt) {
+      if (v.t >= 0 && (v.t += dt) > 2.6) v.t = -1; if (!on(g)) return;
+      if (more && p.z > 0.3) { more += dt; if (more > 2.2) { more = 0; s.set('ring2'); ring(); } return; }
+      if (n === 4 && !v.off && inside() && (wait -= dt) < 0) { n = 5; v.off = true; g.sound('hazure', { pan: pan(p, ...AT) }); g.after(1.3, () => v.off && g.whisper(T.phoneOff)); return; }
+      if (n >= 4 || (s.is('ring') && !n) || !inside() || (wait -= dt) > 0) return; n++; wait = n === 4 ? 3.4 : 3.1; s.set('ring'); ring(); g.after(1.45, () => { if (v.t > 0) g.sound('dial', { pan: pan(p, ...AT) }); });
+    } };
 }

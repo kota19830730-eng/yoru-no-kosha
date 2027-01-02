@@ -10,6 +10,11 @@ export const creak = (t, sec, n = 3) => { const q = cut(t / sec) * n, i = min(n,
 // ときどき ピクッと なる。every＝間の 秒
 export const twitch = (t, every, sec = 0.16) => { const n = floor(t / every), u = (t - n * every) / sec; return u < 1 ? sin(u * PI) * (n % 2 ? 1 : -1) : 0; };
 
+// コマ送り：動きを 1びょうに fps 回だけ 進める（人形アニメの ように カク、カクと 動く）。fps 0＝なめらか
+export const koma = () => { let acc = 0; return (fps, dt, go) => { acc += dt; if (!fps || acc >= 1 / fps) { go(acc); acc = 0; } }; };
+// 首を 止めては パッと むきを かえる（人の 首の 動きでは ない）。もどり値＝むき
+export const scan = (t, every = 1.55, wide = 0.62) => { const A = [-0.9, 0.35, 1, -0.3, 0.75, -1], n = floor(t / every), a = A[((n % 6) + 6) % 6], b = A[(((n + 1) % 6) + 6) % 6], u = t - n * every; return mix(a, b, soft((u - every + 0.13) / 0.13)) * wide; };
+
 // 足。1歩ごとに 左右が 入れかわる。ついた 足は うしろへ、うかせた 足は ひざを まげて 前へ
 export function legs(p, { wide = 0.4, lift = 0.7, snap = 1 } = {}) {
   const o = {};
@@ -37,10 +42,14 @@ export const GIRL = {
   glass: { lean: 0.2, hx: -0.02, hz: 0.24, a0f: 1.5, a1f: 1.32, a0o: 0.2, a1o: 0.24, a0e: 0.95, a1e: 1.05, a0w: -1.0, a1w: -0.86, a0c: -0.04, a1c: 0.04 },
   // うでが さかさに たれる（天じょうから）
   hang: { lean: 0.16, hx: -0.34, hz: 0.12, a0f: 2.6, a1f: 2.75, a0o: 0.16, a1o: 0.1, a0e: 0.32, a1e: 0.2, a0w: -0.2, a1w: -0.2, a0c: 0.5, a1c: 0.4, l0f: 0.2, l0k: 0.5, l1f: 0.05, l1k: 0.15 },
+  // 四つんばい：こしを 落とし、顔だけ 上げる
+  crawl: { y: -0.44, lean: 1.28, hx: -1.05, a0f: 1.35, a1f: 1.35, a0o: 0.3, a1o: 0.3, a0e: 0.35, a1e: 0.35, a0w: -0.9, a1w: -0.9, a0c: 0.3, a1c: 0.3, l0o: 0.25, l1o: 0.25 },
   run: { lean: 0.42, hx: -0.2 }, piano: { lean: 0.2, hx: 0.24, a0f: 0.62, a1f: 0.62, a0o: 0.02, a1o: 0.02, a0e: 0.86, a1e: 0.86, a0w: -0.12, a1w: -0.12, a0c: 0.55, a1c: 0.55 }
 };
 // 走る。うでを ばたばた
 export const runLive = (p, k = 1) => { const s = sin(p * PI); return scale({ ...legs(p, { wide: 0.85, lift: 1.5 }), y: abs(cos(p * PI)) * 0.045, twist: s * 0.24, side: s * 0.05, hipZ: -s * 0.05, hz: s * 0.08, a0f: 0.55 + s * 0.95, a1f: 0.55 - s * 0.95, a0e: 1.15 - s * 0.25, a1e: 1.15 + s * 0.25, a0o: 0.12, a1o: 0.12 }, k); };
+// 四つんばいで 手足を ばたばた
+export const crawlLive = p => { const s = sin(p * PI), c = cos(p * PI); return { y: abs(s) * 0.03, twist: s * 0.3, side: s * 0.12, hipZ: -s * 0.22, hz: sin(p * PI * 0.5) * 0.3, a0f: s * 0.75, a1f: -s * 0.75, a0e: max(0, c) * 0.8, a1e: max(0, -c) * 0.8, l0f: -s * 0.55, l1f: s * 0.55, l0k: max(0, c) * 0.5, l1k: max(0, -c) * 0.5 }; };
 // よろよろ すり足
 export const creepLive = p => { const s = sin(p * PI); return { ...legs(p, { wide: 0.26, lift: 0.34 }), side: s * 0.1, hipZ: -s * 0.09, twist: s * 0.12, hz: -s * 0.12, a0f: s * 0.12, a1f: -s * 0.16, y: -abs(s) * 0.02 }; };
 export const twitchLive = (t, k = 1) => ({ hz: twitch(t, 2.3) * 0.22 * k, hy: twitch(t + 1.1, 3.7) * 0.2 * k, side: twitch(t + 0.05, 2.3) * 0.03 * k, a1c: twitch(t, 1.7, 0.3) * 0.5 * k });

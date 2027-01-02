@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import * as TX from './textures.js';
 import { batch } from './builder.js';
 import { createSeals } from './seals.js';
+import { createHon, bookMaterial } from './hon.js';
 import { makeBust } from './figures.js';
 import { odorokiView } from './odoroki.js';
 import { tobidasuView } from './tobidasu.js';
@@ -35,7 +36,7 @@ export function createProps2(data, game, floor) {
 
   // ---- もどした 本（たなと いっしょに すべる）
   const paint = keep(new THREE.MeshLambertMaterial({ vertexColors: true })), K = game.doors.K;
-  const { books: BOOKS, lost: LOST } = shelf.set, back = LOST.map(id => { const i = BOOKS.findIndex(b => b[0] === id), z = data.slot[i]; return { id, m: mesh(batch().box([11.66, 1.04, z - 0.055, 11.87, 1.42, z + 0.055], parseInt(BOOKS[i][1].slice(1), 16)).build(), paint) }; });
+  const cover = keep(bookMaterial()), { books: BOOKS, lost: LOST } = shelf.set, back = LOST.map(id => { const i = BOOKS.findIndex(b => b[0] === id), z = data.slot[i]; return { id, m: mesh(createHon().put([11.87, 1.04, z], [1, 0, 0], [0, 1, 0], [0, 0, 1], 0.11, 0.38, 0.21, 28 + i % 4, parseInt(BOOKS[i][1].slice(1), 16)).build(), cover) }; });
 
   // ---- かくし部屋の 光
   const orb = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: keep(TX.moon()), color: 0xffe2a0, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }))); root.add(orb);

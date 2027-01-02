@@ -263,7 +263,7 @@ function boot() {
     audio.tune(...tune());
     if (ended) { ending.update(dt); audio.update(dt); return; }
     showTarget();
-    floor.update(dt); props.update(dt); peek(movie ? null : game.hiding);
+    floor.update(dt, camera.position); props.update(dt); peek(movie ? null : game.hiding);
     veil.style.opacity = game.veil; veil.classList.toggle('morning', !!game.white);
     if (begun) { camera.position.set(player.x, player.y + CFG.player.eye, player.z); camera.rotation.set(player.pitch, player.yaw, 0); }
     const eyes = !movie && game.view; document.body.classList.toggle('mesen', !!eyes); if (eyes) { camera.position.set(...eyes.at); camera.lookAt(...eyes.look); }

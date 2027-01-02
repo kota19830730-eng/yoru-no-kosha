@@ -18,7 +18,7 @@ export const UP = { x: -21.3, n: 7, run: 0.3, rise: 0.15, z0: 0.8, z1: 2.2, end:
 export function floor3(hard = false, back = false, up = false, nazo = nazoOf()) {
   const { fake, odd } = FAKE[nazo.stairs], stairs = hard ? { ...STAIRS, fake, odd } : { ...STAIRS, fake }, { at, board } = PLACES[nazo.place], hue = hard ? nazo.tint : 0;
   const boardR = [T.boardR, ...board.map(p => T.spots[p][hard ? 1 : 0]), ...(hard ? [T.boardRHard] : [])];
-  const { boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, thing, box, wall, slideDoor, doubleDoor, lockers } = createKit();
+  const { boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, thing, box, wall, slideDoor, doubleDoor, lockers, kagu, lump } = createKit();
   const hides = lockers(-8.4, 1.9, 14.05, 22.3);
 
   // ---- 床と天井
@@ -82,9 +82,7 @@ export function floor3(hard = false, back = false, up = false, nazo = nazoOf()) 
   decals.push({ kind: 'exit', w: 0.9, h: 0.3, at: [X1 - TH - 0.03, 2.64, 1.5], n: '-x', glow: true, text: T.exitSign });
   const pipes = [];
   // 手あらい場（2つの教室の あいだ）
-  box('plain', 10.75, 0, TH, 13.25, 0.7, 0.5, C.stone, true);
-  box('plain', 10.75, 0.7, TH, 13.25, 0.82, 0.12, C.white);
-  box('plain', 10.75, 0.7, 0.46, 13.25, 0.76, 0.5, C.white);
+  lump(10.75, 0, TH, 13.25, 0.7, 0.5, C.stone, true); kagu.push({ k: 'sink', x0: 10.75, x1: 13.25, z0: TH });
   for (const x of [11.2, 12, 12.8]) {
     // じゃ口：かべの ざがね・まがった くだ・十字の ハンドル
     const p = (a, b, r) => pipes.push({ a, b, r, c: C.steel }); p([x, 1.03, TH], [x, 1.03, TH + 0.012], 0.03); p([x, 1.03, TH], [x, 1.03, 0.2], 0.0125); p([x, 1.03, 0.2], [x, 1.02, 0.235], 0.0125); p([x, 1.02, 0.235], [x, 0.995, 0.255], 0.0125); p([x, 0.995, 0.255], [x, 0.93, 0.258], 0.0125); p([x, 0.93, 0.258], [x, 0.915, 0.258], 0.0155);
@@ -97,9 +95,9 @@ export function floor3(hard = false, back = false, up = false, nazo = nazoOf()) 
   decals.push({ kind: 'kagami', w: 2, h: 0.75, at: [12, 1.575, TH + 0.0135], n: '+z' }); for (const [x0, y0, x1, y1] of [[10.975, 1.175, 13.025, 1.2], [10.975, 1.95, 13.025, 1.975], [10.975, 1.2, 11, 1.95], [13, 1.2, 13.025, 1.95], [11.99, 1.2, 12.01, 1.95]]) box('plain', x0, y0, TH, x1, y1, TH + 0.022, C.steel);
   // しょうかき
   colliders.push([13.46, 0.1, 13.72, 0.4]); // 形は okimono.js
-  decals.push({ kind: 'poster', w: 0.55, h: 0.75, at: [1.1, 1.6, TH + 0.006], n: '+z', text: T.posterRun, color: '#e8b63c' });
-  decals.push({ kind: 'poster', w: 0.45, h: 0.6, at: [10.4, 1.6, TH + 0.006], n: '+z', text: T.posterWash, color: '#5aa7c7' });
-  decals.push({ kind: 'poster', w: 0.55, h: 0.75, at: [23.4, 1.6, TH + 0.006], n: '+z', text: T.posterLibrary, color: '#d07a5a' });
+  decals.push({ kind: 'poster', w: 0.55, h: 0.75, pins: 1, at: [1.1, 1.6, TH + 0.006], n: '+z', text: T.posterRun, color: '#e8b63c' });
+  decals.push({ kind: 'poster', w: 0.45, h: 0.6, pins: 1, at: [10.4, 1.6, TH + 0.006], n: '+z', text: T.posterWash, color: '#5aa7c7' });
+  decals.push({ kind: 'poster', w: 0.55, h: 0.75, pins: 2, at: [23.4, 1.6, TH + 0.006], n: '+z', text: T.posterLibrary, color: '#d07a5a' });
 
   // ---- 部屋（4つとも 大きさは 同じ）
   ROOMS.forEach((r, i) => {
@@ -127,7 +125,7 @@ export function floor3(hard = false, back = false, up = false, nazo = nazoOf()) 
     if (k === 'A' || k === 'B') {
     colliders.push([lx, z0, e, z0 + n * s]);
     thing('lockers', [lx, 0, z0, e, 1.12, z0 + n * s]);
-    box('plain', e - 0.02, 0, z0, e, 1.1, z0 + n * s, C.woodDark);
+    box('plain', e - 0.02, 0, z0, e, 1.1, z0 + n * s, C.woodDark); kagu.push({ k: 'lockers', x: lx, z0, n, s, seed: k === 'A' ? 4 : 23 });
     for (let k = 0; k <= n; k++) box('plain', lx, 0, z0 + k * s - 0.012, e, 1.1, z0 + k * s + 0.012, C.wood);
     for (let k = 0; k <= 3; k++) box('plain', lx - 0.005, k * 0.36, z0 - 0.015, e, k * 0.36 + 0.03, z0 + n * s + 0.015, C.wood);
     }
@@ -144,16 +142,16 @@ export function floor3(hard = false, back = false, up = false, nazo = nazoOf()) 
   }
   function teacher(x, id) {
     thing(id, [x + 0.9, 0, -4.15, x + 1.55, 0.86, -2.85]);
-    box('plain', x + 0.95, 0, -4.1, x + 1.5, 0.82, -2.9, C.wood, true);
-    box('plain', x + 0.9, 0.82, -4.15, x + 1.55, 0.86, -2.85, C.door);
+    lump(x + 0.95, 0, -4.1, x + 1.5, 0.86, -2.9, C.wood, true); kagu.push({ k: 'teacher', x, look: id === 'teacherA' ? 'A' : 'B' });
   }
   // 3年1組：つくえが ならぶ
   const A = ROOMS[0].x, B = ROOMS[1].x;
   for (let col = 0; col < 4; col++) for (let row = 0; row < 4; row++) desk(A + 2.3 + row * 1.2, -1.3 - col * 1.45, true);
+  kagu.push({ k: 'tray', list: desks.map(d => [d.x, d.z, back]) });
   teacher(A, 'teacherA');
   thing('papers', [A + RW - TH - 0.02, 1.44, -5.85, A + RW - TH, 2.06, -2.2]);
   thing('keyB', [A + 1.22, 0.86, -3.24, A + 1.42, 0.9, -3.06], { item: 'key', pad: 0.12 });
-  T.calligraphy.forEach((t, k) => decals.push({ kind: 'paper', w: 0.42, h: 0.62, at: [A + RW - TH - 0.01, 1.75, -5.6 + k * 1.05], n: '-x', text: t }));
+  T.calligraphy.forEach((t, k) => decals.push({ kind: 'paper', pins: 1 + k % 2, w: 0.42, h: 0.62, at: [A + RW - TH - 0.01, 1.75, -5.6 + k * 1.05], n: '-x', text: t }));
   // 3年2組：つくえは うしろに よせてあって、まん中に いすが 1つだけ
   teacher(B, 'teacherB');
   for (let k = 0; k < 6; k++) {
@@ -167,7 +165,7 @@ export function floor3(hard = false, back = false, up = false, nazo = nazoOf()) 
 
   // ---- 音楽室：まん中に グランドピアノ。けんばんは 南がわ
   const M = ROOMS[2].x, px = M + 2.8, pz = -3.12, PIANO = { x: px + 0.75, z: pz - 0.2, x0: px + 0.03, z0: pz - 0.21, z1: pz - 0.02, y: 0.745, w: 0.04, n: 36, from: 14 };
-  const blk = (x0, y0, z0, x1, y1, z1, c = C.black) => box('plain', px + x0, y0, pz + z0, px + x1, y1, pz + z1, c);
+  const blk = (x0, y0, z0, x1, y1, z1, c = C.black) => lump(px + x0, y0, pz + z0, px + x1, y1, pz + z1, c); kagu.push({ k: 'piano', px, pz }); // 形は kagu.js
   blk(0, 0.62, -0.98, 1.5, 0.95, -0.23); blk(0, 0.62, -1.88, 0.9, 0.95, -0.98); blk(0.9, 0.62, -1.48, 1.22, 0.95, -0.98);
   blk(0, 0.62, -0.23, 1.5, 0.7, 0); blk(0, 0.7, -0.23, 0.025, 0.82, 0); blk(1.475, 0.7, -0.23, 1.5, 0.82, 0);
   for (const [x, z] of [[0.08, -0.25], [1.34, -0.25], [0.3, -1.7]]) blk(x, 0, z, x + 0.08, 0.62, z + 0.08);
@@ -184,17 +182,21 @@ export function floor3(hard = false, back = false, up = false, nazo = nazoOf()) 
   const R = ROOMS[3].x, re = R + RW - TH;
   const jar = (x, y, z, r, h, c) => jars.push({ x, y, z, r, h, c });
   for (const x of [R + 3, R + 5.3]) for (const z of [-5.2, -2.4]) {
-    box('plain', x - 0.65, 0, z - 0.4, x + 0.65, 0.72, z + 0.4, C.wood, true); box('plain', x - 0.75, 0.72, z - 0.5, x + 0.75, 0.78, z + 0.5, C.lab);
+    lump(x - 0.65, 0, z - 0.4, x + 0.65, 0.72, z + 0.4, C.wood, true); lump(x - 0.75, 0.72, z - 0.5, x + 0.75, 0.78, z + 0.5, C.lab); kagu.push({ k: 'lab', x, z });
     colliders.push([x - 0.75, z - 0.5, x + 0.75, z + 0.5]); thing('labtable', [x - 0.75, 0, z - 0.5, x + 0.75, 0.78, z + 0.5]);
     jar(x - 0.3, 0.78, z + 0.1, 0.05, 0.13, 0x9fd8c0); jar(x - 0.16, 0.78, z - 0.08, 0.035, 0.18, 0xd8c27a); if (z < -4) jar(x + 0.4, 0.78, z, 0.07, 0.1, 0xb9d4e8);
   }
-  box('plain', re - 0.45, 0, -6.4, re, 0.9, -1.4, C.wood, true); box('plain', re - 0.47, 0.9, -6.42, re, 0.94, -1.38, C.woodDark);
-  for (let k = 0; k < 5; k++) { box('plain', re - 0.455, 0.06, -6.35 + k, re - 0.45, 0.84, -5.45 + k, C.door); box('plain', re - 0.465, 0.4, -5.6 + k, re - 0.455, 0.52, -5.57 + k, C.steel); }
+  lump(re - 0.45, 0, -6.4, re, 0.94, -1.4, C.wood, true); kagu.push({ k: 'cab', b: [re - 0.45, 0, -6.4, re, 0.94, -1.4], faces: { '-x': [10, 1], '+z': [1, 1], '-z': [1, 1] }, over: 0.02 });
+  const Q = (k, y, z, more) => kagu.push({ k, at: [re - 0.17, y, z], ...more });
   box('plain', re - 0.03, 0.94, -6.4, re, 2.1, -1.4, C.woodDark);
   for (const y of [1.38, 1.76, 2.1]) box('plain', re - 0.32, y, -6.4, re, y + 0.03, -1.4, C.wood);
   for (const z of [-6.4, -3.92, -1.43]) box('plain', re - 0.32, 0.94, z, re, 2.1, z + 0.03, C.wood);
   const tint = [0x9fd8c0, 0xb9d4e8, 0xd8c27a, 0xc9a0b8];
-  for (const [y, n] of [[0.94, 11], [1.41, 13], [1.79, 12]]) for (let k = 0; k < n; k++) { const z = -6.2 + k * 4.6 / (n - 1); if (y < 1 && Math.abs(z + 2.4) < 0.5) continue; jar(re - 0.17, y, z, 0.04 + (k * 7 % 4) * 0.012, 0.12 + (k * 5 % 3) * 0.05, tint[(k * 3 + n) % 4]); }
+  // たな：上＝はこ と ずかん・びん、中＝ビーカー・本・ひょう本、下＝けんび鏡・試験管・天びん（まん中は パーツが 出るので あける）
+  const row = (y, z, step, list) => list.forEach((q, k) => q && jar(re - 0.17, y, z + k * step, 0.04 + (k * 7 % 4) * 0.012, 0.12 + (k * 5 % 3) * 0.05, tint[(k * 3 + list.length) % 4]));
+  row(0.94, -6.2, 0.24, [1, 1, 1, 0, 1]); Q('tubes', 0.94, -4.72, { n: 7 }); Q('tubes', 0.94, -3.32, { n: 5 }); Q('scale', 0.94, -4.18);
+  row(1.41, -6.2, 0.22, [1, 1, 1, 1, 1]); kagu.push({ k: 'books', x: re - 0.07, y: 1.41, z0: -5.02, z1: -3.98, s: -1, deep: 0.2, tall: 0.31, seed: 14, fill: 0.97 }); [-3.66, -3.44, -3.22, -3.0].forEach((z, no) => { jars.push({ x: re - 0.17, y: 1.41, z, r: 0.052, h: 0.24, c: 0xb9a36a, dry: 1 }); Q('specimen', 1.411, z, { no, s: 1.15 }); }); row(1.41, -2.66, 0.23, [1, 1, 1, 0, 1]);
+  Q('packs', 1.79, -6.3, { n: 9, seed: 31, tall: 0.26 }); row(1.79, -4.9, 0.23, [1, 1, 1, 1]); Q('packs', 1.79, -2.62, { n: 7, seed: 52, tall: 0.22 });
   thing('shelf', [re - 0.47, 0, -6.4, re, 0.94, -1.4]); thing('shelf', [re - 0.05, 1.12, -6.4, re, 2.1, -1.4]);
   const JINTAI = { x: R + 0.95, z: -6.2, yaw: 0.9 };
   colliders.push([JINTAI.x - 0.28, JINTAI.z - 0.28, JINTAI.x + 0.28, JINTAI.z + 0.28]);
@@ -215,7 +217,7 @@ export function floor3(hard = false, back = false, up = false, nazo = nazoOf()) 
   thing('note', [1.5, 0, 1.35, 1.75, 0.03, 1.65], { item: 'note', pad: 0.15, hidden: true });
 
   return {
-    shutters: [{ door: 'S', x: X1 - TH - 0.045, n: -1, z0: 0.3, z1: 2.7, y1: 2.46 }], pipes, monos: OKI[3].list, leaf, boardR, hides, boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, piano: PIANO, jintai: JINTAI, stairs, seals: [[X1 - TH - 0.06, 1.62, 1.1], [X1 - TH - 0.06, 1.62, 1.9]], sealTurn: -Math.PI / 2,
+    kagu, shutters: [{ door: 'S', x: X1 - TH - 0.045, n: -1, z0: 0.3, z1: 2.7, y1: 2.46 }], pipes, monos: OKI[3].list, leaf, boardR, hides, boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, piano: PIANO, jintai: JINTAI, stairs, seals: [[X1 - TH - 0.06, 1.62, 1.1], [X1 - TH - 0.06, 1.62, 1.9]], sealTurn: -Math.PI / 2,
     start: { x: A + 7.05, z: -3.45, yaw: 1.25 }, arrive: { 2: { x: 26.6, z: 1.5, yaw: Math.PI / 2 }, 4: { x: -20.2, z: 1.5, yaw: -Math.PI / 2 } },
     lamp: { x: X1 - 0.8, y: 2.5, z: 1.5, color: 0x7dffb4, power: 0.8, distance: 7 },
     // 検査用：かならず 行ける場所

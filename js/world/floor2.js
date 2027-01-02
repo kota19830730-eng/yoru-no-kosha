@@ -12,7 +12,7 @@ const P = { x: 2, w: 8 }, L = { x: 12, w: 12 };
 // nazo＝この 夜の 答え（本だなの 本）
 export function floor2(hard, back, up, nazo = nazoOf()) {
   const { books: BOOKS, lost: LOST } = SHELVES[nazo.shelf], tone = id => parseInt(BOOKS.find(b => b[0] === id)[1].slice(1), 16);
-  const kit = createKit(), { boxes, colliders, decals, chairs, patches, things, doors, thing, box, wall, slideDoor, doubleDoor } = kit;
+  const kit = createKit(), { boxes, colliders, decals, chairs, patches, things, doors, thing, box, wall, slideDoor, doubleDoor, kagu, lump } = kit;
   const solid = (b, c) => box('plain', ...b, c, true);
 
   // ---- 床・天井・ろうか
@@ -35,7 +35,7 @@ export function floor2(hard, back, up, nazo = nazoOf()) {
   shut(X0 + TH, 1); decals.push({ kind: 'sign', w: 0.7, h: 0.28, at: [X0 + TH + 0.02, 2.35, 1.5], n: '+x', text: T.signDown1 });
   // しょうかき・はり紙・部屋の 名ふだ
   colliders.push([11.36, 0.1, 11.62, 0.4]); thing('fire', [11.36, 0, 0.1, 11.62, 0.6, 0.4]);
-  for (const [x, text, color] of [[13.6, T.posterQuiet, '#5f7f8a'], [3.2, T.posterEyes, '#a8573f']]) { decals.push({ kind: 'poster', w: 0.55, h: 0.75, at: [x, 1.6, TH + 0.006], n: '+z', text, color }); thing('poster', [x - 0.275, 1.225, TH, x + 0.275, 1.975, TH + 0.01]); }
+  for (const [x, text, color] of [[13.6, T.posterQuiet, '#5f7f8a'], [3.2, T.posterEyes, '#a8573f']]) { decals.push({ kind: 'poster', pins: 1 + (x > 5), w: 0.55, h: 0.75, at: [x, 1.6, TH + 0.006], n: '+z', text, color }); thing('poster', [x - 0.275, 1.225, TH, x + 0.275, 1.975, TH + 0.01]); }
   for (const [x, text] of [[8, T.signArt], [22, T.signLibrary]]) { box('plain', x - 0.02, 2.3, TH, x + 0.02, 2.52, 0.62, C.cream); for (const n of ['+x', '-x']) decals.push({ kind: 'sign', w: 0.5, h: 0.2, at: [x + (n === '+x' ? 0.026 : -0.026), 2.41, 0.345], n, text }); }
 
   decals.push({ kind: 'clover', w: 0.26, h: 0.29, at: [19.4, 0.86, TH + 0.007], n: '+z', clear: true }); thing('clover', [19.259999999999998, 0.7, TH, 19.54, 1.02, TH + 0.012], { pad: 0.05 }); // だれかの らくがき（4階の 手がかり）
@@ -63,10 +63,10 @@ export function floor2(hard, back, up, nazo = nazoOf()) {
   for (const y of [0, 0.5, 1, 1.5, 2.01]) add([11.6, y, -4.2, 11.9, y + 0.04, -2.9], C.wood);
   for (const z of [-4.2, -2.94]) add([11.6, 0, z, 11.9, 2.05, z + 0.04], C.wood);
   const dull = [0x5b2f2a, 0x2f4150, 0x4a4a2c, 0x6a5330, 0x38303f, 0x2c4a40];
-  for (const [r, y] of [[0, 0.04], [1, 0.54], [3, 1.54]]) for (let k = 0, z = -4.14; z < -3.04; k++) { const w = 0.035 + (k * 7 + r * 3) % 5 * 0.009, h = 0.3 + (k * 5 + r) % 4 * 0.03; if ((k + r) % 9 !== 4) add([11.66, y, z, 11.84 + (k % 3) * 0.012, y + h, z + w], dull[(k * 5 + r) % 6]); z += w + 0.004; }
+  for (const [r, y] of [[0, 0.04], [1, 0.54], [3, 1.54]]) for (let k = 0, z = -4.14; z < -3.04; k++) { const w = 0.035 + (k * 7 + r * 3) % 5 * 0.009, h = 0.3 + (k * 5 + r) % 4 * 0.03; if ((k + r) % 9 !== 4) face.push({ b: [11.67, y, z, 11.84 + (k % 3) * 0.012, y + h, z + w], hon: 28 + k % 4, dye: dull[(k * 5 + r) % 6] }); z += w + 0.004; }
   // まん中の 段：大きな 8さつ。ぬけている 2さつは props2 が 出す
   const slot = BOOKS.map((_, i) => -3.02 - i * 0.148 - 0.06), at = i => [11.66, 1.04, slot[i] - 0.055, 11.87, 1.42, slot[i] + 0.055];
-  BOOKS.forEach(([id, c], i) => { if (!LOST.includes(id)) add(at(i), parseInt(c.slice(1), 16)); });
+  BOOKS.forEach(([id, c], i) => { if (!LOST.includes(id)) face.push({ b: at(i), hon: 28 + i % 4, dye: parseInt(c.slice(1), 16) }); });
   doors.push({ id: 'K', axis: 'z', leaves: [{ parts: face, slide: 1.36 }], once: true, seconds: 3.2, sound: 'shutterUp', closed: [11.56, -4.2, 12.08, -2.9] });
   thing('bookshelf', [11.88, 0, -4.2, 12.06, 2.05, -2.9]);
   // ふつうの 本だな
@@ -78,8 +78,8 @@ export function floor2(hard, back, up, nazo = nazoOf()) {
   [14.7, 16.9, 19.1].forEach((x, i) => caseAt(x - 0.25, x + 0.25, -6.0, -2.3, ['+x', '-x'], 11 + i * 2));
   caseAt(23.55, L.x + L.w - TH, -6.4, -2.0, ['-x'], 31);
   // カウンター と 図書カード
-  solid([19.6, 0, -1.55, 21.2, 0.92, -0.95], C.wood); box('plain', 19.55, 0.92, -1.6, 21.25, 0.96, -0.9, C.woodDark); thing('counter', [19.55, 0, -1.6, 21.25, 0.96, -0.9]);
-  box('plain', 19.75, 0.96, -1.4, 19.95, 1.1, -1.2, 0x5b2f2a); box('plain', 19.74, 1.1, -1.41, 19.96, 1.13, -1.19, 0x2f4150);
+  lump(19.6, 0, -1.55, 21.2, 0.96, -0.95, C.wood, true); kagu.push({ k: 'counter' }); thing('counter', [19.55, 0, -1.6, 21.25, 0.96, -0.9]);
+
   thing('card', [20.45, 0.97, -1.42, 20.65, 0.99, -1.14], { item: 'card', pad: 0.12 });
   thing('book_' + LOST[0], [15.7, 0, -5.75, 15.9, 0.05, -5.5], { item: 'book', color: tone(LOST[0]), turn: 0.5, pad: 0.13 });
   thing('book_' + LOST[1], [21.3, 0, -5.9, 21.5, 0.05, -5.65], { item: 'book', color: tone(LOST[1]), turn: -0.8, pad: 0.13 });
@@ -91,16 +91,16 @@ export function floor2(hard, back, up, nazo = nazoOf()) {
     thing('portrait', [px, y - h / 2, z - w / 2, px + 0.03, y + h / 2, z + w / 2], { no }); return { no, w, h, at: [px + 0.016, y, z] };
   });
   // まん中の 大きな つくえに スケッチブック
-  solid([5.6, 0, -4.1, 7.4, 0.7, -2.9], C.wood); box('plain', 5.5, 0.7, -4.2, 7.5, 0.76, -2.8, C.door); thing('arttable', [5.5, 0, -4.2, 7.5, 0.76, -2.8]);
+  lump(5.5, 0.66, -4.2, 7.5, 0.76, -2.8, C.door); colliders.push([5.6, -4.1, 7.4, -2.9]); kagu.push({ k: 'arttable' }); thing('arttable', [5.5, 0, -4.2, 7.5, 0.76, -2.8]);
   box('plain', 6.72, 0.76, -3.72, 7.08, 0.775, -3.24, 0x2f3b33); box('plain', 6.74, 0.775, -3.7, 7.06, 0.781, -3.26, 0xe4dabb); thing('sketch', [6.72, 0.77, -3.72, 7.08, 0.8, -3.24], { pad: 0.08 });
-  for (const [x, z, c] of [[5.8, -3.9, 0x8f3029], [5.95, -3.82, 0x2f5262], [5.82, -3.1, 0x8a7a4a]]) box('plain', x, 0.76, z, x + 0.09, 0.87, z + 0.09, c);
+
   // イーゼルと かきかけの 絵
   [[4.6, -5.6, 3], [7.9, -5.9, 4], [4.7, -1.2, 5]].forEach(([x, z, seed]) => {
     for (const d of [-0.28, 0.25]) box('plain', x, 0, z + d, x + 0.03, 1.5, z + d + 0.03, C.wood); box('plain', x - 0.35, 0, z - 0.015, x - 0.32, 0.9, z + 0.015, C.wood); box('plain', x - 0.34, 0.86, z - 0.012, x, 0.89, z + 0.012, C.wood); box('plain', x - 0.02, 0.74, z - 0.34, x + 0.08, 0.77, z + 0.34, C.wood);
     box('plain', x + 0.03, 0.77, z - 0.29, x + 0.05, 1.49, z + 0.29, C.cream); decals.push({ kind: 'canvas', w: 0.56, h: 0.7, at: [x + 0.056, 1.13, z], n: '+x', seed }); colliders.push([x - 0.35, z - 0.32, x + 0.08, z + 0.32]); thing('easel', [x - 0.02, 0.5, z - 0.34, x + 0.08, 1.5, z + 0.34]);
   });
   // せっこうの 首ぞう と、からっぽの がく
-  const ex = P.x + P.w - TH; solid([ex - 0.5, 0, -6.2, ex, 0.86, -3.4], C.wood); box('plain', ex - 0.54, 0.86, -6.24, ex, 0.9, -3.36, C.woodDark); thing('artshelf', [ex - 0.54, 0, -6.24, ex, 0.88, -3.36]);
+  const ex = P.x + P.w - TH; lump(ex - 0.5, 0, -6.2, ex, 0.9, -3.4, C.wood, true); kagu.push({ k: 'artshelf', ex }); thing('artshelf', [ex - 0.54, 0, -6.24, ex, 0.88, -3.36]);
   const busts = [-5.7, -4.8, -3.9].map(z => { thing('bust', [ex - 0.42, 0.9, z - 0.17, ex - 0.1, 1.42, z + 0.17]); return [ex - 0.27, 0.9, z]; });
   decals.push({ kind: 'frame', w: 0.7, h: 0.88, at: [ex - 0.012, 1.6, -2.1], n: '-x' }); thing('frame', [ex - 0.02, 1.16, -2.45, ex, 2.04, -1.75]);
 

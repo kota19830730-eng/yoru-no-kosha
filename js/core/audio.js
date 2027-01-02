@@ -196,6 +196,10 @@ export const SOUNDS = {
   gaze(k, t) { const o = k.out(0.55, 0, 0.8); for (let i = 0; i < 5; i++) k.tone(o, t + i * 0.045, { type: 'triangle', f: 190 + i * 17 + r(-8, 8), gain: 0.2, decay: 0.05 }); k.hiss(o, t, { f: 900, filter: 'bandpass', q: 3, gain: 0.12, attack: 0.05, decay: 0.2 }); },
   // とおくで 本が おちる
   thud(k, t, { pan = 0 } = {}) { const o = k.out(0.6, pan, 1); k.tone(o, t, { f: 120, to: 55, gain: 0.4, decay: 0.16 }); k.hiss(o, t, { f: 700, gain: 0.3, decay: 0.09 }); k.hiss(o, t + 0.1, { f: 2400, filter: 'bandpass', gain: 0.1, attack: 0.03, decay: 0.2 }); },
+  // 電話：ダイヤルが もどる・じゅわきが はずれる・置く（録音が 読めるまでの かわり）
+  dial(k, t, { pan = 0 } = {}) { const o = k.out(0.4, pan, 0.3); for (let i = 0; i < 16; i++) k.hiss(o, t + i * 0.055, { f: 2600, filter: 'bandpass', q: 5, gain: 0.12, decay: 0.02 }); },
+  hazure(k, t, { pan = 0 } = {}) { const o = k.out(0.5, pan, 0.4); [0, 0.33, 0.5, 0.62].forEach((d, i) => k.tone(o, t + d, { f: 420 + i * 40, gain: 0.3 / (i + 1), decay: 0.07 })); },
+  okeru(k, t) { const o = k.out(0.5, 0, 0.4); k.tone(o, t, { f: 300, gain: 0.3, decay: 0.09 }); k.tone(o, t + 0.07, { f: 420, gain: 0.2, decay: 0.06 }); },
   // おふだが はがれる
   peel(k, t) { const o = k.out(0.6, 0.3, 1); k.hiss(o, t, { f: 1500, to: 5200, filter: 'bandpass', q: 1.2, gain: 0.3, attack: 0.05, decay: 0.32 }); for (let i = 0; i < 6; i++) k.hiss(o, t + 0.05 + i * 0.045, { f: r(2500, 4500), filter: 'bandpass', q: 4, gain: 0.22, decay: 0.025 }); },
   shutterUp(k, t) {
@@ -249,7 +253,7 @@ export const SOUNDS = {
 };
 
 // 録音が ある ものは さしかえる：[録音の 名まえ…（まいかい ちがう ものを えらぶ）, もとの 大きさ]
-const REAL = { door: [['door0', 'door1']], locked: [['locked']], unlock: [['unlock']], shutter: [['shutter']], shutterUp: [['shutterUp']], hide: [['hide']], locker: [['locker']], kata: [['kata']], chair: [['chair0', 'chair1']], gigi: [['gigi']], creak: [['creak0', 'creak1', 'creak2']], page: [['page0', 'page1', 'page2']], thud: [['thud']], drop: [['drop']], chalk: [['chalk']], kaki: [['kaki']], knock: [['knock']], tick: [['tick']], keys: [['keys0', 'keys1'], 0.8], ring: [['ring']], wagon: [['wagon0', 'wagon1'], 0.8], bang: [['bang']], stomp: [['stomp'], 0.8], heart: [['heart']], wrong: [['wrong']], solve: [['solve']], pickup: [['pickup']], chime: [['chime']], crow: [['crow']], bird: [['bird']], furue: [['furue']], yabure: [['yabure']] };
+const REAL = { door: [['door0', 'door1']], locked: [['locked']], unlock: [['unlock']], shutter: [['shutter']], shutterUp: [['shutterUp']], hide: [['hide']], locker: [['locker']], kata: [['kata']], chair: [['chair0', 'chair1']], gigi: [['gigi']], creak: [['creak0', 'creak1', 'creak2']], page: [['page0', 'page1', 'page2']], thud: [['thud']], drop: [['drop']], chalk: [['chalk']], kaki: [['kaki']], knock: [['knock']], tick: [['tick']], keys: [['keys0', 'keys1'], 0.8], ring: [['ring']], wagon: [['wagon0', 'wagon1'], 0.8], bang: [['bang']], stomp: [['stomp'], 0.8], heart: [['heart']], wrong: [['wrong']], solve: [['solve']], pickup: [['pickup']], chime: [['chime']], crow: [['crow']], bird: [['bird']], furue: [['furue']], yabure: [['yabure']], dial: [['dial']], hazure: [['hazure']], okeru: [['okeru']] };
 const last = {};
 for (const [name, [list, usual = 1]] of Object.entries(REAL)) { const made = SOUNDS[name]; SOUNDS[name] = (k, t, o = {}) => { const have = list.filter(n => lib[n] && (n !== last[name] || list.length === 1)); if (!have.length) { made(k, t, o); return; } const n = last[name] = have[Math.random() * have.length | 0]; take(k, t, n, { vol: (o.vol ?? usual) / usual, pan: name === 'creak' ? r(-0.8, 0.8) : o.pan || 0, rate: list.length > 1 || ['heart', 'stomp', 'knock', 'drop', 'thud'].includes(name) ? r(0.95, 1.05) : 1 }); }; }
 { const made = SOUNDS.note; SOUNDS.note = (k, t, o = {}) => { const n = 'note' + (o.i ?? 5); if (lib[n]) take(k, t, n, { vol: (o.vol ?? 0.9) / 0.9, pan: o.pan || 0, echo: 0.25 }); else made(k, t, o); }; }

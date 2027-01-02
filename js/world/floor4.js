@@ -42,7 +42,7 @@ export function floor4() {
   thing('lonely', [LONE.x - 0.2, 0, LONE.z - 0.325, LONE.x + 0.2, 0.74, LONE.z + 0.325]);
 
   return {
-    shutters, hides: S.hides.filter(x => x > 0).map(x => W - x), boxes, colliders, glass: S.glass.filter(b => inside(b[0], b[3])).map(flip), decals, desks, chairs, jars: [], pipes: S.pipes.map(o => ({ ...o, a: [W - o.a[0], o.a[1], o.a[2]], b: [W - o.b[0], o.b[1], o.b[2]] })), monos: S.monos.filter(o => inside(o.at[0], o.at[0]) && !(o.at[0] > 9 && o.at[0] < 10)).map(o => ({ ...o, at: [W - o.at[0], o.at[1], o.at[2]], yaw: -(o.yaw || 0), ...(o.tilt ? { tilt: [o.tilt[0], o.tilt[1]] } : {}) })), doors, things, seals: [], lone: LONE,
+    mirror: W, kaguMir: S.kagu.filter(q => ['lockers', 'teacher'].includes(q.k) || q.k === 'sink'), kagu: [{ k: 'tray', list: desks.slice(0, -1).map(d => [d.x, d.z, true]) }], shutters, hides: S.hides.filter(x => x > 0).map(x => W - x), boxes, colliders, glass: S.glass.filter(b => inside(b[0], b[3])).map(flip), decals, desks, chairs, jars: [], pipes: S.pipes.map(o => ({ ...o, a: [W - o.a[0], o.a[1], o.a[2]], b: [W - o.b[0], o.b[1], o.b[2]] })), monos: S.monos.filter(o => inside(o.at[0], o.at[0]) && !(o.at[0] > 9 && o.at[0] < 10)).map(o => ({ ...o, at: [W - o.at[0], o.at[1], o.at[2]], yaw: -(o.yaw || 0), ...(o.tilt ? { tilt: [o.tilt[0], o.tilt[1]] } : {}) })), doors, things, seals: [], lone: LONE,
     patches: S.patches.filter(p => p.x0 > 0 && p.x1 < W).map(p => ({ ...p, x0: W - p.x1, x1: W - p.x0, skew: -p.skew })),
     clocks: S.decals.filter(d => d.kind === 'clock' && d.at[0] > 0).map(d => [W - d.at[0], d.at[1], d.at[2]]),
     start: { x: 25.1, z: 1.5, yaw: Math.PI / 2 }, lamp: { x: 0.8, y: 2.5, z: 1.5, color: 0x7dffb4, power: 0.8, distance: 7 },

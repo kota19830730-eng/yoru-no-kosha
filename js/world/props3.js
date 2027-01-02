@@ -5,6 +5,7 @@ import { batch } from './builder.js';
 import { makeGirl, makeJintai } from './figures.js';
 import { stairsView } from './nigeru.js';
 import { createSeals } from './seals.js';
+import { PIANO_RIM } from './kagu.js';
 import { odorokiView } from './odoroki.js';
 import { girlView, patrolView } from './frights.js';
 import * as M from './moves.js';
@@ -29,7 +30,8 @@ export function createProps3(data, game) {
     if (black(k) && k < P.n - 1) sharp.box([x + P.w - 0.011, P.y - 0.01, P.z0, x + P.w + 0.011, P.y + 0.014, P.z0 + 0.115], 0x17171b);
   }
   mesh(still.build(), paint); mesh(sharp.build(), paint);
-  const lid = mesh(batch().box([0, 0, -0.9, 1.45, 0.025, 0.72], 0x1b1b21).build(), paint); lid.position.set(P.x0 - 0.02, 0.96, P.z - 0.94); lid.rotation.z = 0.62;
+  // ふた：ピアノの りんかくの まま、左の ふちで ひらく
+  { const A = PIANO_RIM.filter(q => q[1] < -0.43), B = [[0, -0.44], ...A.filter(q => q[1] < -0.44), [1.5, -0.44]], ring = y => B.map(([x, z]) => [x, y, z]), ur = keep(new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x9aa0a8, shininess: 120 })), K = 0x0d0d10, O = [0.5, 0, -0.9], lid = mesh(batch().strip(ring(0), ring(0.022), K, O, 1).fan(ring(0), K, -1).fan(ring(0.022), K, 1).build(), ur); lid.position.set(P.x0 - 0.03, 0.955, P.z + 0.2); lid.rotation.z = 0.60; mesh(batch().box([0, 0, -0.44, 1.5, 0.02, -0.225], K, 0.004).build(), ur).position.set(P.x0 - 0.03, 0.951, P.z + 0.2); }
   const ghost = makeGirl(keep, { ghost: true }); ghost.faces[0].visible = false; ghost.faces[1].visible = true; root.add(ghost.root);
 
   // ---- 人体もけい：プラスチックの 人形。半分ずつ 色が ちがう
@@ -37,9 +39,9 @@ export function createProps3(data, game) {
 
   // ---- ビーカー
   // ガラスの びんと ビーカー：ふちが 光る ガラスと、中の 色水
-  const glass = keep(new THREE.MeshPhongMaterial({ transparent: true, opacity: 0.2, depthWrite: false, color: 0xcfe0ea, specular: 0xffffff, shininess: 90 })); glass.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <opaque_fragment>', 'float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.4); diffuseColor.a=clamp(.10+fr*.62+dot(reflectedLight.directSpecular,vec3(.5)),0.,1.); outgoingLight=outgoingLight*(.6+fr)+vec3(.04,.055,.08)*fr;\n#include <opaque_fragment>'); }; glass.customProgramCacheKey = () => 'bin';
-  const water = keep(new THREE.MeshPhongMaterial({ specular: 0x333333, shininess: 50 })), lathe = P => keep(new THREE.LatheGeometry(P.map(p => new THREE.Vector2(...p)), 20)), SHAPE = [[lathe([[0, 0.01], [0.94, 0.01], [1, 0.05], [1, 0.95], [1.1, 1]]), lathe([[0, 0.03], [0.93, 0.03], [0.93, 0.56], [0, 0.56]])], [lathe([[0, 0.01], [0.94, 0.01], [1, 0.04], [1, 0.6], [0.82, 0.72], [0.42, 0.8], [0.4, 0.94], [0.54, 0.955], [0.54, 1], [0, 1]]), lathe([[0, 0.03], [0.93, 0.03], [0.93, 0.5], [0, 0.5]])]], m4 = new THREE.Matrix4(), c = new THREE.Color();
-  for (const tall of [0, 1]) { const list = data.jars.filter(j => (j.h / j.r > 2.9) === !!tall); if (!list.length) continue; for (const k of [1, 0]) { const im = new THREE.InstancedMesh(SHAPE[tall][k], k ? water : glass, list.length); list.forEach((j, i) => { m4.makeScale(j.r, j.h, j.r).setPosition(j.x, j.y + 0.002, j.z); im.setMatrixAt(i, m4); if (k) im.setColorAt(i, c.setHex(j.c).multiplyScalar(0.8)); }); im.computeBoundingSphere(); keep(im); root.add(im); } }
+  const glass = keep(new THREE.MeshPhongMaterial({ transparent: true, opacity: 0.2, depthWrite: false, color: 0xcfe0ea, specular: 0x8a8f96, shininess: 260 })); glass.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <opaque_fragment>', 'float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.4); diffuseColor.a=clamp(.10+fr*.62+dot(reflectedLight.directSpecular,vec3(.28)),0.,1.); outgoingLight=outgoingLight*(.6+fr)+vec3(.04,.055,.08)*fr;\n#include <opaque_fragment>'); }; glass.customProgramCacheKey = () => 'bin';
+  const water = keep(new THREE.MeshPhongMaterial({ specular: 0x0c0c0c, shininess: 90 })), lathe = P => keep(new THREE.LatheGeometry(P.map(p => new THREE.Vector2(...p)), 20)), SHAPE = [[lathe([[0, 0.01], [0.94, 0.01], [1, 0.05], [1, 0.95], [1.1, 1]]), lathe([[0, 0.03], [0.93, 0.03], [0.93, 0.56], [0, 0.56]])], [lathe([[0, 0.01], [0.94, 0.01], [1, 0.04], [1, 0.6], [0.82, 0.72], [0.42, 0.8], [0.4, 0.94], [0.54, 0.955], [0.54, 1], [0, 1]]), lathe([[0, 0.03], [0.93, 0.03], [0.93, 0.5], [0, 0.5]])]], m4 = new THREE.Matrix4(), c = new THREE.Color();
+  for (const tall of [0, 1]) { const list = data.jars.filter(j => (j.h / j.r > 2.9) === !!tall); if (!list.length) continue; for (const k of [1, 0]) { const wet = k ? list.filter(j => !j.dry) : list; if (!wet.length) continue; const im = new THREE.InstancedMesh(SHAPE[tall][k], k ? water : glass, wet.length); wet.forEach((j, i) => { m4.makeScale(j.r, j.h, j.r).setPosition(j.x, j.y + 0.002, j.z); im.setMatrixAt(i, m4); if (k) im.setColorAt(i, c.setHex(j.c).multiplyScalar(0.8)); }); im.computeBoundingSphere(); keep(im); root.add(im); } }
 
   // ---- おふだ（ふしぎが とけると ひらひら おちる）
   const seals = createSeals(data.seals, data.sealTurn, T.seals, ['piano', 'jintai'], keep, root, game.mysteries.peel, () => game.doors.S.t);
@@ -63,7 +65,7 @@ export function createProps3(data, game) {
       const wish = onegai.v.pose, sleep = is('jintai') && !lost.waits('jintai') && wish < 0; faces[0].visible = !sleep; faces[1].visible = sleep; if (roam) { const P = game.player, dx = roam[0] - P.x, dz = roam[1] - P.z, see = (-dx * Math.sin(P.yaw) - dz * Math.cos(P.yaw)) / (Math.hypot(dx, dz) || 1) > 0.8; found = see || found ? found + dt : 0; } else found = 0;
       // ふだんは 首が かしいだ まま 動かない。うしろに 来た ときは、見ると カクッ、カクッと 手が 上がる
       if (wish >= 0) { if (wish !== hadWish) { hadWish = wish; snap = 0; } snap += dt; const hop = Math.max(0, Math.sin(Math.min(1, snap / 0.3) * Math.PI)) * 0.08, b = onegai.v.beat / 0.54; man.pose(wish === 9 ? {} : M.JIN_POSE[wish], wish === 9 ? M.dance(b) : M.add(M.breathe(time, 1.4), { hz: Math.sin(time * 3) * 0.08 }), dt, 2.2); body.position.y = wish === 9 ? Math.abs(Math.sin(b * Math.PI)) * 0.09 : hop; body.rotation.y = J.yaw; } else hadWish = -1;
-      if (odori.v.t < 0 && wish < 0) man.pose(roam ? { hz: 0.5 } : is('jintai') ? M.JIN.sleep : { hz: 0.24 }, roam ? M.add(M.scale({ ...M.JIN.loom, hz: -0.9 }, M.creak(found - 0.08, 0.6, 4)), M.jerks(time, found ? 0.6 : 0)) : is('jintai') ? { hz: Math.sin(time * 0.9) * 0.03, lean: Math.sin(time * 1.3) * 0.012 } : null, dt, roam ? 3 : 1);
+      if (odori.v.t < 0 && wish < 0) man.pose(roam ? { hz: 0.5 } : is('jintai') ? M.JIN.sleep : { hz: 0.24 }, roam ? M.add(M.scale({ ...M.JIN.loom, hz: -0.5 }, M.creak(found - 0.55, 0.55, 4)), { hy: Math.PI * (1 - M.creak(found - 0.1, 0.55, 6)) }, M.jerks(time, found ? 0.6 : 0)) : is('jintai') ? { hz: Math.sin(time * 0.9) * 0.03, lean: Math.sin(time * 1.3) * 0.012 } : null, dt, roam ? 3 : 1);
       for (const h of holes) { h.fill.visible = jintai.v.placed.has(h.p); if (jintai.hard && h.fill.visible) { h.fill.material.color.set(jintai.color(jintai.v.fill[h.p])); h.fill.material.emissive.copy(h.fill.material.color); } }
       seals();
       if (odori.v.t >= 0) { // うれしくて おどる

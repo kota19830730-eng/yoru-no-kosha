@@ -45,7 +45,7 @@ export function floor1Events(g, data) {
     makura: t => { g.take(t); g.say([...T.items.makura.look, T.keepIt]); },
     clock: t => g.say(s.is('friends') && (!s.is('eighth') || s.is('saved8')) && t.b[0] > 25 ? T.clockMoves : T.look.clock),
     shoes: () => { if (s.is('shoes')) g.say(T.shoesOn); else if (s.is('out')) kimi.wear(); else g.say(T.look.shoes); },
-    umbrella: () => { s.set('sawUmbrella'); g.say((hard ? T.lookHard : T.look).umbrella); }, phone: () => { phone.stop(); g.say(T.look.phone); },
+    umbrella: () => { s.set('sawUmbrella'); g.say((hard ? T.lookHard : T.look).umbrella); }, phone: () => { phone.stop(); phone.v.talk = true; g.sound('hazure', { soft: true }); g.say(T.look.phone, () => { phone.v.talk = false; g.sound('okeru'); }); },
     record: () => { s.set('sawRecord'); g.closeup.open('record', keybox); },
     pole: () => { s.set('sawPole'); g.closeup.open('pole', keybox); },
     keybox: () => { if (keybox.v.open) g.say(T.boxEmpty); else { s.set('sawBox'); g.closeup.open('keybox', keybox); } },
@@ -58,7 +58,7 @@ export function floor1Events(g, data) {
   };
   if (g.mid && s.has('page') && !s.is('kinjiro')) { Object.assign(g.player, data.safe); kinjiro.reset(); } // 追われている とちゅう：ほけん室から
   return {
-    mysteries: { onegai, yomu, kaesu, futa, peel, keybox, kinjiro, kimi, curtain, odoroki, ban, utsuroi, lost, kasane }, height: () => 0,
+    mysteries: { phone, onegai, yomu, kaesu, futa, peel, keybox, kinjiro, kimi, curtain, odoroki, ban, utsuroi, lost, kasane }, height: () => 0,
     canSave: () => !s.is('out'), // げんかんが あいたら さいごまで ひとつづき
     start() { if (!s.has('note')) s.give('note'); if (s.is('saved8')) { g.after(1, () => kimi.together()); return; } if (s.is('back')) { g.after(1, () => g.say(lost.all() ? T.floor1BackAll : T.floor1Back)); return; } g.after(1, () => g.say(T.floor1Intro, () => g.closeup.open('note', note()))); },
     inspect(t) {
