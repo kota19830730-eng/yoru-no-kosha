@@ -1,7 +1,9 @@
-// 音は ぜんぶ ここで 作る（音声ファイルなし）。さいごに リミッターを 通し、急に 大きな音が 出ないようにする。
+// 音の まとめ役。本物の 録音と 楽器（oto.js）を ならし、ない ときは 計算で 作る。さいごに リミッターを 通し、急に 大きな音が 出ないようにする。
 import { KOE } from './koe.js';
 import { KANKYO, createWind, pick } from './kankyo.js';
 import { JOLTS, STRONG, aftermath, createDread } from './jolts.js';
+import { lib, loadOto, struck, take, loop } from './oto.js';
+import { createMusic } from './ongaku.js';
 
 const A = { type: 'sine', gain: 0.1, attack: 0.004, decay: 0.3 };
 
@@ -29,7 +31,9 @@ export function createKit(ctx) {
     if (p) { p.pan.value = pan; g.connect(p); p.connect(master); } else g.connect(master);
     g.connect(e); e.connect(wet); return g;
   };
-  function tone(to, t, o) {
+  // 短く 打つ 音は、電子音でなく 本物の 木・たいこ・鉄を たたいた 録音で
+  function tone(to, t, o) { o = { ...A, ...o }; if (o.attack <= 0.012 && o.decay <= 0.7 && (o.type === 'sine' || o.type === 'triangle') && struck(ctx, to, t, o)) return; pure(to, t, o); }
+  function pure(to, t, o) {
     o = { ...A, ...o };
     const s = ctx.createOscillator(), g = ctx.createGain(); s.type = o.type; s.frequency.setValueAtTime(o.f, t);
     if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + (o.glide || o.decay));
@@ -43,7 +47,7 @@ export function createKit(ctx) {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.gain, t + o.attack); g.gain.exponentialRampToValueAtTime(0.0001, t + o.attack + o.decay);
     s.connect(f); f.connect(g); g.connect(to); s.start(t, Math.random() * 2); s.stop(t + o.attack + o.decay + 0.02);
   }
-  return { ctx, master, wet, noise, out, tone, hiss };
+  const kit = { ctx, master, wet, noise, out, tone, hiss, pure }; kit.raw = { ...kit, tone: pure }; return kit; // raw＝もとの 音（ユーザーが 聞いて えらんだ びっくりの 音と、水の 音）
 }
 
 const r = (a, b) => a + Math.random() * (b - a);
@@ -142,6 +146,7 @@ export const SOUNDS = {
   grind(k, t, { pan = 0, vol = 0.8 } = {}) { const o = k.out(0.8 * vol, pan, 0.9); k.hiss(o, t, { f: 620, to: 900, filter: 'bandpass', q: 1.8, gain: 0.42, attack: 0.05, decay: 0.24 }); k.hiss(o, t + 0.04, { f: 2300, filter: 'bandpass', q: 3, gain: 0.16, attack: 0.04, decay: 0.16 }); k.tone(o, t, { type: 'triangle', f: 96, to: 82, gain: 0.16, decay: 0.24 }); },
   // びっくりの 音：ドンッ＋キィッ（ふきょう和音）。さいごは リミッターが おさえるので われない
   jolt(k, t, { pan = 0, vol = 1, kind = '' } = {}) {
+    k = k.raw || k;
     if (JOLTS[kind]) { JOLTS[kind](k, t, k.out(0.4 * vol, pan, 0.8)); return; } // 相手ごとの 音（jolts.js）
     const o = k.out(0.62 * vol, pan, 0.8), low = k.ctx.createBiquadFilter(); low.type = 'lowpass'; low.frequency.setValueAtTime(6500, t); low.frequency.exponentialRampToValueAtTime(900, t + 1.3); low.connect(o);
     k.tone(o, t, { f: 118, to: 36, glide: 0.35, gain: 0.95, attack: 0.003, decay: 0.75 }); k.tone(o, t, { type: 'triangle', f: 196, to: 74, glide: 0.2, gain: 0.5, attack: 0.002, decay: 0.3 }); k.hiss(o, t, { f: 2600, gain: 0.9, attack: 0.002, decay: 0.09 });
@@ -151,6 +156,7 @@ export const SOUNDS = {
   kata(k, t, { pan = 0, vol = 1 } = {}) { const o = k.out(0.7 * vol, pan, 0.8); for (const [d, a] of [[0, 1], [0.09, 0.6], [0.2, 0.8]]) { k.tone(o, t + d, { type: 'triangle', f: r(270, 310), to: 170, gain: 0.2 * a, decay: 0.07 }); k.hiss(o, t + d, { f: 1700, filter: 'bandpass', q: 3, gain: 0.3 * a, decay: 0.05 }); k.tone(o, t + d, { f: 820, gain: 0.04 * a, decay: 0.16 }); } },
   // バン！！ 鉄の とびらが いきおいよく 開いて、よこの かべに ぶつかる
   batan(k, t, { pan = 0 } = {}) {
+    k = k.raw || k;
     const o = k.out(0.95, pan, 0.75);
     for (const [d, a] of [[0, 1], [0.1, 0.9]]) {
       k.tone(o, t + d, { f: 150, to: 44, glide: 0.2, gain: 0.95 * a, attack: 0.002, decay: 0.38 }); k.tone(o, t + d, { type: 'triangle', f: 260, to: 96, glide: 0.1, gain: 0.6 * a, attack: 0.002, decay: 0.2 }); k.hiss(o, t + d, { f: 5200, to: 900, gain: 1.1 * a, attack: 0.001, decay: 0.16 });
@@ -242,21 +248,37 @@ export const SOUNDS = {
   }
 };
 
+// 録音が ある ものは さしかえる：[録音の 名まえ…（まいかい ちがう ものを えらぶ）, もとの 大きさ]
+const REAL = { door: [['door0', 'door1']], locked: [['locked']], unlock: [['unlock']], shutter: [['shutter']], shutterUp: [['shutterUp']], hide: [['hide']], locker: [['locker']], kata: [['kata']], chair: [['chair0', 'chair1']], gigi: [['gigi']], creak: [['creak0', 'creak1', 'creak2']], page: [['page0', 'page1', 'page2']], thud: [['thud']], drop: [['drop']], chalk: [['chalk']], kaki: [['kaki']], knock: [['knock']], tick: [['tick']], keys: [['keys0', 'keys1'], 0.8], ring: [['ring']], wagon: [['wagon0', 'wagon1'], 0.8], bang: [['bang']], stomp: [['stomp'], 0.8], heart: [['heart']], wrong: [['wrong']], solve: [['solve']], pickup: [['pickup']], chime: [['chime']], crow: [['crow']], bird: [['bird']], furue: [['furue']], yabure: [['yabure']] };
+const last = {};
+for (const [name, [list, usual = 1]] of Object.entries(REAL)) { const made = SOUNDS[name]; SOUNDS[name] = (k, t, o = {}) => { const have = list.filter(n => lib[n] && (n !== last[name] || list.length === 1)); if (!have.length) { made(k, t, o); return; } const n = last[name] = have[Math.random() * have.length | 0]; take(k, t, n, { vol: (o.vol ?? usual) / usual, pan: name === 'creak' ? r(-0.8, 0.8) : o.pan || 0, rate: list.length > 1 || ['heart', 'stomp', 'knock', 'drop', 'thud'].includes(name) ? r(0.95, 1.05) : 1 }); }; }
+{ const made = SOUNDS.note; SOUNDS.note = (k, t, o = {}) => { const n = 'note' + (o.i ?? 5); if (lib[n]) take(k, t, n, { vol: (o.vol ?? 0.9) / 0.9, pan: o.pan || 0, echo: 0.25 }); else made(k, t, o); }; }
+{ const made = SOUNDS.kira; SOUNDS.kira = (k, t, o = {}) => { const n = o.high ? 'kira1' : 'kira0'; if (lib[n]) take(k, t, n); else made(k, t, o); }; }
+// がやがや：ゲームの 中では くりかえしで ならし、大きさだけ 変える（live）。検査では みじかく
+{ const made = SOUNDS.gaya; SOUNDS.gaya = (k, t, { vol = 1 } = {}) => { if (!lib.gaya) made(k, t, { vol }); else if (k.live) k.live.gaya(vol); else { const s = take(k, t, 'gaya', { vol: vol * 0.6 }); s.stop(t + 2.3); } }; }
+// 話し声：人の 子は 遠い 子どもの 声（録音）。おばけは それぞれの 楽器で、ぽつぽつと（g 鉄琴・j 木・s 高い 木・w 大だいこ・y オルゴール）
+{ const made = SOUNDS.murmur, SCALE = [0, 3, 5, 7, 10], TALK = { g: [880, 1, 0.5], j: [220, 1, 0.9], s: [440, 2, 0.6], w: [82.4, 1, 1.5], y: [1174.7, 1, 0.4] };
+  SOUNDS.murmur = (k, t, o = {}) => { if (!lib.utsuBell || !lib.kodomo0) { made(k, t, o); return; } const who = o.who || 'a', T = TALK[who], n = o.n || 5; if (!T) { if (who !== 't') take(k, t + 0.05, 'kodomo' + (Math.random() * 4 | 0), { vol: 0.55, pan: { a: -0.35, b: 0.3, c: -0.2, d: 0.6 }[who] || 0, rate: r(0.94, 1.08) }); return; }
+    const q = k.out(0.42 * T[2], 0.2, 1.1); let at = Math.random() * 5 | 0; for (let i = 0; i < n; i++) { at = Math.max(0, Math.min(7, at + (Math.random() * 5 | 0) - 2)); const f = T[0] * 2 ** ((SCALE[at % 5] + 12 * (at / 5 | 0)) / 12); struck(k.ctx, q, t + 0.1 + i * 0.125 + r(0, 0.02), { f, gain: r(0.3, 0.5), attack: 0.002, decay: 0.28 }); } }; }
+
 export function createAudio() {
-  let kit = null, on = true, wind = null, still = null, fear = null, air = null, wait = 9, last = '', scary = true;
+  let music = null, crowd = null, bugs = null, isNight = true, inRoom = false, kit = null, on = true, wind = null, still = null, fear = null, air = null, wait = 9, last = '', scary = true;
   const AC = window.AudioContext || window.webkitAudioContext;
   function ambience() {
     const { ctx } = kit, master = ctx.createGain(); still = ctx.createGain(); master.connect(still); still.connect(kit.master);
     air = createWind(kit, master);
-    for (const [hz, v] of [[55, 0.022], [82.6, 0.012]]) { const o = ctx.createOscillator(), og = ctx.createGain(); o.frequency.value = hz; og.gain.value = v; o.connect(og); og.connect(master); o.start(); }
     return master;
   }
+  const setBugs = () => { if (bugs) bugs.g.gain.setTargetAtTime(isNight ? inRoom ? 0.14 : 0.3 : 0, kit.ctx.currentTime, 0.8); }; // まどの 外の 虫の 声
   const level = () => { if (kit) kit.master.gain.setTargetAtTime(on ? 0.9 : 0, kit.ctx.currentTime, 0.05); };
   return {
     // 「はじめる」を 押した その場で 呼ぶ（iPhone の きまり）
     resume() {
       if (!AC) return;
-      if (!kit) { kit = createKit(new AC()); kit.master.gain.value = 0; wind = ambience(); fear = createDread(kit, still); }
+      if (!kit) { kit = createKit(new AC()); kit.master.gain.value = 0; wind = ambience(); fear = createDread(kit, still); music = createMusic(kit.ctx, still);
+        // がやがや：2.2秒ごとに 大きさが とどく。とどかなく なったら ひとりでに 消える
+        kit.live = { gaya(vol) { const t = kit.ctx.currentTime; crowd ||= loop(kit.ctx, 'gaya', kit.master); const g = crowd.g.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0.5 * vol, t, 0.6); g.setTargetAtTime(0, t + 2.9, 0.5); } };
+        loadOto().then(() => { if (!lib.mushi || bugs) return; bugs = loop(kit.ctx, 'mushi', wind); setBugs(); fear = createDread(kit, still); }); }
       kit.ctx.resume().catch(() => {}); level();
     },
     pause() { if (kit && kit.ctx.state === 'running') kit.ctx.suspend().catch(() => {}); },
@@ -265,9 +287,11 @@ export function createAudio() {
     // opt.wait＝なん秒 おくらせて 鳴らすか（会話の 紙が 出ていて g.after が 止まる ときも つかえる）
     play(name, opt) { if (name === 'hush') { this.hush(opt && opt.sec); return; } const big = name === 'jolt' || name === 'batan'; const own = big && STRONG.has(opt && opt.kind); if (big) this.hush(own ? 4 : 2.5); if (own && kit && on && kit.ctx.state === 'running') aftermath(kit, kit.ctx.currentTime + (opt && opt.wait || 0), SOUNDS.heart); if (kit && on && kit.ctx.state === 'running') SOUNDS[name](kit, kit.ctx.currentTime + 0.01 + (opt && opt.wait || 0), opt); },
     dread(x) { if (fear) fear(x); }, // こわい 相手の 近さ 0〜1。hush で いっしょに 消える
-    night(on) { if (wind) wind.gain.setTargetAtTime(on ? 1 : 0.12, kit.ctx.currentTime, 0.4); }, // 夜の 風と ひくい 音。ひるまは ほとんど けす
+    night(on) { if (on !== isNight) { isNight = on; setBugs(); } if (wind) wind.gain.setTargetAtTime(on ? 1 : 0.12, kit.ctx.currentTime, 0.4); }, // 夜の 風と ひくい 音。ひるまは ほとんど けす
     // room＝教室の 中、scare＝びっくり あり
-    place(room, scare) { scary = scare; if (air) air.inside(room); },
+    place(room, scare) { if (room !== inRoom) { inRoom = room; setBugs(); } scary = scare; if (air) air.inside(room); },
+    // 音楽：name の 曲へ。duck＝ほかの 音を 聞かせる ときの 小ささ 0〜1
+    tune(name, opt) { if (music) { music.want(name, opt); music.duck(opt && opt.duck !== undefined ? opt.duck : 1); music.update(); } }, get tuneName() { return music ? music.name : ''; },
     update(dt, calm = true) { if (!wind || !air) return; air.update(dt); if ((wait -= dt) < 0) { if (!calm) { wait = 4; return; } wait = r(8, 19); this.play(last = pick(scary, last)); } },
     get on() { return on; },
     setOn(v) { on = v; level(); }

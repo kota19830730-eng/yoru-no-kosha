@@ -3,8 +3,8 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), root = path.resolve(__dirname, '..');
 const walk = d => fs.readdirSync(path.join(root, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(d + '/' + e.name) : [d + '/' + e.name]);
 function make() {
-  const files = ['index.html', 'manifest.webmanifest', ...['css', 'js', 'img', 'vendor/three'].flatMap(walk).filter(f => /\.(js|css|jpg|png)$/.test(f))].sort(), h = crypto.createHash('sha1');
-  for (const f of files) { const b = fs.readFileSync(path.join(root, f)); h.update(f).update(/\.(jpg|png)$/.test(f) ? b : b.toString('utf8').replace(/\r\n/g, '\n')); }
+  const files = ['index.html', 'manifest.webmanifest', ...['css', 'js', 'img', 'oto', 'sozai', 'vendor/three'].flatMap(walk).filter(f => /\.(js|css|jpg|png|webp|bin|mp3|json)$/.test(f))].sort(), h = crypto.createHash('sha1');
+  for (const f of files) { const b = fs.readFileSync(path.join(root, f)); h.update(f).update(/\.(jpg|png|webp|bin|mp3)$/.test(f) ? b : b.toString('utf8').replace(/\r\n/g, '\n')); }
   const old = fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), version = h.digest('hex').slice(0, 10);
   return { old, version, count: files.length, text: old.replace(/^const VERSION = .*$/m, `const VERSION = '${version}';`).replace(/^const FILES = .*$/m, () => 'const FILES = ' + JSON.stringify(['./', ...files]) + ';') };
 }

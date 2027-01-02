@@ -43,7 +43,7 @@ export function createProps1(data, game) {
   }
   let swing = is('box1') ? 1 : 0;
   const hooks = batch(); for (let i = 0; i < 8; i++) { const y = by + 0.18 - (i / 4 | 0) * 0.26, z = bz - 0.28 + i % 4 * 0.18; hooks.box([bx - 0.04, y, z, bx - 0.02, y + 0.02, z + 0.02], 0xc9b46a); } mesh(hooks.build(), paint, root);
-  const seals = createSeals(data.seals, data.sealTurn, T.seals1, ['kinjiro'], keep, root, peel), paper = pageView(game, data, keep, root), inside = boxView(game, data, keep, root); let time = 0;
+  const seals = createSeals(data.seals, data.sealTurn, T.seals1, ['kinjiro'], keep, root, peel, () => game.doors.X.t), paper = pageView(game, data, keep, root), inside = boxView(game, data, keep, root); let time = 0;
 
   // くつを はいたら、くつばこの その ばしょは 空に なる
   const gone = mesh(new THREE.PlaneGeometry(0.235, 0.3), keep(new THREE.MeshBasicMaterial({ color: 0x0b0805 })), root, 23.712, 0.945, -2.462); gone.rotation.y = Math.PI / 2;

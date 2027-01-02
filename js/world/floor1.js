@@ -2,6 +2,7 @@
 import { T } from '../text/ja.js';
 import { createKit, H, TH, C } from './kit.js';
 import { BOXES } from '../mysteries/keybox.js';
+import { OKI } from './okimono.js';
 import { nazoOf } from '../mysteries/nazo.js';
 
 const X0 = 0, XH = 22, X1 = 30, ZS = 3, ZN = -7, ZE = -5; // XH＝ここから 東が げんかん
@@ -40,7 +41,7 @@ export function floor1(hard = false, back, up, nazo = nazoOf()) {
     put([x - 0.02, 2.3, TH, x + 0.02, 2.52, 0.62], C.cream);
     for (const n of ['+x', '-x']) decals.push({ kind: 'sign', w: 0.5, h: 0.2, at: [x + (n === '+x' ? 0.026 : -0.026), 2.41, 0.345], n, text });
   }
-  solid([11.2, 0, 0.1, 11.38, 0.5, 0.26], C.red); put([11.25, 0.5, 0.14, 11.33, 0.6, 0.22], 0x22252b); thing('fire', [11.2, 0, 0.1, 11.38, 0.6, 0.26]);
+  colliders.push([11.16, 0.1, 11.42, 0.4]); thing('fire', [11.16, 0, 0.1, 11.42, 0.6, 0.4]);
   for (const [id, x, text, color] of [['posterStep', 3.2, T.posterStep, '#5f7f8a'], ['poster', 18, T.posterHome, '#a8573f']]) {
     decals.push({ kind: 'poster', w: 0.55, h: 0.75, at: [x, 1.6, TH + 0.006], n: '+z', text, color }); thing(id, [x - 0.275, 1.225, TH, x + 0.275, 1.975, TH + 0.01]);
   }
@@ -114,7 +115,8 @@ export function floor1(hard = false, back, up, nazo = nazoOf()) {
   decals.push({ kind: 'clock', w: 0.44, h: 0.44, at: [X1 - TH - 0.02, 2.2, -0.45], n: '-x', blank: true }); thing('clock', [X1 - TH - 0.03, 1.98, -0.67, X1 - TH, 2.42, -0.23]);
   solid([29.45, 0, -1.2, 29.85, 0.5, -0.4], C.steelDark); for (const [x, z, c] of hard ? HARD_KASA : [[29.55, -1.0, 0x8f3029], [29.72, -0.62, 0x8f3029]]) { if (hard) { put([x - 0.02, 0.3, z - 0.02, x + 0.05, 0.86, z + 0.05], c); put([x, 0.86, z, x + 0.03, 0.96, z + 0.03], 0xb9a47c); put([x - 0.07, 0.96, z, x + 0.03, 0.99, z + 0.03], 0xb9a47c); } else put([x, 0.1, z, x + 0.03, 0.85, z + 0.03], c); } thing('umbrella', [29.45, 0, -1.2, 29.85, 0.9, -0.4]);
 
-  return { ...kit, leaf, hides, curtainBlock, pedestal: [26, 0.72, -3], keybox: [bx, 1.42, -3.55], safe: { x: 3.9, z: -4.0, yaw: -Math.PI * 0.75 },
+  colliders.push(...OKI[1].solid);
+  return { ...kit, monos: OKI[1].list, leaf, hides, curtainBlock, pedestal: [26, 0.72, -3], keybox: [bx, 1.42, -3.55], safe: { x: 3.9, z: -4.0, yaw: -Math.PI * 0.75 },
     kinjiro: { from: 9.2, to: 21, near: [3, 8.5], z: 1.5, hall: XH },
     seals: [[X1 - TH - 0.075, 1.5, 1.5]], sealTurn: -Math.PI / 2,
     start: { x: 0.95, z: 1.5, yaw: -Math.PI / 2 }, lamp: { x: 29, y: 2.4, z: 1.5, color: 0x7dffb4, power: 0.8, distance: 7 },

@@ -39,7 +39,7 @@ export function createProps2(data, game, floor) {
 
   // ---- かくし部屋の 光
   const orb = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: keep(TX.moon()), color: 0xffe2a0, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }))); root.add(orb);
-  const seals = createSeals(data.seals, data.sealTurn, T.seals2, ['shelf', 'portrait'], keep, root, game.mysteries.peel);
+  const seals = createSeals(data.seals, data.sealTurn, T.seals2, ['shelf', 'portrait'], keep, root, game.mysteries.peel, () => game.doors.W.t);
 
   const hand = handView(game, keep, root), statue = statueView(game, keep, root), odoroki = odorokiView(game, keep, root), jump = tobidasuView(game, keep, root), books = booksView(game, keep, root), bow = bowView(data, game, keep, root, floor);
   let time = 0;

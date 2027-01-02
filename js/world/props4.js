@@ -39,7 +39,7 @@ export function createProps4(data, game) {
   });
 
   // ---- 名前の ない ランドセル（ロッカーの たな）
-  const bag = mesh(shape('kidBag'), keep(aged(new THREE.MeshPhongMaterial({ color: 0x4e211b, specular: 0x3a2a26, shininess: 34 }), { k: 0.9 }))); { bag.geometry.computeBoundingBox(); const q = bag.geometry.boundingBox, s = 1.12; bag.rotation.y = -Math.PI / 2; bag.scale.setScalar(s); const c = q.getCenter(new THREE.Vector3()); bag.position.set(16.475 + q.min.z * s, 1.135 - q.min.y * s, -3.15 - c.x * s); }
+  const bag = mesh(shape('kidBag'), keep(aged(new THREE.MeshPhongMaterial({ color: 0x4e211b, specular: 0x3a2a26, shininess: 34 }), { k: 0.5, men: 8 }))); { bag.geometry.computeBoundingBox(); const q = bag.geometry.boundingBox, s = 1.12; bag.rotation.y = -Math.PI / 2; bag.scale.setScalar(s); const c = q.getCenter(new THREE.Vector3()); bag.position.set(16.475 + q.min.z * s, 1.135 - q.min.y * s, -3.15 - c.x * s); }
 
   // ---- 1人ぶんの きゅう食
   { const L = [19.3, 0.7, -4.2], b = batch().box([-0.17, 0, -0.23, 0.17, 0.008, 0.23], 0x8a7a55); for (const [a, c] of [[[-0.17, 0, -0.23, 0.17, 0.018, -0.222]], [[-0.17, 0, 0.222, 0.17, 0.018, 0.23]], [[-0.17, 0, -0.23, -0.162, 0.018, 0.23]], [[0.162, 0, -0.23, 0.17, 0.018, 0.23]]]) b.box(a, 0x6d5f40);

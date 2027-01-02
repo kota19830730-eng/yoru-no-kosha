@@ -23,9 +23,10 @@ export function createEnding(el, { sound }) {
       const row = make('div', 'album'), foot = make('div', 'bye'), back = make('button', 'slip', T.toTitle); back.id = 'toTitle'; back.addEventListener('click', () => location.reload());
       const end = make('p', 'fin', T.theEnd); end.insertAdjacentHTML('beforeend', FLOWER); foot.append(end, back); row.append(pic, c); el.replaceChildren(row, foot); el.hidden = false; left = 1.6;
     },
+    playing: () => at < tune.length || left > -3, // ピアノを ひいて いる あいだ（のこりの ひびきまで）
     update(dt) {
       if (el.hidden) return; if ((bird -= dt) < 0) { bird = 9 + Math.random() * 8; sound('bird'); }
-      if (at < tune.length && (left -= dt) < 0) { const i = tune[at++]; left = at === tune.length - 1 ? 0.7 : 0.5; if (i !== null) { sound('note', { i, vol: 0.55 }); if (at > 11 && at % 2) sound('note', { i: Math.max(0, i - 2), vol: 0.25 }); } }
+      if (at >= tune.length) left -= dt; if (at < tune.length && (left -= dt) < 0) { const i = tune[at++]; left = at === tune.length - 1 ? 0.7 : 0.5; if (i !== null) { sound('note', { i, vol: 0.55 }); if (at > 11 && at % 2) sound('note', { i: Math.max(0, i - 2), vol: 0.25 }); } }
     }
   };
 }

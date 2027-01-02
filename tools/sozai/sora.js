@@ -1,0 +1,9 @@
+// まどの 外の 空：Poly Haven（CC0）の 本物の 空から、地平線の 上だけを 切りとり、時間に あう 色に する。 SOZAI=… NODE_PATH=… node tools/sozai/sora.js
+const fs = require('fs'), path = require('path'), sharp = require('sharp'), OUT = path.join(__dirname, '../../sozai/sora'), SRC = process.env.SOZAI, UA = { headers: { 'User-Agent': 'Mozilla/5.0 asset-tool' } }, W = 2048, H = 384;
+// [名前, もと, 上の どこから（0.5＝地平線）, かける 色を 上→下で]
+const LIST = [['dusk', 'kloppenheim_06_puresky', 0.33, [[0.50, 0.36, 0.56], [0.98, 0.52, 0.44], [1.38, 0.74, 0.36]]], ['morn', 'kloofendal_48d_partly_cloudy_puresky', 0.3, [[1.02, 1.04, 1.04], [1.1, 1.1, 1.06], [1.2, 1.16, 1.06]]]];
+(async () => { fs.mkdirSync(OUT, { recursive: true }); for (const [name, id, top, G] of LIST) {
+  const f = path.join(SRC, id + '.jpg'); if (!fs.existsSync(f)) { const J = await (await fetch('https://api.polyhaven.com/files/' + id, UA)).json(); fs.writeFileSync(f, Buffer.from(await (await fetch(J.tonemapped.url, UA)).arrayBuffer())); } const m = await sharp(f, { limitInputPixels: false }).metadata();
+  const d = await sharp(f, { limitInputPixels: false }).removeAlpha().extract({ left: 0, top: Math.round(m.height * top), width: m.width, height: Math.round(m.height * (0.5 - top)) }).resize(W, H, { fit: 'fill' }).toColourspace('srgb').raw().toBuffer();
+  for (let y = 0; y < H; y++) { const t = y / (H - 1) * 2, a = G[Math.min(1, t | 0)], b = G[Math.min(1, t | 0) + 1], k = t - Math.min(1, t | 0), c = a.map((v, i) => v + (b[i] - v) * k); for (let x = 0; x < W; x++) for (let i = 0; i < 3; i++) { const o = (y * W + x) * 3 + i; d[o] = Math.max(0, Math.min(255, d[o] * c[i])); } }
+  const out = path.join(OUT, name + '.webp'); await sharp(d, { raw: { width: W, height: H, channels: 3 } }).webp({ quality: 84 }).toFile(out); console.log(name, fs.statSync(out).size >> 10, 'KB'); } })();

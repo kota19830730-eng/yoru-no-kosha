@@ -3,6 +3,7 @@ import { T } from '../text/ja.js';
 import { createKit, H, TH, C } from './kit.js';
 import { colorOf, PLACES } from '../mysteries/jintai.js';
 import { FAKE } from '../mysteries/kaidan.js';
+import { OKI } from './okimono.js';
 import { nazoOf } from '../mysteries/nazo.js';
 
 const X0 = -21, X1 = 26, ZS = 3, ZN = -7;    // 廊下の西の端・東の端・南の壁・教室の北の壁（x=0 に 西の とびら）
@@ -79,21 +80,23 @@ export function floor3(hard = false, back = false, up = false, nazo = nazoOf()) 
   decals.push({ kind: 'sign', w: 0.7, h: 0.28, at: [S.end - 0.115, low + 2.3, 1.5], n: '-x', text: T.signDown });
   for (let i = 0; i < S.n; i++) thing('step', [S.x + i * S.run, -(i + 1) * S.rise - 0.1, S.z0, S.x + (i + 1) * S.run, -(i + 1) * S.rise, S.z1], { n: i });
   decals.push({ kind: 'exit', w: 0.9, h: 0.3, at: [X1 - TH - 0.03, 2.64, 1.5], n: '-x', glow: true, text: T.exitSign });
+  const pipes = [];
   // 手あらい場（2つの教室の あいだ）
   box('plain', 10.75, 0, TH, 13.25, 0.7, 0.5, C.stone, true);
   box('plain', 10.75, 0.7, TH, 13.25, 0.82, 0.12, C.white);
   box('plain', 10.75, 0.7, 0.46, 13.25, 0.76, 0.5, C.white);
   for (const x of [11.2, 12, 12.8]) {
-    box('plain', x - 0.02, 1.0, TH, x + 0.02, 1.04, 0.28, C.steel);
-    box('plain', x - 0.02, 0.92, 0.24, x + 0.02, 1.0, 0.28, C.steel);
+    // じゃ口：かべの ざがね・まがった くだ・十字の ハンドル
+    const p = (a, b, r) => pipes.push({ a, b, r, c: C.steel }); p([x, 1.03, TH], [x, 1.03, TH + 0.012], 0.03); p([x, 1.03, TH], [x, 1.03, 0.2], 0.0125); p([x, 1.03, 0.2], [x, 1.02, 0.235], 0.0125); p([x, 1.02, 0.235], [x, 0.995, 0.255], 0.0125); p([x, 0.995, 0.255], [x, 0.93, 0.258], 0.0125); p([x, 0.93, 0.258], [x, 0.915, 0.258], 0.0155);
+    p([x, 1.03, 0.14], [x, 1.075, 0.14], 0.009); p([x - 0.032, 1.078, 0.14], [x + 0.032, 1.078, 0.14], 0.0065); p([x, 1.078, 0.108], [x, 1.078, 0.172], 0.0065);
   }
-  thing('sink', [10.75, 0, TH, 13.25, 0.7, 0.5]); thing('mirror', [11, 1.2, TH, 13, 1.95, TH + 0.012]); thing('fire', [13.5, 0, 0.1, 13.68, 0.6, 0.26]);
+  thing('sink', [10.75, 0, TH, 13.25, 0.7, 0.5]); thing('mirror', [11, 1.2, TH, 13, 1.95, TH + 0.012]); thing('fire', [13.46, 0, 0.1, 13.72, 0.6, 0.4]);
   for (const [x, w, h] of [[1.1, 0.55, 0.75], [10.4, 0.45, 0.6], [23.4, 0.55, 0.75]]) thing('poster', [x - w / 2, 1.6 - h / 2, TH, x + w / 2, 1.6 + h / 2, TH + 0.01]);
   for (const h of [...south, ...southW]) thing('moon', [h.a, h.y0, ZS - TH, h.b, h.y1, ZS]);
   box('plain', 11, 1.2, TH, 13, 1.95, TH + 0.012, 0x50627c); // かがみ（くもっている）
+  decals.push({ kind: 'kagami', w: 2, h: 0.75, at: [12, 1.575, TH + 0.0135], n: '+z' }); for (const [x0, y0, x1, y1] of [[10.975, 1.175, 13.025, 1.2], [10.975, 1.95, 13.025, 1.975], [10.975, 1.2, 11, 1.95], [13, 1.2, 13.025, 1.95], [11.99, 1.2, 12.01, 1.95]]) box('plain', x0, y0, TH, x1, y1, TH + 0.022, C.steel);
   // しょうかき
-  box('plain', 13.5, 0, 0.1, 13.68, 0.5, 0.26, C.red, true);
-  box('plain', 13.55, 0.5, 0.14, 13.63, 0.6, 0.22, 0x22252b);
+  colliders.push([13.46, 0.1, 13.72, 0.4]); // 形は okimono.js
   decals.push({ kind: 'poster', w: 0.55, h: 0.75, at: [1.1, 1.6, TH + 0.006], n: '+z', text: T.posterRun, color: '#e8b63c' });
   decals.push({ kind: 'poster', w: 0.45, h: 0.6, at: [10.4, 1.6, TH + 0.006], n: '+z', text: T.posterWash, color: '#5aa7c7' });
   decals.push({ kind: 'poster', w: 0.55, h: 0.75, at: [23.4, 1.6, TH + 0.006], n: '+z', text: T.posterLibrary, color: '#d07a5a' });
@@ -212,7 +215,7 @@ export function floor3(hard = false, back = false, up = false, nazo = nazoOf()) 
   thing('note', [1.5, 0, 1.35, 1.75, 0.03, 1.65], { item: 'note', pad: 0.15, hidden: true });
 
   return {
-    leaf, boardR, hides, boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, piano: PIANO, jintai: JINTAI, stairs, seals: [[X1 - TH - 0.06, 1.62, 1.1], [X1 - TH - 0.06, 1.62, 1.9]], sealTurn: -Math.PI / 2,
+    shutters: [{ door: 'S', x: X1 - TH - 0.045, n: -1, z0: 0.3, z1: 2.7, y1: 2.46 }], pipes, monos: OKI[3].list, leaf, boardR, hides, boxes, colliders, glass, decals, desks, chairs, patches, jars, doors, things, piano: PIANO, jintai: JINTAI, stairs, seals: [[X1 - TH - 0.06, 1.62, 1.1], [X1 - TH - 0.06, 1.62, 1.9]], sealTurn: -Math.PI / 2,
     start: { x: A + 7.05, z: -3.45, yaw: 1.25 }, arrive: { 2: { x: 26.6, z: 1.5, yaw: Math.PI / 2 }, 4: { x: -20.2, z: 1.5, yaw: -Math.PI / 2 } },
     lamp: { x: X1 - 0.8, y: 2.5, z: 1.5, color: 0x7dffb4, power: 0.8, distance: 7 },
     // 検査用：かならず 行ける場所

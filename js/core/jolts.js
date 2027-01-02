@@ -1,6 +1,7 @@
 // びっくりの 音。相手ごとに ちがう（ユーザー「ワンパターン」「ホラーは 音が 大事」・2026-12-28）。
 // MATTER＝その物の 音。それに 打つ 音・ひめいの ような ざらざら・ひくい あとを、相手ごとに ちがう 形で かさねる（SHAPE）。jolt の kind で えらぶ。どれも (k, t, { pan, vol })
 // 大きさの ふたは audio.js の lid。音の つくりを 変えて、大きさでは おどかさない。
+import { lib, loop } from './oto.js';
 const { min } = Math;
 const r = (a, b) => a + Math.random() * (b - a), sum = (k, to, t, list, o) => { for (const [f, gain, decay] of list) k.tone(to, t, { type: 'triangle', f: f * o, gain, attack: 0.0015, decay }); };
 const near = () => r(0.94, 1.06);
@@ -85,6 +86,10 @@ export function aftermath(k, t, heart) {
 }
 // ちかづく こわさ：ひくい うなりと、かすかな 高い きしみ。set(0〜1) で ずっと 鳴り、近いほど にごって 明るく なる
 export function createDread(k, to) {
+  if (lib.unari && lib.furueru) { // 本物の コントラバスと バイオリン
+    const low = k.ctx.createBiquadFilter(); low.type = 'lowpass'; low.frequency.value = 220; low.connect(to); const a = loop(k.ctx, 'unari', low), b = loop(k.ctx, 'furueru', to); let was = 0;
+    return (x, t = k.ctx.currentTime) => { if (Math.abs(x - was) < 0.01 && (x || !was)) return; was = x; const s = x ? 0.35 : 0.08; a.g.gain.setTargetAtTime(1.5 * x ** 1.2, t, s); low.frequency.setTargetAtTime(220 + 1500 * x * x, t, s); b.g.gain.setTargetAtTime(0.22 * Math.max(0, x - 0.35) / 0.65, t, s); };
+  }
   const { ctx } = k, low = ctx.createBiquadFilter(), g = ctx.createGain(), hi = ctx.createGain(), trem = ctx.createGain(), lfo = ctx.createOscillator(), dep = ctx.createGain(); low.type = 'lowpass'; low.frequency.value = 160; low.Q.value = 3; g.gain.value = hi.gain.value = 0; trem.gain.value = 0.6; dep.gain.value = 0.4; lfo.frequency.value = 3; lfo.connect(dep); dep.connect(trem.gain); low.connect(g); g.connect(to); trem.connect(hi); hi.connect(to); lfo.start();
   for (const [f, v] of [[49, 0.5], [51.9, 0.45], [73.4, 0.3], [103.8, 0.22], [155.6, 0.12]]) { const o = ctx.createOscillator(), a = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = f; a.gain.value = v; o.connect(a); a.connect(low); o.start(); }
   for (const f of [1244, 1318, 1865]) { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.connect(trem); o.start(); }

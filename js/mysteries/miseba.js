@@ -109,22 +109,26 @@ export function createFuta(g, data) {
   };
 }
 
-// ---- どの 階も：おふだの まえへ 行き、ふるえて やぶれて 飛びちるのを 見て、もとの 所へ もどる
-export const YABURE = { shake: 0.35, tear: 1.35, end: 3.5 };
+// ---- どの 階も：おふだの まえへ 行く → ひとりでに めくれる → すみの 字が 光る → はしから やぶれる → 舞いちる → もとの 所へ もどる
+export const YABURE = { shake: 0.3, glow: 1.0, tear: 2.15, fly: 3.1, end: 5.9 };
 export function createPeel(g, data, flags) {
-  const v = { t: -1, flag: '', gone: new Set(flags.filter(f => g.state.is(f))) }, cues = createCues(v), out = Math.sign(data.sealTurn), Z = data.seals.reduce((a, s) => a + s[2], 0) / data.seals.length;
+  const v = { t: -1, flag: '', gone: new Set(flags.filter(f => g.state.is(f))) }, cues = createCues(v), out = Math.sign(data.sealTurn), Z = data.seals.reduce((a, s) => a + s[2], 0) / data.seals.length, Y = YABURE; let moved = 0, low = 0, look = [0, 0];
   return {
     v,
     run(flag, done) {
-      const p = g.player, back = { x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch };
+      const p = g.player, back = { x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch }, at = data.seals[Math.max(0, flags.indexOf(flag))];
       g.miseba({ x: data.seals[0][0] + out * 1.65, z: Z, yaw: data.sealTurn, pitch: 0.04 }, () => {
-        g.whisper(''); v.flag = flag;
+        g.whisper(''); v.flag = flag; moved = low = 0; look = [Math.atan2(at[2] - Z, 1.65) * out * 0.95, -0.46]; // やぶれる 1まいの ほうへ 目を よせる・さいごは ゆかへ
         cues.start([
-          [YABURE.shake, () => g.sound('furue')], [YABURE.tear, () => { g.sound('peel'); g.sound('yabure'); }],
-          [YABURE.end, () => { v.gone.add(flag); g.veilOver(() => { v.t = -1; Object.assign(p, back, { vx: 0, vz: 0 }); g.showEnd(); g.after(0.75, done); }); }]
+          [Y.shake, () => { g.sound('hush', { sec: 3 }); g.sound('furue'); }], [Y.tear, () => g.sound('yabure')], [Y.fly + 0.45, () => g.sound('kira')],
+          [Y.end, () => { v.gone.add(flag); g.veilOver(() => { v.t = -1; g.zoom = 1; g.dim = g.faint = 0; Object.assign(p, back, { vx: 0, vz: 0 }); g.showEnd(); g.after(0.75, done); }); }]
         ]);
       });
     },
-    update: cues.update
+    // 目を よせて、まわりを すこし 暗く。とんだ あとは はなれて、おちる 切れはしを 目で おう（見回しは そのまま できる）
+    update(dt) {
+      if (!cues.update(dt) || v.t < 0) return; const t = v.t, a = soft((t - 0.2) / 2.2), b = soft((t - Y.fly + 0.02) / 0.5), c = soft((t - Y.fly - 0.55) / 1.7), m = a - soft((t - Y.fly - 0.2) / 1.6) * 0.45; if (t >= Y.end) return;
+      g.player.yaw += look[0] * (m - moved); moved = m; g.zoom = 1 - 0.46 * a + 0.42 * b; g.faint = soft((t - 0.5) / 1.5) * (1 - soft((t - Y.fly - 0.1) / 1.1)); g.dim = 0.9 * g.faint; const tilt = 0.10 * m + look[1] * c; g.player.pitch += tilt - low; low = tilt;
+    }
   };
 }

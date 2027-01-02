@@ -36,11 +36,13 @@ export function createProps3(data, game) {
   const J = data.jintai, man = makeJintai(keep), { body, faces, holes } = man; body.position.set(J.x, 0, J.z); root.add(body);
 
   // ---- ビーカー
-  const glass = keep(new THREE.MeshPhongMaterial({ transparent: true, opacity: 0.5, depthWrite: false, specular: 0xffffff, shininess: 70 })), jars = new THREE.InstancedMesh(keep(new THREE.CylinderGeometry(1, 1, 1, 10)), glass, data.jars.length), m4 = new THREE.Matrix4(), c = new THREE.Color();
-  data.jars.forEach((j, i) => { m4.makeScale(j.r, j.h, j.r).setPosition(j.x, j.y + j.h / 2 + 0.002, j.z); jars.setMatrixAt(i, m4); jars.setColorAt(i, c.setHex(j.c)); }); jars.computeBoundingSphere(); keep(jars); root.add(jars);
+  // ガラスの びんと ビーカー：ふちが 光る ガラスと、中の 色水
+  const glass = keep(new THREE.MeshPhongMaterial({ transparent: true, opacity: 0.2, depthWrite: false, color: 0xcfe0ea, specular: 0xffffff, shininess: 90 })); glass.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <opaque_fragment>', 'float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.4); diffuseColor.a=clamp(.10+fr*.62+dot(reflectedLight.directSpecular,vec3(.5)),0.,1.); outgoingLight=outgoingLight*(.6+fr)+vec3(.04,.055,.08)*fr;\n#include <opaque_fragment>'); }; glass.customProgramCacheKey = () => 'bin';
+  const water = keep(new THREE.MeshPhongMaterial({ specular: 0x333333, shininess: 50 })), lathe = P => keep(new THREE.LatheGeometry(P.map(p => new THREE.Vector2(...p)), 20)), SHAPE = [[lathe([[0, 0.01], [0.94, 0.01], [1, 0.05], [1, 0.95], [1.1, 1]]), lathe([[0, 0.03], [0.93, 0.03], [0.93, 0.56], [0, 0.56]])], [lathe([[0, 0.01], [0.94, 0.01], [1, 0.04], [1, 0.6], [0.82, 0.72], [0.42, 0.8], [0.4, 0.94], [0.54, 0.955], [0.54, 1], [0, 1]]), lathe([[0, 0.03], [0.93, 0.03], [0.93, 0.5], [0, 0.5]])]], m4 = new THREE.Matrix4(), c = new THREE.Color();
+  for (const tall of [0, 1]) { const list = data.jars.filter(j => (j.h / j.r > 2.9) === !!tall); if (!list.length) continue; for (const k of [1, 0]) { const im = new THREE.InstancedMesh(SHAPE[tall][k], k ? water : glass, list.length); list.forEach((j, i) => { m4.makeScale(j.r, j.h, j.r).setPosition(j.x, j.y + 0.002, j.z); im.setMatrixAt(i, m4); if (k) im.setColorAt(i, c.setHex(j.c).multiplyScalar(0.8)); }); im.computeBoundingSphere(); keep(im); root.add(im); } }
 
   // ---- おふだ（ふしぎが とけると ひらひら おちる）
-  const seals = createSeals(data.seals, data.sealTurn, T.seals, ['piano', 'jintai'], keep, root, game.mysteries.peel);
+  const seals = createSeals(data.seals, data.sealTurn, T.seals, ['piano', 'jintai'], keep, root, game.mysteries.peel, () => game.doors.S.t);
 
   const stairs = stairsView(data, game, keep, root, paint); // 階だん（にげだす 13だん目も）
 

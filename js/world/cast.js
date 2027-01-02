@@ -16,12 +16,17 @@ import { T } from '../text/ja.js';
 const NIGHT = new THREE.Color(0x070b17), DUSK = new THREE.Color(0xb8623c), MORN = new THREE.Color(0xd9dfe4), DESK = [7.9, 0.7, -4.2];
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 // 3階の まどから 見える 空と 町の やね
-export const skyMap = dusk => canvas(2048, 512, (g, w, h) => {
-  const f = g.createLinearGradient(0, 0, 0, h * 0.62); (dusk ? ['#3d3f6b', '#a4566a', '#ee8446', '#ffc66e'] : ['#5b9ad2', '#93c4e4', '#d8e6e2', '#fbe6b8']).forEach((c, i) => f.addColorStop(i / 3, c)); g.fillStyle = f; g.fillRect(0, 0, w, h);
-  let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
-  for (let i = 0; i < 26; i++) { const x = r() * w, y = h * (0.1 + r() * 0.36), l = 90 + r() * 260; g.fillStyle = dusk ? `rgba(${90 + r() * 60},50,86,.24)` : 'rgba(255,255,255,.3)'; for (let k = 0; k < 7; k++) { g.beginPath(); g.ellipse(x + (r() - 0.5) * l, y + (r() - 0.5) * 12, l * (0.2 + r() * 0.3), 3 + r() * 7, 0, 0, 7); g.fill(); } }
-  for (const [y, c, m] of [[0.57, dusk ? '#7c4a5c' : '#a9bcc6', 34], [0.62, dusk ? '#3a2b41' : '#75868f', 56]]) { g.fillStyle = c; for (let x = -20; x < w;) { const b = 30 + r() * 70, t = h * y - r() * m; g.beginPath(); g.moveTo(x, h); g.lineTo(x, t); if (r() > 0.45) g.lineTo(x + b / 2, t - 15); g.lineTo(x + b, t); g.lineTo(x + b, h); g.fill(); x += b * 0.93; } }
-});
+// 空は 本物の 写真（sozai/sora）。その 上に、遠い 山と 家の やねを かすませて 重ねる。読めるまでは 色だけ
+export const skyMap = dusk => {
+  const paint = (g, w, h, img) => { const H = h * 0.62;
+    const f = g.createLinearGradient(0, 0, 0, H); (dusk ? ['#4c4a72', '#a4566a', '#ee8446', '#ffc66e'] : ['#5b9ad2', '#93c4e4', '#d8e6e2', '#fbe6b8']).forEach((c, i) => f.addColorStop(i / 3, c)); g.fillStyle = f; g.fillRect(0, 0, w, h); if (img) { g.drawImage(img, 0, 0, w, H); g.fillStyle = dusk ? '#e0a070' : '#e8eef0'; g.globalAlpha = 0.0; g.fillRect(0, 0, w, H); g.globalAlpha = 1; }
+    let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647, ridge = (y, tall, c, step, seed) => { let q = seed; const rr = () => (q = q * 16807 % 2147483647) / 2147483647, P = [0, 1, 2, 3, 4].map(() => [rr() * 6.28, 0.5 + rr()]); g.fillStyle = c; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += step) { let v = 0; P.forEach(([p, k], i) => { v += Math.sin(x / w * Math.PI * 2 * (2 + i * 3) + p) * k / (i + 1); }); g.lineTo(x, y - tall * (0.55 + v * 0.28) - (step < 5 ? rr() * 3 : 0)); } g.lineTo(w, h); g.fill(); };
+    ridge(H + 4, 42, dusk ? '#a8707a' : '#b5c6d2', 8, 11); ridge(H + 8, 26, dusk ? '#86566a' : '#98aebd', 6, 29); ridge(H + 12, 13, dusk ? '#64415a' : '#7e9690', 3, 41);
+    for (let row = 0; row < 6; row++) { const y = H + 10 + row * row * 4.2, b = 12 + row * 8, k = row / 5; for (let x = -10 + r() * 20; x < w; x += b * (0.95 + r())) { const t = b * (0.3 + r() * 0.3), hw = b * (0.42 + r() * 0.2), v = r(), C = dusk ? [[92, 58, 76], [70, 44, 62], [104, 62, 66]][v * 3 | 0] : [[128, 142, 148], [150, 128, 118], [110, 128, 140]][v * 3 | 0], m = 1 - k * 0.38; if (v > 0.8) { g.fillStyle = dusk ? `rgb(${54 * m | 0},${44 * m | 0},${50 * m | 0})` : `rgb(${92 * m | 0},${122 * m | 0},${88 * m | 0})`; g.beginPath(); for (let i = 0; i < 6; i++) g.ellipse(x + (r() - 0.5) * hw * 1.6, y + 2 - r() * t * 0.6, hw * 0.7, t * 0.7, 0, 0, 7); g.fill(); continue; }
+      g.fillStyle = `rgb(${C.map(q => q * m * 1.14 | 0)})`; g.fillRect(x - hw, y, hw * 2, b); g.fillStyle = `rgb(${C.map(q => q * m * 0.8 | 0)})`; g.beginPath(); g.moveTo(x - hw * 1.12, y + 1); g.lineTo(x - hw * 0.55, y - t); g.lineTo(x + hw * 0.55, y - t); g.lineTo(x + hw * 1.12, y + 1); g.fill(); if (b > 20) { g.fillStyle = dusk ? 'rgba(255,206,130,.75)' : 'rgba(70,90,110,.5)'; for (const o of [-0.5, 0.2]) if (r() < 0.5) g.fillRect(x + hw * o, y + b * 0.2, hw * 0.3, b * 0.16); } } g.fillStyle = dusk ? 'rgba(232,150,110,.10)' : 'rgba(225,235,240,.12)'; g.fillRect(0, y - 16, w, h); }
+  };
+  const t = canvas(2048, 512, (g, w, h) => paint(g, w, h)), img = new Image(); img.onload = () => { const c = t.image; paint(c.getContext('2d'), c.width, c.height, img); t.needsUpdate = true; }; img.src = new URL(`../../sozai/sora/${dusk ? 'dusk' : 'morn'}.webp`, import.meta.url).href; return t;
+};
 
 export function createCast(scene) {
   const root = new THREE.Group(), trash = [], keep = o => { trash.push(o); return o; }; scene.add(root);
@@ -81,7 +86,7 @@ export function createCast(scene) {
     mesh(batch().box([2.12, 0, -5.5, 2.86, 0.14, -1.5], 0x9a6b42).box([2.12, 0.14, -5.52, 2.88, 0.16, -1.48], 0xb98755).build(), paint, all);
     const g = group(all, 2.52, 0.16, -3.5); g.rotation.y = Math.PI / 2; g.scale.set(1.24, 1.32, 1.24);
     const k = makeKid(keep, { body: 'kidSkirt', hair: 'hairTail', tie: 0x2f3f5c, skin: 0xe6b28e, hairColor: 0x2c1c15, top: 0x55638f, top2: 0xf2ecdf, bottom: 0x2c3346, sock: 0xd9b79c, toe: 0x2a2624, laugh: true, glasses: 0x3a2a26, seed: 21, shape: { eyeW: -0.1, eyeH: -0.18, w: -0.1, jaw: 0.14, len: 0.011, nose: 0.3, mouth: 0.1, up: 0.4 }, brows: [0.85, 0.002, 0.003], lash: 0.8 }); g.add(k.root);
-    k.bones.head.scale.set(0.84, 0.8, 0.84); k.bones.chest.scale.x = 1.1;
+    k.bones.head.scale.set(1.009, 0.97, 1.009); k.bones.chest.scale.x = 1.1;
     const book = group(k.bones.chest, 0, 0.13, 0.235); mesh(batch().box([-0.12, -0.006, -0.085, 0.12, 0, 0.085], 0x23262b).box([-0.112, 0, -0.078, 0.112, 0.004, 0.078], 0xf3ead2).build(), paint, book); book.rotation.x = 0.5;
     return { k, g, down: 0, smile: 0, yaw: 0, age: 0, was: 0 };
   }
@@ -108,7 +113,7 @@ export function createCast(scene) {
     const white = keep(new THREE.MeshBasicMaterial({ color: 0xd9d4c2 })), ink = inkMat(); for (const s of [-1, 1]) { mesh(new THREE.CircleGeometry(0.062, 20), white, who[2], s * 0.12, 0.37, 0.168); mesh(new THREE.CircleGeometry(0.026, 14), ink, who[2], s * 0.12, 0.37, 0.171); }
     const orb = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: keep(TX.spirit()), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }))); orb.scale.setScalar(0.42); who[3].add(orb);
     // 朝の ろうか（うすぐらい かべ）。まえに 立つ 子が 見えるように。まどの うしろ だけ（ひろげると、あいた 戸の むこうに はしが 見える）
-    const dim = mesh(new THREE.PlaneGeometry(3.3, 3), keep(new THREE.MeshBasicMaterial({ color: 0x39434a, fog: false })), root, 5.05, 1.5, 1.6); dim.rotation.y = Math.PI;
+    const dim = mesh(new THREE.PlaneGeometry(3.3, 3), keep(new THREE.MeshBasicMaterial({ fog: false, map: keep(canvas(660, 600, (g, w, h) => { const f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, '#6f6b60'); f.addColorStop(1, '#8d8877'); g.fillStyle = f; g.fillRect(0, 0, w, h); g.fillStyle = '#566d5d'; g.fillRect(0, h * 0.667, w, h); g.fillStyle = '#4a3a2c'; g.fillRect(0, h * 0.655, w, 10); for (const x of [-60, 430]) { g.fillStyle = '#9fb4c2'; g.fillRect(x, 130, 380, 280); const s = g.createLinearGradient(0, 130, 0, 410); s.addColorStop(0, '#8fb4d0'); s.addColorStop(0.75, '#d3dfe2'); s.addColorStop(1, '#8fa08c'); g.fillStyle = s; for (const o of [10, 196]) g.fillRect(x + o, 140, 174, 260); } })) })), root, 5.05, 1.5, 1.6); dim.rotation.y = Math.PI;
     ghosts = { dim, all, who, girl, bye, jin, orb, tall, watcher };
   }
 
@@ -123,7 +128,7 @@ export function createCast(scene) {
     },
     update(dt, v) {
       time += dt; const day = v.day; pupils.update(dt, v); end.visible = day > 0; wear.value = day > 0 ? 0.3 : 1; for (const s of swaps) s.m.map = day > 0 ? s.day : s.night; if (hour) hour.m.map = day > 0 ? faces[v.dusk ? 0 : 1] : hour.night; tone.copy(NIGHT).lerp(v.dusk ? DUSK : MORN, day); fog.color.copy(tone); scene.background.copy(tone); fog.density = density * (1 - day * 0.86);
-      { const o = scene.getObjectByName('outside'); if (o) o.visible = !(day > 0); } skies[0].visible = day > 0 && v.dusk > 0; skies[1].visible = day > 0 && !v.dusk; for (const b of beams) b.visible = day > 0; sun.color.setHex(v.dusk ? 0xff7a2e : 0x9a7a48).multiplyScalar(day); skies[0].material.color.setScalar(0.25 + 0.75 * day);
+      { const o = scene.getObjectByName('outside'); if (o) o.visible = !(day > 0); } skies[0].visible = day > 0 && v.dusk > 0; skies[1].visible = day > 0 && !v.dusk; for (const b of beams) b.visible = false; /* 日の 光は shitsukan.js が まどの 形で 落とす */ sun.color.setHex(v.dusk ? 0xff7a2e : 0x9a7a48).multiplyScalar(day); skies[0].material.color.setScalar(0.25 + 0.75 * day);
       torch.visible = spill.visible = v.lamp === 1; shine.material.opacity = 0.62 + 0.2 * Math.sin(time * 2.1); note.visible = v.note > 0;
       // きみ
       kid.visible = v.cast === 1; if (kid.visible) {

@@ -2,6 +2,9 @@
 // 色と ざらざらは 絵でなく 式（GLSL）で 決めるので、近づいても ぼやけない。
 import * as THREE from 'three';
 import { SHAPES3D } from './shapes.js';
+import { air, HEAD, AMBIENT } from './shitsukan.js';
+import { BODY_VERT, BODY_HEAD, GI_LIGHT } from './hada.js';
+import { men, MEN_HEAD, COUNT, grade } from './sozai.js';
 
 const bytes = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
 export function shape(name) {
@@ -35,10 +38,10 @@ const SKINS = {
     if(AWAKE>.5&&q.x>-.024&&q.x<.062&&abs(q.y+.064-.16*max(0.,q.x))<.0168&&q.z<.0835-q.x*q.x*9.&&q.z>.05-q.x*q.x*9.){ float tt=smoothstep(.12,.5,ao); c=mix(vec3(.03,.012,.01),vec3(.40,.33,.19)*(.6+.6*grime),tt); gloss=.7*tt; }` },
   // 石こう：白く、くぼみに ほこり。目から 黒い すじ
   plaster: { shine: 8, rim: [0xa9c4ff, 0.3], code: `
-    float g=fbm(p*7.+1.),fine=noise3(p*210.),pit=smoothstep(.72,.86,noise3(p*75.)); c=vec3(.335,.325,.295)*(.62+.65*g); c=mix(vec3(.10,.085,.065),c,smoothstep(.12,.92,ao)); c*=1.-.35*smoothstep(.55,.95,n.y)*fbm(p*20.); gloss=.12; h=fine*.0003+g*.002-pit*.0006;
+    float g=fbm(p*7.+1.),fine=noise3(p*210.),pit=smoothstep(.72,.86,noise3(p*75.)); c=vec3(.285,.278,.255)*(.58+.72*g); c=mix(vec3(.10,.085,.065),c,smoothstep(.12,.92,ao)); c*=1.-.35*smoothstep(.55,.95,n.y)*fbm(p*20.); gloss=.12; h=fine*.0003+g*.002-pit*.0006;
     float sc=crack(p*vec3(9.,6.,9.)+5.,.014)*smoothstep(.45,.58,noise3(p*4.+3.)); c*=1.-.8*sc; c*=.8+.2*smoothstep(0.,.5,p.y+LOW); if(LOW<.01&&p.y<.072) c*=.35;` },
   face: { shine: 12, rim: [0xa9c4ff, 0.3], code: `
-    float g=fbm(p*9.+1.),fine=noise3(p*210.); vec3 q=p/1.1; c=vec3(.36,.35,.32)*(.66+.55*g); c=mix(vec3(.07,.055,.045),c,smoothstep(.15,.9,ao)); gloss=.16; h=fine*.0003;
+    float g=fbm(p*9.+1.),fine=noise3(p*210.); vec3 q=p/1.1; c=vec3(.305,.298,.275)*(.62+.6*g); c=mix(vec3(.07,.055,.045),c,smoothstep(.15,.9,ao)); gloss=.16; h=fine*.0003;
     float ex=abs(abs(q.x)-.0335-.0025*sin(q.y*130.)-.003*noise3(vec3(q.y*60.,sign(q.x)*4.,1.))); float ln=q.z>.02?(1.-smoothstep(.0012,.0068,ex))*smoothstep(.012,-.006,q.y)*smoothstep(-.125,-.03,q.y+.03*noise3(vec3(q.x*420.,2.,sign(q.x)))):0.; c*=1.-.86*ln;
     float hole=q.z>.03?1.-smoothstep(.72,1.02,length((vec2(abs(q.x)-.0335,q.y-.002))/vec2(.0185,.0148))):0.; c*=1.-.985*hole; gloss*=1.-hole;
     float sc=crack(p*vec3(15.,10.,15.)+11.6,.016)*smoothstep(.5,.6,noise3(p*7.+8.))*step(.03,abs(p.x)); c*=1.-.8*sc;` },
@@ -60,24 +63,28 @@ const SKINS = {
     float g=fbm(p*22.); c=vec3(.15,.15,.142)*(.6+.7*g); c=mix(vec3(.012),c,smoothstep(.2,.9,ao)); c*=1.-.8*smoothstep(-.235,-.30,p.y); gloss=.35; h=noise3(p*120.)*.0005+abs(sin(p.y*260.))*.0002;` }
 };
 
+// 光の うけかた：はだ・かみ・布・つやつや（まどが うつる）
+const LIT = { skin: [0.8, 0, 0], hair: [0, 0.16, 0], dress: [0.25, 0, 0.9], robe: [0, 0, 1.6], plaster: [0.12, 0, 0], face: [0.12, 0, 0], stone: [0, 0, 0], jinBody: [0.25, 0, 0, 0.5], jinHead: [0.3, 0, 0, 0.5], bone: [0.3, 0, 0] };
 // 質感。k＝見える こさ（0 で きえる。つぶつぶに ほどける）、sway＝布の ゆれ（m）
 export function skin(name, { low = 0, awake = 1, sway = 0, fade = false, two = false, ghost = false, dark = false } = {}) {
   const S = SKINS[name], u = { uK: { value: 1 }, uTime: { value: 0 }, uGlow: { value: 1 } }, rim = new THREE.Color(ghost ? 0xb4ccf0 : S.rim[0]), F = v => Number(v).toFixed(4);
   const m = new THREE.MeshPhongMaterial({ shininess: S.shine, specular: 0x9aa4b4, side: two ? THREE.DoubleSide : THREE.FrontSide }); m.u = u;
   if (ghost) { m.transparent = true; m.blending = THREE.AdditiveBlending; m.depthWrite = false; m.fog = false; }
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, u, { uGrid: grid });
-    s.vertexShader = 'attribute float ao; varying float vAo; varying vec3 vP; varying vec3 vN; uniform float uTime;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      vAo=ao; vP=position; vN=normal; ${sway ? `{ float w=${F(sway)}*pow(clamp((${F(low)}-position.y)/${F(low)},0.,1.),1.4); transformed.x+=w*sin(uTime*1.7+position.y*3.+position.z*4.); transformed.z+=w*cos(uTime*1.3+position.y*2.6+position.x*5.); }` : ''}`);
+    Object.assign(s.uniforms, air, u, { uGrid: grid }); const M = LIT[name] || [0, 0, 0];
+    s.vertexShader = BODY_VERT.head + 'attribute float ao; varying float vAo; varying vec3 vP; varying vec3 vN; uniform float uTime;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vAo=ao; vP=position; vN=normal; ${sway ? `{ float w=${F(sway)}*pow(clamp((${F(low)}-position.y)/${F(low)},0.,1.),1.4); transformed.x+=w*sin(uTime*1.7+position.y*3.+position.z*4.); transformed.z+=w*cos(uTime*1.3+position.y*2.6+position.x*5.); }` : ''}`).replace('#include <project_vertex>', BODY_VERT.project('position', '0.,.12,-.01'));
     s.fragmentShader = `#define LOW ${F(low)}\n#define AWAKE ${F(awake)}\nvarying float vAo; varying vec3 vP; varying vec3 vN; uniform float uK,uTime,uGlow;\n` + s.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + NOISE)
+      .replace('#include <common>', '#include <common>\n' + NOISE).replace('#include <lights_pars_begin>', '#include <lights_pars_begin>\n' + BODY_HEAD)
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 p=vP,n=normalize(vN),c=vec3(.5); float ao=vAo,gloss=.2,h=0.,rimk=1.; ${fade ? 'if(noise3(vP*vec3(34.,22.,34.)+vec3(0.,-uTime*1.5,0.))*.85+.08>uK) discard;' : ''} { ${S.code} } ${dark ? 'c*=.4;' : ''} diffuseColor.rgb=c;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx); float det=dot(sx,r1); vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2); float lim=abs(det)*1.2; float gl=length(g); if(gl>lim) g*=lim/gl; normal=normalize(abs(det)*normal-g); }`)
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + GI_LIGHT)
       .replace('#include <specularmap_fragment>', 'float specularStrength=gloss*smoothstep(.1,.8,ao);')
       .replace('#include <opaque_fragment>', `float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),${ghost ? '1.6' : '3.2'})${ghost ? '' : '*smoothstep(-.3,-.02,dot(normal,normalize(vViewPosition)))'}; vec3 rimC=vec3(${[rim.r, rim.g, rim.b].map(F)});
-        ${ghost ? `outgoingLight=rimC*(edge*.62${name === 'skin' ? '*smoothstep(.03,.14,c.g*ao)+.03+1.7*c.g*ao*ao' : '+.03+.95*c.g*ao'})*uGlow*uK*(.8+.2*noise3(vP*7.+vec3(0.,-uTime*.6,0.)));` : `outgoingLight=outgoingLight*mix(.45,1.,ao)+rimC*edge*${F(S.rim[1])}*uGlow*rimk*(.25+.75*ao);`}
+        ${ghost ? `outgoingLight=rimC*(edge*.62${name === 'skin' ? '*smoothstep(.03,.14,c.g*ao)+.03+1.7*c.g*ao*ao' : '+.03+.95*c.g*ao'})*uGlow*uK*(.8+.2*noise3(vP*7.+vec3(0.,-uTime*.6,0.)));` : `if(uGiO.w<.5) outgoingLight+=reflectedLight.indirectDiffuse*(sideOf(normal)-1.); ${M[1] ? 'outgoingLight-=reflectedLight.directSpecular*.8;' : ''} outgoingLight+=rimk*bodyLight(normal,vViewPosition,c,vec3(${M.slice(0, 3).map(F)}),${M[1] ? 'noise3(vec3(atan(p.x,p.z+.02)*60.,p.y*4.,1.))' : '0.'}); ${M[3] ? `outgoingLight+=shineOf(vWp,inverseTransformDirection(normal,viewMatrix),${F(M[3])}*(.4+gloss),.7);` : ''}
+          outgoingLight=outgoingLight*mix(.45,1.,ao)+rimC*edge*${F(S.rim[1])}*uGlow*rimk*(.25+.75*ao);`}
         #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => [name, low, awake, sway, fade, ghost, dark].join(); return m;
@@ -85,14 +92,28 @@ export function skin(name, { low = 0, awake = 1, sway = 0, fade = false, two = f
 
 // 建物と 家具に、場所ごとに ちがう くすみと 木目を つける。grain＝木目（m あたり）
 export const wear = { value: 1 }; // よごれの こさ（場面の ひるまだけ うすくする）
-export function aged(m, { grain = 0, k = 0.5 } = {}) {
-  m.onBeforeCompile = s => {
-    s.uniforms.uGrid = grid; s.uniforms.uWear = wear; s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
-      { vec4 q=vec4(transformed,1.); \n#ifdef USE_INSTANCING\n q=instanceMatrix*q; \n#endif\n vW=(modelMatrix*q).xyz; }`);
-    s.fragmentShader = 'varying vec3 vW; uniform float uWear;\n' + s.fragmentShader.replace('#include <common>', '#include <common>\n' + NOISE).replace('#include <color_fragment>', `#include <color_fragment>
-      { float a=noise3(vW*1.7+3.)*.6+noise3(vW*5.3)*.4; diffuseColor.rgb*=1.+uWear*${F2(k)}*(a-.5)*1.7; ${grain ? 'vec3 w=vW; float f=noise3(w*vec3(9.,60.,9.)+noise3(w*4.)*3.); float d=noise3(w*31.); diffuseColor.rgb*=.80+.28*f+.12*d;' : ''} }`);
+// bump＝でこぼこの 深さ（m・模様の 明るさから）、gloss＝つや（床に まどが うつる）、rough＝うつりこみの ぼけ
+// 建物と 道具の 質感。men＝素材の 番号（-1 なら 形の ほうの attribute men が 決める）、mix＝元の 絵に どれだけ 重ねるか、peel＝かべの はがれ
+export function aged(m, { k = 0.5, gloss: glosses = 0, rough = 1, men: kind = -1, peel: peels = 0 } = {}) {
+  const shiny = m.isMeshPhongMaterial;
+  m.onBeforeCompile = s => { const lite = grade.lite, peel = lite ? 0 : peels, gloss = lite ? 0 : glosses;
+    Object.assign(s.uniforms, { uGrid: grid, uWear: wear }, air, men); s.vertexShader = 'varying vec3 vW,vMen; attribute vec3 men;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      vMen=men; { vec4 q=vec4(transformed,1.); \n#ifdef USE_INSTANCING\n q=instanceMatrix*q; \n#endif\n vW=(modelMatrix*q).xyz; }`);
+    s.fragmentShader = 'varying vec3 vW; uniform float uWear;\n' + s.fragmentShader.replace('#include <common>', '#include <common>\n' + NOISE + HEAD + MEN_HEAD).replace('#include <color_fragment>', `#include <color_fragment>
+      int mk=int(${kind < 0 ? 'vMen.z' : kind.toFixed(1)}+.5); float mr=.55,mb=MEN_BUMP[mk],wax=1.; vec2 mu=vMen.xy/MEN_SIZE[mk],mn=vec2(0.);
+      { float layer=float(min(mk,${COUNT - 1})); if(mk==8) layer=2.; vec3 mc=texture(uMenC,vec3(mu,layer)).rgb*4.67,mt=vec3(.5); ${lite ? '' : 'mt=texture(uMenN,vec3(mu,layer)).xyz; mn=(mt.xy*2.-1.)*mb; mr=mix(.55,mt.z,uMen); if(mk==8) mr=.5;'} diffuseColor.rgb*=mix(vec3(1.),mc,MEN_COLOR[mk]*uMen);
+        float big=${lite ? 'noise3(vW*1.3+3.)' : 'noise3(vW*1.1+3.)*.6+noise3(vW*3.7)*.4'}; diffuseColor.rgb*=1.+uWear*${F2(k)}*(big-.5)*1.5; ${gloss ? 'wax=.45+.8*noise3(vW*vec3(2.3,1.,2.3)+11.)*(.55+.45*big);' : ''}
+        ${peel ? `float scar=noise3(vW*vec3(1.3,1.5,1.3)+7.)*.62+noise3(vW*4.9)*.26+noise3(vW*17.)*.12,hole=smoothstep(.715,.730,scar+.05*step(vW.y,1.)-.03)*step(.5,uWear)*uMen; if(hole>.001){ vec2 pu=vMen.xy/MEN_SIZE[3]; vec3 pc=texture(uMenC,vec3(pu,3.)).rgb,pn=texture(uMenN,vec3(pu,3.)).xyz; float rim=smoothstep(.700,.716,scar+.05*step(vW.y,1.)-.03)*(1.-hole); diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.35*rim),pc*vec3(1.9,1.72,1.45),hole); mn=mix(mn,(pn.xy*2.-1.)*1.3,hole); }` : ''} }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      ${lite ? '' : 'if(uMen>.5)'} ${lite ? '//' : ''} normal=menRaise(normal,-vViewPosition,mu,mn*faceDirection*min(1.,uFine+.3));`)
+      .replace('#include <lights_phong_fragment>', `#include <lights_phong_fragment>
+      { float ra=max(.22,mr); ra*=ra; material.specularShininess=clamp(2./(ra*ra)-2.,2.,160.); material.specularColor=mk==5?vec3(.20):vec3(mk==8?.05:.045); material.specularStrength=1.; }`)
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + AMBIENT)
+      .replace('#include <opaque_fragment>', `{ vec3 wn=inverseTransformDirection(normal,viewMatrix); outgoingLight+=diffuseColor.rgb*moonOn(vW,wn)*.318;
+        ${gloss ? `if(uFine>.5){ vec3 flat_=normalize(mix(wn,inverseTransformDirection(normalize(vNormal)*faceDirection,viewMatrix),.6)); outgoingLight+=shineOf(vW,flat_,${gloss.toFixed(3)}*wax*clamp(1.5-mr*1.6,.15,1.3),${rough.toFixed(3)}*(.6+mr)); }` : ''} }
+        #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'aged' + grain + k; return m;
+  m.customProgramCacheKey = () => ['aged', grade.lite, shiny, k, glosses, rough, kind, peels].join(); return m;
 }
 const F2 = v => v.toFixed(2);
 

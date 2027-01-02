@@ -22,7 +22,7 @@ export function floor4() {
   for (const d of S.decals.filter(d => d.kind === 'poster' && d.at[0] > 0)) thing('poster', [W - d.at[0] - d.w / 2, d.at[1] - d.h / 2, TH, W - d.at[0] + d.w / 2, d.at[1] + d.h / 2, TH + 0.01]);
 
   // ---- 西の はし：おりた ままの シャッター
-  for (let i = 0; i < 20; i++) box('plain', TH, i * 0.125, 0.3, TH + (i % 2 ? 0.05 : 0.035), (i + 1) * 0.125, 2.7, i % 2 ? C.steel : C.steelDark);
+  box('plain', TH, 0, 0.3, TH + 0.012, 2.5, 2.7, C.steelDark); const shutters = [{ x: TH + 0.045, n: 1, z0: 0.3, z1: 2.7, y1: 2.5 }]; // 形は builder.js の shutterGeo
   box('wall', LOW, 0, 0.3, TH, 2.5, 2.7); colliders.push([LOW, 0.3, TH + 0.06, 2.7]); thing('shutter4', [0, 0, 0.35, TH + 0.06, 2.45, 2.65]);
 
   // ---- 東の はし：来た 階だん（下へ）
@@ -42,7 +42,7 @@ export function floor4() {
   thing('lonely', [LONE.x - 0.2, 0, LONE.z - 0.325, LONE.x + 0.2, 0.74, LONE.z + 0.325]);
 
   return {
-    hides: S.hides.filter(x => x > 0).map(x => W - x), boxes, colliders, glass: S.glass.filter(b => inside(b[0], b[3])).map(flip), decals, desks, chairs, jars: [], doors, things, seals: [], lone: LONE,
+    shutters, hides: S.hides.filter(x => x > 0).map(x => W - x), boxes, colliders, glass: S.glass.filter(b => inside(b[0], b[3])).map(flip), decals, desks, chairs, jars: [], pipes: S.pipes.map(o => ({ ...o, a: [W - o.a[0], o.a[1], o.a[2]], b: [W - o.b[0], o.b[1], o.b[2]] })), monos: S.monos.filter(o => inside(o.at[0], o.at[0]) && !(o.at[0] > 9 && o.at[0] < 10)).map(o => ({ ...o, at: [W - o.at[0], o.at[1], o.at[2]], yaw: -(o.yaw || 0), ...(o.tilt ? { tilt: [o.tilt[0], o.tilt[1]] } : {}) })), doors, things, seals: [], lone: LONE,
     patches: S.patches.filter(p => p.x0 > 0 && p.x1 < W).map(p => ({ ...p, x0: W - p.x1, x1: W - p.x0, skew: -p.skew })),
     clocks: S.decals.filter(d => d.kind === 'clock' && d.at[0] > 0).map(d => [W - d.at[0], d.at[1], d.at[2]]),
     start: { x: 25.1, z: 1.5, yaw: Math.PI / 2 }, lamp: { x: 0.8, y: 2.5, z: 1.5, color: 0x7dffb4, power: 0.8, distance: 7 },

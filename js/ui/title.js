@@ -4,6 +4,7 @@ import { titleSvg } from './titleArt.js';
 import { make } from './closeup.js';
 import { zukanPage } from './zukan.js';
 import { createInstall } from './install.js';
+import { howto } from './renshu.js';
 import { loadSave, isClear, isEighth, loadSetting, storeSetting, SETTING } from '../core/save.js';
 
 const $ = id => document.getElementById(id);
@@ -47,6 +48,8 @@ export function createTitle({ touch, onStart, onChange, kept = () => false, zuka
   // 題の 画面から 図かんを 見る
   const look = page => { from = album; sheet.className = 'zsheet'; zukanPage(sheet, { zukan, page, go: look, note: false, scare: options.scare }, shut); sheet.hidden = false; };
   album.textContent = T.zukanTabs.ghosts; album.addEventListener('click', () => look('ghosts'));
+  // あそび方（絵の ついた 紙）
+  const how = $('howto'); how.textContent = T.howto; how.addEventListener('click', () => { const all = make('div', 'howall'); all.append(...howto(touch)); const close = make('button', 'slip', T.shut); close.id = 'sheetShut'; close.addEventListener('click', shut); show('asobi', T.howto, [all, close], how); });
   // ホーム画面に 入れる
   const install = createInstall(() => { put.hidden = resting || !install.can(); });
   put.textContent = T.install; put.addEventListener('click', () => { if (install.ask()) return; const close = make('button', 'slip', T.shut); close.id = 'sheetShut'; close.addEventListener('click', shut); show('how', T.installTitle, [...install.ways().map(s => make('p', 'step', s)), make('p', '', T.installFoot), close], put); });

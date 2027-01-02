@@ -38,6 +38,7 @@ export function createKit() {
     along(dir, at, t, h.a, h.a + f, h.y0, h.y1, 'plain', C.frame);
     along(dir, at, t, h.b - f, h.b, h.y0, h.y1, 'plain', C.frame);
     along(dir, at, t * 0.7, mid - f / 2, mid + f / 2, h.y0, h.y1, 'plain', C.frame);
+    for (const [p, q, o] of [[h.a + f, mid - f / 2, 0.016], [mid + f / 2, h.b - f, -0.016]]) { const e = 0.032, d = 0.014; for (const [u, v] of [[p, p + e], [q - e, q]]) along(dir, at + o, d, u, v, h.y0 + 0.04, h.y1 - f, 'plain', C.steel); for (const [u, v] of [[h.y0 + 0.04, h.y0 + 0.04 + e], [h.y1 - f - e, h.y1 - f]]) along(dir, at + o, d, p + e, q - e, u, v, 'plain', C.steel); } // ガラス戸の わく
     glass.push(dir === 'x' ? [h.a, h.y0, at - 0.004, h.b, h.y1, at + 0.004] : [at - 0.004, h.y0, h.a, at + 0.004, h.y1, h.b]);
   }
   function doorFrame(dir, at, h) { // 内がわへ 少し 出す（かべの 切り口と 同じ 面に すると、ちらちらする）
@@ -49,8 +50,10 @@ export function createKit() {
   function slideDoor(id, a, b, slide, lock) {
     const z0 = TH + 0.022, z1 = z0 + 0.035, parts = [];
     const add = (x0, y0, z, x1, y1, zz, c) => parts.push({ b: [x0, y0, z, x1, y1, zz], c });
-    add(a, 0.02, z0, b, 2.0, z1, C.door);
-    for (const [n, f] of [[z1, z1 + 0.004], [z0 - 0.004, z0]]) { add(a + 0.2, 1.15, n, b - 0.2, 1.75, f, 0x2a3448); add(a + 0.2, 0.2, n, b - 0.2, 0.95, f, C.wood); }
+    const zm = (z0 + z1) / 2, e = 0.13; // わく・ガラス・下の 板（おくに ひっこむ）
+    for (const [p, q] of [[a, a + e], [b - e, b]]) add(p, 0.02, z0, q, 2.0, z1, C.door); for (const [p, q] of [[0.02, 0.2], [0.93, 1.1], [1.84, 2.0]]) add(a + e, p, z0, b - e, q, z1, C.door);
+    add(a + e, 0.2, zm - 0.008, b - e, 0.93, zm + 0.008, C.wood); for (let k = 1; k < 4; k++) { const x = a + e + (b - a - 2 * e) * k / 4; add(x - 0.007, 0.2, zm - 0.012, x + 0.007, 0.93, zm + 0.012, C.woodDark); }
+    add(a + e, 1.1, zm - 0.004, b - e, 1.84, zm + 0.004, 0x2a3448); add((a + b) / 2 - 0.011, 1.1, zm - 0.012, (a + b) / 2 + 0.011, 1.84, zm + 0.012, C.door); add(a + e, 1.46, zm - 0.012, b - e, 1.482, zm + 0.012, C.door);
     const hx = slide > 0 ? a + 0.07 : b - 0.12; // ひき手
     add(hx, 0.85, z1, hx + 0.05, 1.08, z1 + 0.006, 0x3b2a1c); add(hx, 0.85, z0 - 0.006, hx + 0.05, 1.08, z0, 0x3b2a1c);
     doors.push({ id, axis: 'x', leaves: [{ parts, slide }], lock, closed: [a, -TH, b, z1] });
@@ -63,8 +66,9 @@ export function createKit() {
   function doubleDoor(id, at, dir, lock, more = {}) {
     const leaf = (a, b, slide) => {
       const n = at + dir * (TH + 0.022), f = n + dir * 0.035, e = slide < 0 ? b : a, s = Math.sign(slide) * 0.02, parts = [], put = (x0, y0, z0, x1, y1, z1, c) => parts.push({ b: [Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1)], c });
-      put(n, 0.02, a, f, 2.03, b, C.door);
-      for (const [p, q] of [[f, f + dir * 0.004], [n - dir * 0.004, n]]) { put(p, 1.15, a + 0.13, q, 1.75, b - 0.13, 0x2a3448); put(p, 0.2, a + 0.13, q, 0.95, b - 0.13, C.wood); put(p, 0.02, e, q, 2.03, e + s, C.woodDark); }
+      const m = (n + f) / 2, w = 0.11; for (const [p, q] of [[a, a + w], [b - w, b]]) put(n, 0.02, p, f, 2.03, q, C.door); for (const [p, q] of [[0.02, 0.2], [0.95, 1.12], [1.84, 2.03]]) put(n, p, a + w, f, q, b - w, C.door);
+      put(m - 0.008, 0.2, a + w, m + 0.008, 0.95, b - w, C.wood); put(m - 0.012, 0.2, (a + b) / 2 - 0.007, m + 0.012, 0.95, (a + b) / 2 + 0.007, C.woodDark); put(m - 0.004, 1.12, a + w, m + 0.004, 1.84, b - w, 0x2a3448); put(m - 0.012, 1.47, a + w, m + 0.012, 1.492, b - w, C.door);
+      for (const [p, q] of [[f, f + dir * 0.004], [n - dir * 0.004, n]]) put(p, 0.02, e, q, 2.03, e + s, C.woodDark);
       thing('door', [Math.min(at - dir * TH, f), 0, a, Math.max(at - dir * TH, f), 2.05, b], { door: id, slide }); return { parts, slide };
     };
     doors.push({ id, axis: 'z', leaves: [leaf(0.8, 1.5, -0.68), leaf(1.5, 2.2, 0.68)], lock, closed: [at - TH - 0.06, 0.8, at + TH + 0.06, 2.2], ...more });

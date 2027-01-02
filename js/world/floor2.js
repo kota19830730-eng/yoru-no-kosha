@@ -1,5 +1,6 @@
 // 2階の データ。東の 階だんから 来て、西の とびらから 1階へ。北がわに 美術室（P）と 図書室（L）。
 import { T } from '../text/ja.js';
+import { OKI } from './okimono.js';
 import { createKit, H, TH, C } from './kit.js';
 import { SHELVES } from '../mysteries/shelf.js';
 import { nazoOf } from '../mysteries/nazo.js';
@@ -33,7 +34,7 @@ export function floor2(hard, back, up, nazo = nazoOf()) {
   shut(X1 - TH, -1); thing('upstairs', [X1 - TH - 0.06, 0, 0.8, X1 - TH, 2.05, 2.2]);
   shut(X0 + TH, 1); decals.push({ kind: 'sign', w: 0.7, h: 0.28, at: [X0 + TH + 0.02, 2.35, 1.5], n: '+x', text: T.signDown1 });
   // しょうかき・はり紙・部屋の 名ふだ
-  solid([11.4, 0, 0.1, 11.58, 0.5, 0.26], C.red); box('plain', 11.45, 0.5, 0.14, 11.53, 0.6, 0.22, 0x22252b); thing('fire', [11.4, 0, 0.1, 11.58, 0.6, 0.26]);
+  colliders.push([11.36, 0.1, 11.62, 0.4]); thing('fire', [11.36, 0, 0.1, 11.62, 0.6, 0.4]);
   for (const [x, text, color] of [[13.6, T.posterQuiet, '#5f7f8a'], [3.2, T.posterEyes, '#a8573f']]) { decals.push({ kind: 'poster', w: 0.55, h: 0.75, at: [x, 1.6, TH + 0.006], n: '+z', text, color }); thing('poster', [x - 0.275, 1.225, TH, x + 0.275, 1.975, TH + 0.01]); }
   for (const [x, text] of [[8, T.signArt], [22, T.signLibrary]]) { box('plain', x - 0.02, 2.3, TH, x + 0.02, 2.52, 0.62, C.cream); for (const n of ['+x', '-x']) decals.push({ kind: 'sign', w: 0.5, h: 0.2, at: [x + (n === '+x' ? 0.026 : -0.026), 2.41, 0.345], n, text }); }
 
@@ -70,8 +71,9 @@ export function floor2(hard, back, up, nazo = nazoOf()) {
   thing('bookshelf', [11.88, 0, -4.2, 12.06, 2.05, -2.9]);
   // ふつうの 本だな
   const caseAt = (x0, x1, z0, z1, sides, seed) => {
-    solid([x0, 0, z0, x1, 1.98, z1], C.woodDark); box('plain', x0 - 0.02, 1.98, z0 - 0.02, x1 + 0.02, 2.02, z1 + 0.02, C.wood); thing('bookcase', [x0, 0, z0, x1, 2, z1]);
-    sides.forEach((n, i) => decals.push({ kind: 'books', w: z1 - z0 - 0.06, h: 1.9, at: [n === '+x' ? x1 + 0.006 : x0 - 0.006, 1.0, (z0 + z1) / 2], n, seed: seed + i }));
+    colliders.push([x0, z0, x1, z1]); const two = sides.length > 1, mid = two ? (x0 + x1) / 2 : sides[0] === '+x' ? x0 + 0.02 : x1 - 0.02; box('plain', mid - 0.012, 0, z0, mid + 0.012, 1.98, z1, C.woodDark); for (const z of [z0, (z0 + z1) / 2 - 0.0125, z1 - 0.025]) box('plain', x0, 0, z, x1, 1.98, z + 0.025, C.wood); box('plain', x0 + 0.01, 0, z0 + 0.01, x1 - 0.01, 0.055, z1 - 0.01, C.woodDark); for (let k = 0; k < 4; k++) box('plain', x0, 0.055 + k * 0.475, z0 + 0.02, x1, 0.08 + k * 0.475, z1 - 0.02, C.wood); // わく・たな・まん中の いた
+    box('plain', x0 - 0.02, 1.98, z0 - 0.02, x1 + 0.02, 2.02, z1 + 0.02, C.wood); thing('bookcase', [x0, 0, z0, x1, 2, z1]);
+    sides.forEach((n, i) => { for (const q of [0, 1]) decals.push({ kind: 'books', w: (z1 - z0) / 2 - 0.05, h: 1.9, at: [n === '+x' ? x1 : x0, 1.005, z0 + (z1 - z0) * (q ? 0.75 : 0.25)], n, seed: seed * 3 + i * 2 + q, deep: two ? (x1 - x0) / 2 - 0.012 : x1 - x0 - 0.04 }); });
   };
   [14.7, 16.9, 19.1].forEach((x, i) => caseAt(x - 0.25, x + 0.25, -6.0, -2.3, ['+x', '-x'], 11 + i * 2));
   caseAt(23.55, L.x + L.w - TH, -6.4, -2.0, ['-x'], 31);
@@ -104,7 +106,8 @@ export function floor2(hard, back, up, nazo = nazoOf()) {
 
   thing('statue', [3.14, 0, 2.14, 3.46, 1.62, 2.46]); // うごくので mysteries/frights.js が 場所を かきかえる
 
-  return { ...kit, leaf, maigo, faces, busts, slot, orbAt: [11.0, 1.2, -3.55], statue: [3.3, 2.3],
+  colliders.push(...OKI[2].solid);
+  return { monos: OKI[2].list, ...kit, leaf, maigo, faces, busts, slot, orbAt: [11.0, 1.2, -3.55], statue: [3.3, 2.3],
     seals: [[TH + 0.075, 1.5, 1.15], [TH + 0.075, 1.5, 1.85]], sealTurn: Math.PI / 2,
     start: { x: 25.1, z: 1.5, yaw: Math.PI / 2 }, arrive: { 1: { x: 0.9, z: 1.5, yaw: -Math.PI / 2 } }, lamp: { x: 0.9, y: 2.4, z: 1.5, color: 0x7dffb4, power: 0.8, distance: 7 },
     places: { hallEast: [25, 1.5], hallWest: [0.6, 1.5], art: [8.9, -0.8], artFaces: [3.6, -3.5], library: [22.9, -0.8], shelfFront: [13.2, -3.5], aisle1: [15.8, -4.6], aisle3: [21.4, -5], secret: [11.0, -3.55], beyond: [-1.5, 1.5] },

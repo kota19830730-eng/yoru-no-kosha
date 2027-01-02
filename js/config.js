@@ -39,11 +39,13 @@ export const CFG = {
   utsuroi: { times: { 3: 4, 2: 3, 1: 2 }, see: 5, look: 0.5, hidden: 0.35, away: 1.6, gap: 12, ajar: 0.34 },
   fog: { color: 0x070b17, density: 0.085 },
   light: {
-    sky: 0x5a78b8, ground: 0x3a3c50, ambient: 1.2,
-    torchColor: 0xffe9c4, torch: 10, torchDistance: 22, torchAngle: 30 * deg, torchPenumbra: 0.75, torchDecay: 0.85, torchFollow: 20,
+    sky: 0x5a78b8, ground: 0x3a3c50, ambient: 1.72,
+    torchColor: 0xffe9c4, torch: 10.5, torchDistance: 24, torchAngle: 33 * deg, torchPenumbra: 0.75, torchDecay: 0.5, torchFollow: 20,
     nearColor: 0xbfd0ff, near: 0.9, nearDistance: 5
   },
   // ライト明るめ：いつもの 何倍か（fog は こさ）
   bright: { ambient: 1.9, torch: 1.5, near: 2, fog: 0.6 },
-  quality: { steps: [1.5, 1, 0.75], lowFps: 28, checkSeconds: 3 }
+  // 重い ときに 1だんずつ 下げる。ratio＝こまかさ、finish＝にじみと 色の しあげ、fine＝でこぼこ・うつりこみ・光の すじ
+  quality: { steps: [{ ratio: 1.5, finish: 1, fine: 1 }, { ratio: 1.25, finish: 0, fine: 1 }, { ratio: 1.25, finish: 0, fine: 0 }, { ratio: 1, finish: 0, fine: 0 }, { ratio: 0.75, finish: 0, fine: 0 }], lowFps: 28, // 質感や 仕上げを やめる 目やすは 高め（なめらかに 動く ほうが だいじ）
+    fineFps: 42, checkSeconds: 3 }
 };

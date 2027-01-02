@@ -29,3 +29,6 @@ export const SETTING = { scare: true, bright: false, speed: 1, sound: true };
 export function loadSetting() { try { const s = JSON.parse(localStorage.getItem(SET)); if (!s) return null; const o = { ...SETTING }; for (const k in o) if (typeof s[k] === typeof o[k]) o[k] = s[k]; o.speed = [0, 1, 2].includes(o.speed) ? o.speed : 1; return o; } catch (e) { return null; } }
 export function storeSetting(o) { try { localStorage.setItem(SET, JSON.stringify(o)); } catch (e) { /* そのときだけ */ } }
 export function storeSave(floor, carry) { try { localStorage.setItem(KEY, JSON.stringify({ floor, ...carry })); } catch (e) { /* ためられなくても あそべる */ } }
+// れんしゅうで おぼえた こと
+export function loadKnown() { try { const a = JSON.parse(localStorage.getItem('yoru-renshu')); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+export function storeKnown(list) { try { localStorage.setItem('yoru-renshu', JSON.stringify(list)); } catch (e) { /* のこせなくても 遊べる */ } }

@@ -56,7 +56,7 @@ K.coat = (x, y, z) => { const m = abs(x); let d = legs(m, y, z, 0.2); d = join(d
   const t = top(x, y, z, { hem: 0.62, long: 1, fat: 0.014, s: 15 }); d = join(d, t, 0.012); d = join(d, neck(x, y, z), 0.004); d = join(d, max(abs(hypot(x, (z + 0.006) / 0.9) - 0.055) - 0.0075, abs(y - 1.018 + z * 0.3) - 0.014), 0.005);
   const w = hypot(x, (z + 0.004) / 0.78) - R(y); d = join(d, max(abs(w - 0.004) - 0.0055, abs(m - 0.082) - 0.04, abs(y - 0.55) - 0.045, -z), 0.004); return d; };
 // 当番の ぼうし：ふくらんで、ふちは ゴムで ちぢむ
-K.lunch = (x, y, z) => { const a = atan2(x, z + 0.014), Y = y - 0.066; let d = ell(x, y, z, 0, 0.082, -0.03, 0.123, 0.084, 0.133) - 0.0045 * step(0.09, 0.02, Y) * sin(a * 17) - 0.004 * crease(x, y, z, 5); const rim = 0.046 + (z < 0 ? z * 0.3 : z * 0.05); d = join(max(d, rim + 0.012 - y), max(ell(x, y, z, 0, 0.04, -0.013, 0.1, 0.115, 0.111) - 0.0014 * sin(a * 26), rim - y, y - rim - 0.02), 0.012); return max(d, -max(ell(x, y, z, 0, 0.044, -0.014, 0.0945, 0.095, 0.104), 0)); };
+K.lunch = (x, y, z) => { x /= 1.04; z /= 1.035; const a = atan2(x, z + 0.014), Y = y - 0.066; let d = ell(x, y, z, 0, 0.082, -0.03, 0.123, 0.084, 0.133) - 0.0045 * step(0.09, 0.02, Y) * sin(a * 17) - 0.004 * crease(x, y, z, 5); const rim = 0.046 + (z < 0 ? z * 0.3 : z * 0.05); d = join(max(d, rim + 0.012 - y), max(ell(x, y, z, 0, 0.04, -0.013, 0.1, 0.115, 0.111) - 0.0014 * sin(a * 26), rim - y, y - rim - 0.02), 0.012); return max(d, -max(ell(x, y, z, 0, 0.044, -0.014, 0.0945, 0.095, 0.104), 0)); };
 // ガーゼの マスク（はなから あごまで）と 耳の ひも
 K.mask = (x, y, z) => { const m = abs(x), f = join(kidFace(false)(x, y, z), ell(x, y, z, 0, -0.045, 0.062, 0.03, 0.035, 0.03), 0.03) - 0.007, u = y + 0.047; let d = max(abs(f) - 0.0034 - 0.0012 * step(0.0018, 0, abs((u + 1) % 0.0165 - 0.008)), hypot(max(0, m - 0.041), max(0, abs(u) - 0.026)) - 0.008, 0.02 - z); for (const v of [-1, 1]) d = min(d, path(m, y, z, [[0.047, -0.047 + v * 0.026, 0.058, 0.0019], [0.075, -0.022 + v * 0.02, 0.025, 0.0018], [0.0885, -0.006 + v * 0.017, -0.004, 0.0018], [0.09, 0.0, -0.017, 0.0018]], 0.003)); return d; };
 
@@ -66,79 +66,115 @@ K.bag = (x, y, z) => { const m = abs(x), Y = y - 0.815, cz = -0.163;
   const fold = 0.0022 * step(0.085, 0.1, m); const lid = (() => { const yy = y - 0.818, a = box(x, yy, z, 0, 0.0, cz - 0.0665, 0.113, 0.123, 0.0045, 0.004), corner = hypot(max(0, m - 0.063), min(0, yy + 0.073)) - 0.05, b = max(abs(hypot((z - cz) / 1.0, (yy - 0.082) * 1.35) - 0.0655) - 0.0045, m - 0.113, 0.082 - yy); return min(max(a, corner), b); })(); d = min(d, lid - fold * 0);
   d = join(d, max(abs(hypot(max(0, m - 0.06), min(0, Y + 0.073)) - 0.0485) - 0.0018, abs(z - cz + 0.071) - 0.0022, y - 0.9), 0.0015); d = min(d, box(x, y, z, 0, 0.713, cz - 0.073, 0.017, 0.011, 0.005, 0.003)); // ふちの ぬい目・とめ金
   d = min(d, hypot(hypot(m - 0.113, y - 0.86) - 0.011, z - cz) - 0.0024, cap(m, y, z, [0.108, 0.872, cz], [0.116, 0.872, cz], 0.006)); d = min(d, path(x, y, z, [[-0.024, 0.935, cz + 0.045, 0.005], [-0.018, 0.965, cz + 0.045, 0.005], [0.018, 0.965, cz + 0.045, 0.005], [0.024, 0.935, cz + 0.045, 0.005]], 0.004));
-  const sh = min(round(x, y, z + 0.004, RT(0.006), 0.7), cap(m, y, z, [0.03, 1.0, -0.004], [SH[0], 0.983, -0.002], 0.042, 0.045)), shell = abs(sh - 0.006) - 0.0048, w = 0.0175 - 0.005 * step(0.9, 0.8, y); const c = 0.079 + 0.004 * step(0.96, 0.86, y) + 0.05 * step(0.82, 0.73, y) ** 2; let s = max(shell, abs(m - c) - w, 0.735 - y, z < -0.09 ? 1 : -1); s = min(s, max(abs(round(x, y, z + 0.004, RT(0.006), 0.7) - 0.006) - 0.004, abs(y - 0.748 + (z < 0 ? z * 0.25 : 0)) - 0.0085, 0.108 - m, -0.12 - z));
+  const sh = min(round(x, y, z + 0.004, RT(0.006), 0.7), cap(m, y, z, [0.03, 1.0, -0.004], [SH[0], 0.983, -0.002], 0.042, 0.045)), w = 0.0175 - 0.005 * step(0.9, 0.8, y); const c = 0.079 + 0.004 * step(0.96, 0.86, y) + 0.05 * step(0.82, 0.73, y) ** 2; const rise = 0.0075 * step(0.9, 0.95, y) * step(-0.05, 0, z); /* えりの 上を とおる */ let s = max(abs(sh - 0.006 - rise) - 0.0048 - rise * 0.45, abs(m - c) - w, 0.735 - y, z < -0.09 ? 1 : -1); s = min(s, max(abs(round(x, y, z + 0.004, RT(0.006), 0.7) - 0.006) - 0.004, abs(y - 0.748 + (z < 0 ? z * 0.25 : 0)) - 0.0085, 0.108 - m, -0.12 - z));
   return min(d, s); };
 
-// ---- 顔。open＝口を あけて わらう
-// りんかく：高さごとの 半分の はば・まえ・うしろ。目から 上が いちばん 広く、あごへ まるく 細くなる（たまご形）。うしろは 耳の 下から あごさきへ ななめに 上がる
-const WIDE = [[-0.0955, 0.02], [-0.091, 0.031], [-0.083, 0.042], [-0.07, 0.0535], [-0.053, 0.064], [-0.033, 0.0715], [-0.01, 0.0775], [0.02, 0.0815], [0.05, 0.08]];
-const FRONT = [[-0.0955, 0.062], [-0.085, 0.0685], [-0.065, 0.074], [-0.04, 0.078], [-0.01, 0.08], [0.05, 0.08]];
-const BACK = [[-0.0955, 0.036], [-0.085, 0.022], [-0.07, 0.004], [-0.05, -0.018], [-0.03, -0.045], [0, -0.075], [0.05, -0.09]];
+// ---- 顔。open＝口を あけて わらう。アニメ映画の 子どものように：目は 大きく 低い 所に、はなは 小さく、ほおから あごへ まるく
+// りんかく：高さごとの 半分の はば・まえ・うしろ
+const WIDE = [[-0.0935, 0.014], [-0.089, 0.029], [-0.081, 0.0425], [-0.069, 0.0565], [-0.053, 0.0685], [-0.034, 0.0768], [-0.01, 0.0815], [0.02, 0.084], [0.05, 0.083]];
+const FRONT = [[-0.0935, 0.057], [-0.084, 0.067], [-0.066, 0.0755], [-0.045, 0.0795], [-0.02, 0.0795], [0.01, 0.081], [0.05, 0.082]];
+const BACK = [[-0.0935, 0.034], [-0.085, 0.02], [-0.07, 0.002], [-0.05, -0.02], [-0.03, -0.047], [0, -0.077], [0.05, -0.092]];
+// 目：まん中・半分の はば・上の まぶた・下の まぶた（kid.js の 色ぬりと 同じ 数字）
+const EX = 0.0385, EY = -0.0125, EW = 0.0235, lidUp = e => 0.0182 * (1 - abs(e) ** 2.5) + 0.0016 * e, lidLo = e => -0.0148 * (1 - abs(e) ** 2.9) + 0.0016 * e;
+const MY = -0.0615; // 口の 高さ
 const kidFace = open => (x, y, z) => {
   const m = abs(x), w0 = curve(WIDE, y), f0 = curve(FRONT, y), b0 = curve(BACK, y), D0 = (f0 - b0) / 2;
-  let d = join(ell(x, y, z, 0, 0.034, -0.012, 0.0835, 0.086, 0.094), max((hypot(x / w0, (z - (f0 + b0) / 2) / D0) - 1) * min(w0, D0) * 0.8, -0.0955 - y, y - 0.05), 0.022); d = join(d, ell(m, y, z, 0.034, -0.037, 0.049, 0.021, 0.02, 0.0215), 0.03); d = join(d, ell(x, y, z, 0, -0.08, 0.053, 0.019, 0.013, 0.0155), 0.03);
-  d = cut(d, ell(m, y, z, 0.036, -0.006, 0.105, 0.027, 0.016, 0.0235), 0.024); // 目の くぼみ
-  const ball = hypot(m - 0.0355, y + 0.009, (z - 0.0585)) - 0.0245; d = join(d, ball, 0.007);
-  const ex = (m - 0.0355) / 0.0195, lid = 0.0122 * (1 - ex * ex) - 0.009 + 0.0016 + 0.0012 * ex; if (abs(ex) < 1.15) d = join(d, max(ball - 0.0019, abs(y - lid - 0.0035) - 0.0032), 0.0035); // まぶた
-  d = join(d, cap(x, y, z, [0, -0.002, 0.079], [0, -0.024, 0.0885], 0.0052, 0.0062), 0.016); d = join(d, ell(x, y, z, 0, -0.0275, 0.0905, 0.0082, 0.0068, 0.0082), 0.008); d = join(d, ell(m, y, z, 0.0082, -0.0305, 0.0845, 0.0052, 0.0046, 0.0068), 0.006); d = cut(d, ell(m, y, z, 0.0042, -0.0347, 0.091, 0.0024, 0.0017, 0.004), 0.002);
-  const c = -0.0565 + x * x * (open ? 9 : 8), w = open ? 0.022 : 0.021; d = join(d, ell(x, y, z, 0, -0.057, 0.066, 0.026, 0.018, 0.0195), 0.02);
-  if (open) { d = join(d, ell(x, y, z, 0, c + 0.0035, 0.081, w, 0.0038, 0.0065), 0.007); d = join(d, ell(x, y, z, 0, -0.0745 + x * x * 14, 0.0765, 0.0165, 0.0042, 0.0065), 0.007); d = cut(d, max((hypot(x / 0.0205, max(0, c - 0.001 - y) / 0.0165) - 1) * 0.012, y - c, 0.066 - z), 0.0025); const tz = 0.0785 - x * x * 14; d = min(d, box(x, y, z, 0, c - 0.0025, tz, 0.0165, 0.0032, 0.0022, 0.001)); }
-  else { d = join(d, ell(x, y, z, 0, c + 0.0036, 0.0795, w * 0.9, 0.0036, 0.0085), 0.006); d = join(d, ell(x, y, z, 0, c - 0.0048, 0.0785, w * 0.68, 0.0045, 0.0085), 0.006); d = cut(d, max(abs(y - c) - 0.0009, abs(x) - w, 0.06 - z), 0.0022); }
-  d = join(d, cut(ell(m - z * 0.12, y, z, 0.082, -0.006, -0.007, 0.0085, 0.0265, 0.0165), join(ell(m, y, z, 0.093, -0.001, -0.002, 0.007, 0.017, 0.009), ell(m, y, z, 0.092, -0.013, 0.002, 0.006, 0.008, 0.006), 0.004), 0.004), 0.007);
-  return join(d, cap(x, y, z, [0, -0.045, -0.03], [0, -0.15, -0.018], 0.0355, 0.0345), 0.014);
+  let d = join(ell(x, y, z, 0, 0.036, -0.012, 0.0862, 0.0875, 0.0955), max((hypot(x / w0, (z - (f0 + b0) / 2) / D0) - 1) * min(w0, D0) * 0.8, -0.0935 - y, y - 0.05), 0.026);
+  d = join(d, ell(m, y, z, 0.038, -0.043, 0.047, 0.026, 0.0235, 0.0265), 0.036); d = join(d, ell(x, y, z, 0, -0.08, 0.051, 0.018, 0.0125, 0.0155), 0.032); // ほお・あご
+  d = cut(d, ell(m, y, z, 0.04, -0.008, 0.112, 0.033, 0.021, 0.0285), 0.03); // 目の まわりを ゆるく くぼませる
+  const e = (m - EX) / EW, v = y - EY, ball = hypot((m - EX) * 0.94, v * 0.97, z - 0.0405) - 0.0382; d = join(d, ball, 0.006);
+  { const q = abs(e) < 1 ? max(v - lidUp(e), lidLo(e) - v) : hypot((abs(e) - 1) * EW, v) + 0.0002, h = step(-0.0006, 0.0012, q) * step(0.0125, 0.0025, q); d = join(d, ball - 0.0021 * h, 0.0015); } // まぶたの あつみ
+  d = join(d, cap(x, y, z, [0, -0.004, 0.0765], [0, -0.03, 0.0845], 0.0042, 0.005), 0.02); d = join(d, ell(x, y, z, 0, -0.0335, 0.0868, 0.0072, 0.006, 0.0072), 0.011); d = join(d, ell(m, y, z, 0.0068, -0.0362, 0.0818, 0.0042, 0.0036, 0.0052), 0.007); // 小さい はな
+  const c = MY + x * x * (open ? 9 : 8), w = open ? 0.023 : 0.0165; d = join(d, ell(x, y, z, 0, MY - 0.001, 0.065, 0.026, 0.017, 0.0175), 0.022);
+  if (open) { d = join(d, ell(x, y, z, 0, c + 0.0028, 0.0795, w, 0.0024, 0.0045), 0.007); d = join(d, ell(x, y, z, 0, MY - 0.0195 + x * x * 16, 0.0752, 0.0155, 0.003, 0.0045), 0.008); d = cut(d, max((hypot(x / 0.022, max(0, c - 0.001 - y) / 0.0172) - 1) * 0.012, y - c, 0.062 - z), 0.0022); const tz = 0.0755 - x * x * 14; d = min(d, box(x, y, z, 0, c - 0.0025, tz, 0.0172, 0.0032, 0.0022, 0.001)); }
+  else { d = join(d, ell(x, y, z, 0, c - 0.0052, 0.0782, w * 0.62, 0.003, 0.0042), 0.009); d = cut(d, max(abs(y - c) - 0.0005, abs(x) - w, 0.06 - z), 0.0026); }
+  d = join(d, cut(ell(m - z * 0.12, y, z, 0.0855, -0.014, -0.009, 0.0085, 0.0245, 0.016), join(ell(m, y, z, 0.097, -0.01, -0.004, 0.007, 0.0155, 0.009), ell(m, y, z, 0.096, -0.021, 0.0, 0.006, 0.0075, 0.006), 0.004), 0.004), 0.007);
+  return join(d, cap(x, y, z, [0, -0.045, -0.03], [0, -0.15, -0.018], 0.0325, 0.0315), 0.016);
 };
 K.smile = kidFace(false); K.laugh = kidFace(true);
 
-// ---- かみ：頭に そわせた 毛たばを たくさん 重ねる
-const HR = [0.0905, 0.0925, 0.1], HC = [0, 0.034, -0.014], unit = v => { const l = hypot(...v); return v.map(c => c / l); }, rnd = i => { const s = sin(i * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
+// ---- かみ：頭に そわせた 大きな 毛たば。先が とがり、まん中が ふくらむ。うら側は 頭に うまって いるので、表は なだらかな うねりに なる
+const HR = [0.0945, 0.0955, 0.1035], HC = [0, 0.037, -0.014], unit = v => { const l = hypot(...v); return v.map(c => c / l); }, rnd = i => { const s = sin(i * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
 const onHead = (v, lift) => { const u = unit(v), k = 1 / hypot(u[0] / HR[0], u[1] / HR[1], u[2] / HR[2]); return HC.map((c, i) => c + u[i] * (k + lift)); };
-// a から b へ 頭の 上を はう 毛たば。w＝太さ、drop＝さきを 下へ のばす、out＝うき
-const lock = (a, b, { w = 0.013, n = 5, out = 0.002, drop = 0, tip = 0.1, end = 0, push = 0 } = {}) => { a = unit(a); b = unit(b); const p = []; for (let i = 0; i <= n; i++) { const t = i / n, v = a.map((c, k) => mix(c, b[k], t)), q = onHead(v, out + 0.004 * sin(t * PI)); q.push(w * (tip ? mix(0.75, 1, min(1, t * 2.5)) * (1 - (1 - tip) * t ** 1.8) : 1)); p.push(q); } if (drop) { const e = p[p.length - 1]; e[3] = max(e[3], w * 0.75); for (let i = 1; i <= 3; i++) { const t = i / 3; p.push([e[0] * (1 + push * t), e[1] - drop * t, e[2] * (1 - 0.1 * t) + end * t * t, w * (0.8 - 0.55 * t * t)]); } } return p; };
+// a から b へ 頭の 上を はう。w＝太さ、up＝どれだけ 表に 出るか（0〜1）、tip＝先の 太さ、bend＝よこへの しなり、hang＝先を 下へ のばす、away＝先の うき
+const lock = (a, b, { w = 0.02, up = 0.34, tip = 0.1, n = 7, bend = 0, hang = 0, away = 0, root = 0.7, inn = 0 } = {}) => {
+  a = unit(a); b = unit(b); const s = unit([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]), p = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, v = a.map((c, k) => mix(c, b[k], t) + s[k] * bend * sin(t * PI)), fall = hang ? 1 - 0.12 * t : t < 0.4 ? mix(root, 1, sin(t / 0.8 * PI)) : mix(1, tip, ((t - 0.4) / 0.6) ** 1.25), r = w * fall, q = onHead(v, r * (2 * up - 1) + away * t * t); q.push(r); p.push(q); }
+  if (hang) { const e = p[p.length - 1], o = unit([e[0] - HC[0], 0, e[2] - HC[2]]); for (let i = 1; i <= 5; i++) { const t = i / 5, k = away * t - inn * t * t; p.push([e[0] + o[0] * k, e[1] - hang * t, e[2] + o[2] * k, e[3] * mix(1, tip, t ** 2.4)]); } }
+  return p;
+};
+const flow = (pts, n = 9) => { const P = [], N = pts.length - 1; for (let i = 0; i <= n; i++) { const t = i / n * N, k = min(N - 1, Math.floor(t)), u = t - k, g = j => pts[max(0, min(N, j))], [a, b, c, d] = [g(k - 1), g(k), g(k + 1), g(k + 2)]; P.push(b.map((_, q) => max(q === 3 ? 0.0012 : -9, 0.5 * (2 * b[q] + (c[q] - a[q]) * u + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * u * u + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * u ** 3)))); } return P; }; // なめらかな 曲線に
 const bundle = L => { const S = L.map(p => { const c = [0, 1, 2].map(k => p.reduce((s, q) => s + q[k], 0) / p.length); return { p, c, r: max(...p.map(q => hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]) + q[3])) }; }); return (x, y, z, d, k) => { for (const { p, c, r } of S) { if (hypot(x - c[0], y - c[1], z - c[2]) - r > min(d + k, 0.02)) continue; d = join(d, path(x, y, z, p, 0.006), k); } return d; }; };
 const dir = (az, el) => [sin(az) * cos(el), sin(el), cos(az) * cos(el)]; // az 0＝まえ、el＝高さ（ラジアン）
 const scalp = (x, y, z, g, line) => max(ell(x, y, z, HC[0], HC[1], HC[2], HR[0] + g, HR[1] + g, HR[2] + g), line(x, y, z));
-const front = (x, y, z) => 0.074 - y - max(0, 0.04 - z) * 1.6; // はえぎわ：まえは 高く、うしろは 低く
-const strand = (x, y, z) => 0.0012 * (1 - abs(sin(atan2(x, z + 0.02) * 34 + sin(y * 22) * 1.2)) ** 0.6);
-const crown = [0.12, 0.95, -0.25];
-const short = (() => { const L = []; for (let i = 0; i < 22; i++) { const a = (i / 21 - 0.5) * 1.65, up = i % 2; L.push(lock(crown, dir(a + 0.13 + (rnd(i) - 0.5) * 0.16, (up ? 0.08 : -0.1) + rnd(i + 9) * 0.12 + abs(a) * 0.02), { w: 0.0125 + rnd(i + 3) * 0.004, out: (up ? 0.006 : 0.002) + rnd(i + 5) * 0.003, tip: 0.06 })); }
-  for (let i = 0; i < 46; i++) { const a = 0.85 + (i % 23) / 22 * (2 * PI - 1.7), low = abs(a - PI) < 1.3 ? -0.86 : -0.24, r = i > 22 ? 0.45 + rnd(i) * 0.4 : 0; L.push(lock(crown, dir(a + (rnd(i) - 0.5) * 0.16, low + r + rnd(i + 40) * 0.14), { w: 0.0135 + rnd(i + 2) * 0.004, out: i > 22 ? 0.007 : 0.002 })); } return bundle(L); })();
+const front = (x, y, z) => 0.078 - y - max(0, 0.045 - z) * 1.75; // はえぎわ：まえは 高く、うしろは 低く
+const KJ = 0.0016; // 毛たばの あいだの みぞ（小さいほど くっきり）
+// まえがみ：[向き, 先の 高さ, 太さ] の 列。from＝わけめ
+const fringe = (L, from, list, o = {}) => { for (const [a, e, w, b = 0] of list) L.push(lock(typeof from === 'function' ? from(a) : from, dir(a, e), { w, up: 0.36, tip: 0.07, bend: b, ...o })); };
+const whorl = [0.1, 0.94, -0.3];
 const HAIR = {};
-HAIR.short = (x, y, z) => short(x, y, z, scalp(x, y, z, 0.002, front), 0.0024) - strand(x, y, z);
-// ななめに ながす 短い かみ（わけめ＝左）
-const part = (() => { const L = [], c = [-0.42, 0.88, 0.1]; for (let j = 0; j < 22; j++) { const i = j / 21 * 11, a = -0.76 + i / 11 * 1.7; L.push(lock([-0.42 + i * 0.012, 0.86, 0.35 - i * 0.045], dir(a + 0.08, 0.12 - (a + 0.7) * 0.1 + rnd(i) * 0.12), { w: 0.0135, out: (j % 2 ? 0.007 : 0.003) + rnd(j + 4) * 0.002, tip: 0.08 })); }
-  for (let i = 0; i < 44; i++) { const a = 0.85 + (i % 22) / 21 * (2 * PI - 1.7), low = abs(a - PI) < 1.25 ? -0.8 : -0.2, r = i > 21 ? 0.42 + rnd(i) * 0.35 : 0; L.push(lock(c, dir(a + (rnd(i + 7) - 0.5) * 0.1, low + r + rnd(i + 60) * 0.1), { w: 0.0135, out: i > 21 ? 0.006 : 0.0015 })); } return bundle(L); })();
-HAIR.part = (x, y, z) => part(x, y, z, scalp(x, y, z, 0.002, front), 0.0024) - strand(x, y, z);
-const bangs = (L, n, w, el, off = 0) => { n = n * 2; for (let i = 0; i < n; i++) { const a = (i / (n - 1) - 0.5) * w * 1.06, up = i % 2; L.push(lock([sin(a) * 0.35, 0.88, 0.32], dir(a + (rnd(i + off) - 0.5) * 0.12, el + (up ? 0.07 : 0) + rnd(i + off + 11) * 0.06 - abs(a) * 0.12), { w: 0.0125 + rnd(i + off) * 0.003, out: (up ? 0.006 : 0.002) + rnd(i + off + 3) * 0.002, tip: 0.32 })); } };
-const bob = (() => { const L = []; bangs(L, 12, 1.5, -0.03); for (let i = 0; i < 34; i++) { const a = 0.82 + i / 33 * (2 * PI - 1.64); L.push(lock([sin(a) * 0.2, 0.95, cos(a) * 0.2 - 0.06], dir(a, -0.32 + (rnd(i) - 0.5) * 0.05), { w: 0.0165, out: 0.004 + rnd(i + 8) * 0.004, drop: 0.062 + rnd(i + 5) * 0.01, push: -0.1 })); } for (let i = 0; i < 14; i++) { const a = 1 + i / 13 * (2 * PI - 2); L.push(lock([0, 0.95, -0.1], dir(a, 0.2), { w: 0.014, out: 0.006 })); } return bundle(L); })();
-HAIR.bob = (x, y, z) => bob(x, y, z, scalp(x, y, z, 0.004, (x, y, z) => max(front(x, y, z), -0.05 - y)), 0.0026) - strand(x, y, z);
+// 短い かみ：つむじから 前へ ながれ、先が ふぞろいに とがる
+const short = (() => { const L = [], F = a => [0.1 + a * 0.2, 0.96, -0.02];
+  fringe(L, F, [[-0.94, -0.16, 0.022, 0.05], [-0.66, 0.02, 0.022, 0.12], [-0.36, -0.1, 0.028, 0.18], [-0.08, 0.08, 0.02, 0.16], [0.16, -0.06, 0.028, 0.18], [0.46, 0.08, 0.022, 0.12], [0.68, -0.08, 0.026, 0.1], [0.94, -0.12, 0.021, 0]], { tip: 0.05 });
+  fringe(L, F, [[-0.6, 0.13, 0.023, 0.16], [-0.24, 0.1, 0.021, 0.18], [0.22, 0.12, 0.024, 0.16], [0.52, 0.16, 0.019, 0.1]], { up: 0.56, tip: 0.05 });
+  fringe(L, F, [[-0.36, 0.34, 0.023, 0.16], [0.06, 0.3, 0.024, 0.16], [0.44, 0.36, 0.022, 0.1]], { up: 0.74, tip: 0.05 });
+  for (const s of [-1, 1]) { L.push(lock([s * 0.35, 0.9, -0.05], dir(s * 1.12, -0.3), { w: 0.02, tip: 0.06 }), lock([s * 0.35, 0.85, -0.15], dir(s * 1.44, -0.14), { w: 0.024, tip: 0.07 }), lock([s * 0.35, 0.85, -0.25], dir(s * 1.84, -0.34), { w: 0.026, tip: 0.08 }), lock([s * 0.3, 0.9, -0.1], dir(s * 1.26, 0.06), { w: 0.024, up: 0.58, tip: 0.05 }), lock([s * 0.3, 0.9, -0.2], dir(s * 1.66, 0.02), { w: 0.025, up: 0.6, tip: 0.05 })); }
+  for (let i = 0; i < 8; i++) { const a = PI + (i - 3.5) * 0.3; L.push(lock(whorl, dir(a, -0.9 + rnd(i) * 0.16 + abs(i - 3.5) * 0.05), { w: 0.022 + rnd(i + 7) * 0.008, tip: 0.07, n: 9 })); }
+  for (let i = 0; i < 7; i++) { const a = PI + (i - 3) * 0.44 + (rnd(i + 30) - 0.5) * 0.16; L.push(lock(whorl, dir(a + 0.1, -0.3 + rnd(i + 4) * 0.34), { w: 0.023 + rnd(i + 9) * 0.006, up: 0.56, tip: 0.05, bend: 0.1 })); }
+  for (const [a, e, w] of [[-1.3, 0.34, 0.025], [1.2, 0.3, 0.025], [-2.1, 0.36, 0.024], [2.3, 0.4, 0.026], [3.1, 0.32, 0.024]]) L.push(lock(whorl, dir(a, e), { w, up: 0.7, tip: 0.05, bend: 0.1 }));
+  for (const [a, e, h] of [[2.6, 0.86, 0.011], [3.5, 0.9, 0.009], [1.6, 0.9, 0.007]]) L.push(lock(whorl, dir(a, e), { w: 0.011, up: 0.8, tip: 0.1, away: h })); // つむじの はね毛
+  return bundle(L); })();
+HAIR.short = (x, y, z) => short(x, y, z, scalp(x, y, z, 0.001, front), KJ);
+// ななめに ながす かみ（わけめ＝左）
+const part = (() => { const L = [], P = [-0.44, 0.86, 0.16];
+  fringe(L, P, [[-1.02, -0.26, 0.023, -0.08], [-0.8, -0.04, 0.024, -0.08], [-0.58, 0.14, 0.021, -0.02], [-0.3, 0.18, 0.024, 0.12], [-0.06, 0.06, 0.025, 0.2], [0.22, 0.02, 0.027, 0.26], [0.5, -0.1, 0.028, 0.28], [0.76, -0.04, 0.022, 0.26], [0.98, -0.24, 0.024, 0.2]], { tip: 0.05 });
+  fringe(L, P, [[0.02, 0.28, 0.024, 0.24], [0.34, 0.2, 0.021, 0.28], [0.68, 0.14, 0.026, 0.26], [0.98, 0.02, 0.022, 0.2]], { up: 0.58, tip: 0.05 });
+  fringe(L, P, [[0.24, 0.42, 0.025, 0.2], [0.7, 0.36, 0.026, 0.2], [1.2, 0.26, 0.025, 0.14]], { up: 0.74, tip: 0.05 });
+  for (const s of [-1, 1]) L.push(lock([s * 0.35 - 0.1, 0.88, 0], dir(s * 1.14, -0.36), { w: 0.022, tip: 0.06 }), lock([s * 0.35 - 0.1, 0.85, -0.15], dir(s * 1.48, -0.18), { w: 0.025, tip: 0.08 }), lock([s * 0.3, 0.85, -0.25], dir(s * 1.88, -0.42), { w: 0.027, tip: 0.08 }), lock([s * 0.3 - 0.1, 0.9, -0.2], dir(s * 1.6, 0.05), { w: 0.026, up: 0.58, tip: 0.05 }));
+  for (let i = 0; i < 8; i++) { const a = PI + (i - 3.5) * 0.3; L.push(lock(whorl, dir(a, -0.9 + rnd(i + 20) * 0.14 + abs(i - 3.5) * 0.05), { w: 0.023 + rnd(i + 2) * 0.007, tip: 0.08, n: 9 })); } for (let i = 0; i < 6; i++) { const a = PI + (i - 2.5) * 0.5; L.push(lock(whorl, dir(a + 0.08, -0.3 + rnd(i + 24) * 0.3), { w: 0.026, up: 0.56, tip: 0.06, bend: 0.1 })); } return bundle(L); })();
+HAIR.part = (x, y, z) => part(x, y, z, scalp(x, y, z, 0.001, front), KJ);
+// 女の子の まえがみ：太い 毛たばと 細い 毛たばを まぜ、まゆの 上で かるく そろえる
+const bangs = (L, { el = 0, tip = 0.16, open = 0 } = {}) => {
+  for (const [a, e, w, b] of [[-0.98, -0.3, 0.022, -0.08], [-0.78, -0.1, 0.026, -0.1], [-0.56, -0.08, 0.026, -0.08], [-0.34, -0.07, 0.027, -0.05], [-0.1, -0.03, 0.022, -0.02], [0.08, -0.08, 0.027, 0.03], [0.31, -0.07, 0.027, 0.05], [0.54, -0.08, 0.026, 0.08], [0.78, -0.1, 0.026, 0.1], [1.0, -0.3, 0.022, 0.08]]) L.push(lock([a * 0.22, 0.94, 0.14], dir(a, el + e + open * max(0, 0.16 - abs(a))), { w, up: 0.34, tip, bend: b }));
+  for (const [a, e, w, b] of [[-0.62, 0.13, 0.028, -0.12], [-0.08, 0.12, 0.029, 0.08], [0.46, 0.14, 0.028, 0.12]]) L.push(lock([a * 0.18, 0.95, 0.12], dir(a, el + e), { w, up: 0.55, tip: 0.05, bend: b }));
+  for (const [a, e, w] of [[-0.34, 0.32, 0.022], [0.14, 0.3, 0.024], [0.6, 0.34, 0.021], [-0.8, 0.3, 0.022]]) L.push(lock([a * 0.16, 0.96, 0.06], dir(a, el + e), { w, up: 0.7, tip: 0.05 })); };
+const bob = (() => { const L = []; bangs(L, { el: -0.02, tip: 0.4 });
+  for (const s of [-1, 1]) L.push(lock([s * 0.2, 0.95, 0.06], dir(s * 1.02, -0.2), { w: 0.021, hang: 0.062, tip: 0.3, inn: 0.016, away: 0.003 }), lock([s * 0.25, 0.95, 0], dir(s * 1.28, -0.26), { w: 0.024, hang: 0.066, tip: 0.3, inn: 0.02, away: 0.006 }));
+  for (let i = 0; i < 12; i++) { const a = PI + (i - 5.5) * 0.285; L.push(lock([sin(a) * 0.18, 0.95, cos(a) * 0.18 - 0.08], dir(a, -0.34), { w: 0.0255, hang: 0.066 + rnd(i) * 0.008, tip: 0.32, inn: 0.024, away: 0.007 })); }
+  for (let i = 0; i < 9; i++) { const a = PI + (i - 4) * 0.46; L.push(lock([sin(a) * 0.1, 0.96, -0.08], dir(a + 0.05, 0.0), { w: 0.024, up: 0.42, tip: 0.1 })); } return bundle(L); })();
+HAIR.bob = (x, y, z) => bob(x, y, z, scalp(x, y, z, 0.003, (x, y, z) => max(front(x, y, z), -0.05 - y)), KJ);
 // むすんだ かみ。tie＝むすび目の 場所
 const TAIL = [0, 0.052, -0.119], TWIN = [0.094, -0.032, -0.045];
-const tail = (() => { const L = []; bangs(L, 11, 1.4, 0.0, 20); for (let i = 0; i < 40; i++) { const a = 0.6 + i / 39 * (2 * PI - 1.2), b = PI - abs(a - PI), el = 0.62 - 1.35 * step(0.55, 2.1, b) + 0.06 * rnd(i); L.push(lock(dir(a, el), [0, 0.12, -1], { w: 0.0125, out: 0.0015 + rnd(i + 4) * 0.002, tip: 0.7 })); } for (let i = 0; i < 12; i++) { const a = (i / 11 - 0.5) * 2; L.push(lock([sin(a), 0.55, cos(a) * 0.75], [0, 0.2, -1], { w: 0.014, out: 0.003 + rnd(i) * 0.002, tip: 0.7 })); }
-  for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * PI, r = i % 2 ? 0.015 : 0.024, c = cos(a), s = sin(a), e = 0.9 + rnd(i) * 0.2; L.push([[c * 0.007, 0.054 + s * 0.007, -0.116, 0.009], [c * r, 0.05 + s * r, -0.15, 0.0125], [c * r * 1.1, 0.0 + s * r * 0.5, -0.17 - 0.004 * s, 0.013], [c * r, -0.07 * e, -0.168 + s * 0.012, 0.0115], [c * r * 0.55 + 0.004, -0.135 * e, -0.15 + s * 0.008, 0.0035]]); } return bundle(L); })();
-HAIR.tail = (x, y, z) => tail(x, y, z, scalp(x, y, z, 0.002, front), 0.0024) - strand(x, y, z);
-const twin = (() => { const L = []; bangs(L, 11, 1.4, -0.02, 40); for (const s of [-1, 1]) { for (let i = 0; i < 26; i++) { const t = i / 25; L.push(lock(t < 0.5 ? [s * 0.03, 0.9 - t * 0.5, 0.45 - t * 2.6] : [s * 0.03, 0.72 - (t - 0.5) * 2.7, -0.85], [s * 1, -0.62, -0.32], { w: 0.0135, out: 0.0025 + rnd(i) * 0.002, tip: 0.6 })); } for (let i = 0; i < 7; i++) L.push(lock(dir(s * (0.72 + i * 0.1), 0.5 - i * 0.02), [s * 1, -0.6, -0.3], { w: 0.0125, out: 0.003, tip: 0.6 }));
-  for (let i = 0; i < 14; i++) { const a = i / 14 * 2 * PI, r = i % 2 ? 0.012 : 0.02, c = cos(a), q = sin(a), e = 0.88 + rnd(i + s * 9 + 20) * 0.22; L.push([[s * (0.096 + c * 0.005), -0.034 + q * 0.005, -0.046, 0.008], [s * (0.116 + c * r), -0.05, -0.048 + q * r, 0.0115], [s * (0.121 + c * r * 1.1), -0.1, -0.044 + q * r * 1.1, 0.012], [s * (0.116 + c * r * 0.9), -0.16 * e, -0.036 + q * r * 0.9, 0.0105], [s * (0.106 + c * r * 0.4), -0.215 * e, -0.03 + q * r * 0.4, 0.003]]); } } return bundle(L); })();
-HAIR.twin = (x, y, z) => cut(twin(x, y, z, scalp(x, y, z, 0.002, front), 0.0024) - strand(x, y, z), max(abs(x) - 0.0012, 0.03 - y, z - 0.03), 0.006);
+const side = (L, s, el = -0.38) => L.push(lock([s * 0.32, 0.9, 0.12], dir(s * 1.0, el), { w: 0.0125, up: 0.5, tip: 0.1, hang: 0.03, inn: 0.004, away: 0.002 })); // 耳の まえの ひとふさ
+const tail = (() => { const L = []; bangs(L, { el: 0.02, tip: 0.3 }); for (const s of [-1, 1]) side(L, s);
+  for (let i = 0; i < 16; i++) { const a = 0.84 + i / 15 * (2 * PI - 1.68), b = PI - abs(a - PI), el = 0.5 - 1.28 * step(0.6, 2.1, b); L.push(lock(dir(a, el), [0, 0.14, -1], { w: 0.023 + rnd(i) * 0.006, up: 0.25, tip: 0.5, root: 0.9, n: 8 })); }
+  for (let i = 0; i < 5; i++) { const a = (i / 4 - 0.5) * 1.6; L.push(lock([sin(a) * 0.9, 0.62, cos(a) * 0.5], [0, 0.22, -1], { w: 0.027, up: 0.3, tip: 0.5, n: 8 })); }
+  for (let i = 0; i < 8; i++) { const a = i / 8 * 2 * PI, r = i % 2 ? 0.011 : 0.021, c = cos(a), s = sin(a), e = 0.86 + rnd(i) * 0.26; L.push(flow([[c * 0.005, 0.054 + s * 0.005, -0.112, 0.009], [c * r * 0.9, 0.06 + s * r * 0.9, -0.146, 0.0155], [c * r * 1.2, 0.018 + s * r * 0.8, -0.18, 0.019], [c * r * 1.15, -0.05 * e, -0.186 + s * 0.014, 0.0175], [c * r * 0.9 + 0.003, -0.115 * e, -0.168 + s * 0.012, 0.0115], [c * r * 0.5 + 0.006, -0.17 * e, -0.142 + s * 0.006, 0.0018]], 12)); } return bundle(L); })();
+HAIR.tail = (x, y, z) => tail(x, y, z, scalp(x, y, z, 0.001, front), KJ);
+const twin = (() => { const L = []; bangs(L, { el: 0.0, tip: 0.34 }); for (const s of [-1, 1]) { side(L, s, -0.34);
+  for (let i = 0; i < 9; i++) { const t = i / 8; L.push(lock(t < 0.5 ? [s * 0.07, 0.9 - t * 0.5, 0.4 - t * 2.5] : [s * 0.07, 0.72 - (t - 0.5) * 2.7, -0.85], [s, -0.62, -0.32], { w: 0.026 + rnd(i) * 0.005, up: 0.26, tip: 0.5, root: 0.9, n: 8 })); } for (let i = 0; i < 3; i++) L.push(lock(dir(s * (0.78 + i * 0.16), 0.46 - i * 0.04), [s, -0.6, -0.3], { w: 0.022, up: 0.3, tip: 0.5 }));
+  for (let i = 0; i < 7; i++) { const a = i / 7 * 2 * PI, r = i % 2 ? 0.0095 : 0.0185, c = cos(a), q = sin(a), e = 0.88 + rnd(i + s * 9 + 20) * 0.24; L.push(flow([[s * (0.095 + c * 0.005), -0.034 + q * 0.005, -0.046, 0.008], [s * (0.118 + c * r * 0.9), -0.046, -0.048 + q * r * 0.9, 0.0135], [s * (0.133 + c * r * 1.2), -0.088, -0.046 + q * r * 1.2, 0.0175], [s * (0.13 + c * r * 1.15), -0.145 * e, -0.038 + q * r * 1.15, 0.0155], [s * (0.117 + c * r * 0.8), -0.205 * e, -0.03 + q * r * 0.8, 0.0095], [s * (0.102 + c * r * 0.4), -0.252 * e, -0.024 + q * r * 0.4, 0.0016]], 12)); } } return bundle(L); })();
+HAIR.twin = (x, y, z) => cut(twin(x, y, z, scalp(x, y, z, 0.001, front), KJ), max(abs(x) - 0.0009, 0.03 - y, z - 0.03), 0.005);
 // ぼうし（つばは まえ・ぬい目）と、下から 見える かみ
-const capHair = (() => { const L = []; for (let i = 0; i < 30; i++) { const a = 0.8 + i / 29 * (2 * PI - 1.6), low = abs(a - PI) < 1.25 ? -0.8 : -0.16; L.push(lock(dir(a, 0.04), dir(a + (rnd(i) - 0.5) * 0.15, low + rnd(i + 3) * 0.12), { w: 0.0135, out: 0.0005 })); } return bundle(L); })();
-HAIR.under = (x, y, z) => capHair(x, y, z, scalp(x, y, z, -0.001, (x, y, z) => max(front(x, y, z), y - 0.07)), 0.0024) - strand(x, y, z);
-K.cap = (x, y, z) => { const rim = 0.05 + (z < 0 ? z * 0.12 : 0), a = atan2(x, z + 0.014); let d = ell(x, y, z, 0, 0.044, -0.015, 0.1065, 0.103, 0.114) - 0.0012 * abs(sin(a * 3)) ** 0.3 - 0.0012 * noise(x * 40, y * 40, z * 40); d = max(d, rim - y); d = max(d, -(ell(x, y, z, 0, 0.044, -0.015, 0.101, 0.097, 0.108) + max(0, y - 0.07))); d = min(d, ell(x, y, z, 0, 0.147, -0.015, 0.008, 0.005, 0.008)); const b = hypot(x / 0.082, (z - 0.066) / 0.1), v = max(abs(y - 0.053 + (x / 0.082) ** 2 * 0.018 + max(0, z - 0.08) * 0.22) - 0.0028, (b - 1) * 0.075, 0.06 - z); return join(d, v, 0.004); };
+const capHair = (() => { const L = []; for (const a of [-0.62, -0.34, -0.06, 0.22, 0.5]) L.push(lock(dir(a, 0.5), dir(a - 0.08, 0.1 + 0.05 * sin(a * 9)), { w: 0.018, up: 0.3, tip: 0.1 })); for (const s of [-1, 1]) L.push(lock([s * 0.5, 0.7, 0.3], dir(s * 1.14, -0.26), { w: 0.02, tip: 0.08 }), lock([s * 0.5, 0.7, 0], dir(s * 1.48, -0.16), { w: 0.021, tip: 0.1 }), lock([s * 0.5, 0.7, -0.3], dir(s * 1.86, -0.34), { w: 0.024, tip: 0.1 })); for (let i = 0; i < 9; i++) { const a = PI + (i - 4) * 0.27; L.push(lock(dir(a, 0.3), dir(a, -0.82 + rnd(i) * 0.14 + abs(i - 4) * 0.04), { w: 0.025, tip: 0.12 })); } return bundle(L); })();
+HAIR.under = (x, y, z) => capHair(x, y, z, scalp(x, y, z, -0.001, (x, y, z) => max(front(x, y, z), y - 0.07)), KJ);
+K.cap = (x, y, z) => { x /= 1.045; z /= 1.035; const rim = 0.05 + (z < 0 ? z * 0.12 : 0), a = atan2(x, z + 0.014); let d = ell(x, y, z, 0, 0.044, -0.015, 0.1065, 0.103, 0.114) - 0.0012 * abs(sin(a * 3)) ** 0.3 - 0.0012 * noise(x * 40, y * 40, z * 40); d = max(d, rim - y); d = max(d, -(ell(x, y, z, 0, 0.044, -0.015, 0.101, 0.097, 0.108) + max(0, y - 0.07))); d = min(d, ell(x, y, z, 0, 0.147, -0.015, 0.008, 0.005, 0.008)); const b = hypot(x / 0.082, (z - 0.066) / 0.1), v = max(abs(y - 0.053 + (x / 0.082) ** 2 * 0.018 + max(0, z - 0.08) * 0.22) - 0.0028, (b - 1) * 0.075, 0.06 - z); return join(d, v, 0.004); };
 const knot = (x, y, z, c) => hypot(hypot(x - c[0], y - c[1]) * 1.0, z - c[2]) ;
 K.tieTail = (x, y, z) => { const Y = y - 0.053, Z = z + 0.121; return join(hypot(hypot(x, Y) - 0.0135, Z) - 0.0062 - 0.0015 * abs(sin(atan2(x, Y) * 9)), hypot(x, Y - 0.021, Z) - 0.0085, 0.003); };
 K.tieTwin = (x, y, z) => { const X = abs(x) - 0.103, Y = y + 0.039, Z = z + 0.046, u = X * 0.82 - Y * 0.57, v = X * 0.57 + Y * 0.82; return join(hypot(hypot(v, Z) - 0.0125, u) - 0.0062 - 0.0015 * abs(sin(atan2(v, Z) * 9)), hypot(u - 0.004, v - 0.016, Z - 0.008) - 0.0085, 0.003); };
 
 // めがね
-K.glasses = (x, y, z) => { const m = abs(x), cx = m - 0.037, cy = y + 0.01, zz = 0.0985 - max(0, cx) * 0.35, r = hypot(max(abs(cx) - 0.0105, 0), max(abs(cy) - 0.0075, 0)) - 0.0125; return min(hypot(r, z - zz) - 0.0021, cap(m, y, z, [0, -0.0035, 0.101], [0.0145, -0.005, 0.0985], 0.0018), path(m, y, z, [[0.06, -0.005, 0.0905, 0.002], [0.0815, -0.003, 0.058, 0.0019], [0.0895, 0.0, 0.0, 0.0018], [0.089, -0.012, -0.024, 0.0018]], 0.003)); };
+K.glasses = (x, y, z) => { const m = abs(x), cx = m - 0.0395, cy = y + 0.0135, zz = 0.0995 - max(0, cx) * 0.42, r = hypot(max(abs(cx) - 0.0125, 0), max(abs(cy) - 0.0075, 0)) - 0.0165; return min(hypot(r, z - zz) - 0.0022, cap(m, y, z, [0, -0.0085, 0.1015], [0.0112, -0.01, 0.0995], 0.0019), path(m, y, z, [[0.0675, -0.01, 0.088, 0.0021], [0.0875, -0.009, 0.056, 0.002], [0.0935, -0.006, 0.0, 0.0019], [0.093, -0.018, -0.024, 0.0019]], 0.003)); };
 
-const HB = [-0.13, -0.17, -0.14, 0.13, 0.17, 0.13], BB = [-0.47, -0.012, -0.17, 0.47, 1.1, 0.17], HH = [-0.15, -0.13, -0.14, 0.15, 0.16, 0.13];
+const HB = [-0.13, -0.17, -0.14, 0.13, 0.17, 0.13], BB = [-0.47, -0.012, -0.17, 0.47, 1.1, 0.17], HH = [-0.15, -0.13, -0.145, 0.15, 0.17, 0.13];
 const withFace = f => (x, y, z) => min(f(x, y, z), K.smile(x, y, z)), withBody = f => (x, y, z) => min(f(x, y, z), K.smile(x / 1.06, (y - 1.18) / 1.06, z / 1.06) * 1.06);
 module.exports = {
   kidTee: { f: K.tee, b: BB, s: 0.0042, n: 7800, solid: withBody(K.tee) }, kidSkirt: { f: K.skirt, b: [-0.47, -0.012, -0.2, 0.47, 1.1, 0.2], s: 0.0042, n: 8800, solid: withBody(K.skirt) }, kidHood: { f: K.hood, b: BB, s: 0.0042, n: 7800, solid: withBody(K.hood) },
   kidCoat: { f: K.coat, b: [-0.47, -0.012, -0.22, 0.47, 1.1, 0.22], s: 0.0042, n: 8600, solid: withBody(K.coat) }, kidLunch: { f: K.lunch, b: [-0.15, -0.03, -0.19, 0.15, 0.19, 0.13], s: 0.003, n: 2600, solid: withFace(K.lunch) }, kidMask: { f: K.mask, b: [-0.1, -0.1, -0.03, 0.1, 0.03, 0.12], s: 0.0019, n: 2600 },
   kidBag: { f: K.bag, b: [-0.15, 0.66, -0.26, 0.15, 1.06, 0.13], s: 0.0032, n: 3200 },
-  kidSmile: { f: K.smile, b: HB, s: 0.0024, n: 4600 }, kidLaugh: { f: K.laugh, b: HB, s: 0.0024, n: 5200 },
-  hairShort: { f: HAIR.short, b: HH, s: 0.0026, n: 6000, solid: withFace(HAIR.short) }, hairPart: { f: HAIR.part, b: HH, s: 0.0026, n: 6000, solid: withFace(HAIR.part) }, hairBob: { f: HAIR.bob, b: [-0.15, -0.16, -0.15, 0.15, 0.16, 0.13], s: 0.0026, n: 6000, solid: withFace(HAIR.bob) },
-  hairTail: { f: HAIR.tail, b: [-0.15, -0.18, -0.22, 0.15, 0.16, 0.13], s: 0.0026, n: 6400, solid: withFace(HAIR.tail) }, hairTwin: { f: HAIR.twin, b: [-0.17, -0.27, -0.14, 0.17, 0.16, 0.13], s: 0.0026, n: 6800, solid: withFace(HAIR.twin) }, hairUnder: { f: HAIR.under, b: HH, s: 0.0028, n: 3500, solid: withFace(HAIR.under) },
-  kidGlasses: { f: K.glasses, b: [-0.1, -0.04, -0.035, 0.1, 0.02, 0.112], s: 0.0016, n: 1800 },
+  kidSmile: { f: K.smile, b: HB, s: 0.0017, n: 7600 }, kidLaugh: { f: K.laugh, b: HB, s: 0.0017, n: 8400 },
+  hairShort: { f: HAIR.short, b: HH, s: 0.0019, n: 10500, solid: withFace(HAIR.short) }, hairPart: { f: HAIR.part, b: HH, s: 0.0019, n: 10500, solid: withFace(HAIR.part) }, hairBob: { f: HAIR.bob, b: [-0.155, -0.16, -0.155, 0.155, 0.17, 0.13], s: 0.0019, n: 10500, solid: withFace(HAIR.bob) },
+  hairTail: { f: HAIR.tail, b: [-0.15, -0.2, -0.235, 0.15, 0.17, 0.13], s: 0.0019, n: 11000, solid: withFace(HAIR.tail) }, hairTwin: { f: HAIR.twin, b: [-0.19, -0.29, -0.14, 0.19, 0.17, 0.13], s: 0.002, n: 12000, solid: withFace(HAIR.twin) }, hairUnder: { f: HAIR.under, b: HH, s: 0.002, n: 5500, solid: withFace(HAIR.under) },
+  kidGlasses: { f: K.glasses, b: [-0.105, -0.045, -0.035, 0.105, 0.022, 0.112], s: 0.0016, n: 1800 },
   kidCap: { f: K.cap, b: [-0.13, 0.01, -0.14, 0.13, 0.17, 0.18], s: 0.0028, n: 1800, solid: withFace(K.cap) }, tieTail: { f: K.tieTail, b: [-0.04, 0.02, -0.15, 0.04, 0.1, -0.09], s: 0.0022, n: 600 }, tieTwin: { f: K.tieTwin, b: [-0.15, -0.09, -0.09, 0.15, 0.01, 0], s: 0.0026, n: 1000 }
 };

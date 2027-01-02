@@ -14,9 +14,9 @@ export function createInput(el, stickEl, { onUnlock, onAction, onTap, onItem }) 
   let stick = null, swipe = null, drag = null; // それぞれ 使っている指（ポインター）
   const axis = { x: 0, y: 0 };
   // ちょんと おしただけ（なぞっていない）か
-  const start = e => ({ id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, at: performance.now(), far: false });
+  const start = e => ({ id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, at: e.timeStamp, far: false });
   const track = (p, e) => { if (Math.hypot(e.clientX - p.x0, e.clientY - p.y0) > 12) p.far = true; };
-  const isTap = p => !p.far && performance.now() - p.at < 350;
+  const isTap = (p, e) => !p.far && e.timeStamp - p.at < 350; // さわった 時刻で はかる（画面が ひっかかっても タップが 消えない）
 
   const locked = () => document.pointerLockElement === el;
 
@@ -87,7 +87,7 @@ export function createInput(el, stickEl, { onUnlock, onAction, onTap, onItem }) 
   });
   const up = e => {
     const p = [stick, swipe, drag].find(q => q && q.id === e.pointerId);
-    if (p && active && !frozen && e.type === 'pointerup' && isTap(p)) onTap(p.x0, p.y0);
+    if (p && active && !frozen && e.type === 'pointerup' && isTap(p, e)) onTap(p.x0, p.y0);
     if (stick && e.pointerId === stick.id) endStick();
     if (swipe && e.pointerId === swipe.id) swipe = null;
     if (drag && e.pointerId === drag.id) drag = null;
